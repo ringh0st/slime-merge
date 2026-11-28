@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import SlimeIcon from './SlimeIcon.jsx';
 import { JARS, jarById } from '../game/jars.js';
-import { reportName } from '../records.js';
+import { boardTrouble, reportName } from '../records.js';
 
 /** How often a board on screen looks for new scores. */
 const REFRESH_MS = 8000;
@@ -28,7 +28,7 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
     const refresh = (quietly) =>
       load()
         .then((rows) => current && setState({ status: 'ready', rows: rows ?? [] }))
-        .catch((error) => current && !quietly && setState({ status: 'error', rows: [], message: error.message }));
+        .catch((error) => current && !quietly && setState({ status: 'error', rows: [], message: boardTrouble(error) }));
     refresh(false);
     // Other players' scores show up by themselves: the board looks again every few seconds while it is on screen,
     // and the moment the player comes back to the game.

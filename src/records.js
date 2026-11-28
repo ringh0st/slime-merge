@@ -101,6 +101,8 @@ export async function call(fn, body) {
 
 /** The database doesn't know the newer functions yet (supabase/slime_records.sql hasn't been run again). */
 const isOldServer = (error) => /could not find|schema cache|does not exist/i.test(error.message);
+/** What a board shows when it can't load: never the server's own words (a player saw a raw "schema cache" error). */
+export const boardTrouble = (error) => (isOldServer(error) ? 'This board is on its way. Try again later.' : /fetch|network|load failed/i.test(error.message) ? 'Couldn’t reach the records. Check your internet and try again.' : error.message);
 
 /**
  * The top 20 of a period, in the world or in a club: [{ place, name, score, top, hat, jar }].
