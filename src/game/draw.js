@@ -1,6 +1,8 @@
 import { tierInfo } from './tiers.js';
 
 // Renders a soft, glossy, toy-like slime with a face.
+import { EXTRA_FACES, EXTRA_HATS } from './extraArt.js';
+
 const shadeCache = new Map();
 
 function hexRgb(h) {
@@ -395,6 +397,10 @@ const FACE_ART = {
     ctx.fill();
   },
 };
+
+// The shop's and the seasons' hats and faces (extraArt.js).
+Object.assign(HAT_ART, EXTRA_HATS);
+Object.assign(FACE_ART, EXTRA_FACES);
 
 /** Hats sit on slimes big enough to carry one. */
 export const HAT_MIN_R = 26;

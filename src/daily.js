@@ -35,17 +35,53 @@ export function withDailyScore(played, day, score) {
   return Object.fromEntries(Object.entries({ ...played, [day]: score }).filter(([key]) => key >= cutoff));
 }
 
-/** How many days in a row the daily jar was played, ending today (or yesterday: today can still be played). */
-export function dailyStreak(played, today = dayKey()) {
-  const dayBefore = (day) => dayKey(new Date(new Date(`${day}T00:00:00Z`).getTime() - DAY_MS));
+const dayBefore = (day) => dayKey(new Date(new Date(`${day}T00:00:00Z`).getTime() - DAY_MS));
+
+/**
+ * How many days in a row the daily jar was played, ending today (or yesterday: today can still be played). A day
+ * covered by a streak freeze (`frozen`, day keys) keeps the streak going without adding to it.
+ */
+export function dailyStreak(played, today = dayKey(), frozen = []) {
   let day = played[today] != null ? today : dayBefore(today);
   let streak = 0;
-  while (played[day] != null) {
-    streak += 1;
+  while (played[day] != null || frozen.includes(day)) {
+    if (played[day] != null) streak += 1;
     day = dayBefore(day);
   }
   return streak;
 }
+
+// Streak freezes (round 2 of the play-test: one missed day lost a month-long streak, and most children stop then).
+// A freeze covers one missed day by itself. One comes with every 7 days in a row, the weekly chest and the season
+// track, and the shop sells them; at most MAX_FREEZES are held.
+export const MAX_FREEZES = 3;
+export const FREEZE_PRICE = 300;
+/** Freezes are only used for a streak worth keeping. */
+const FREEZE_FROM_STREAK = 2;
+
+/** The saved freezes ({ held, days }), or none. */
+export const freezeLog = (saved) => saved ?? { held: 0, days: [] };
+
+/**
+ * Uses freezes for the days missed since the last daily jar, if they save a streak: { log, saved: streak kept (0 when
+ * none were used), used }. Only the days before today: today can still be played.
+ */
+export function spendFreezes(played, log, today = dayKey()) {
+  const missed = [];
+  let day = dayBefore(today);
+  while (played[day] == null && !log.days.includes(day) && missed.length <= MAX_FREEZES) {
+    missed.push(day);
+    day = dayBefore(day);
+  }
+  if (!missed.length || missed.length > log.held) return { log, saved: 0, used: 0 };
+  const streak = dailyStreak(played, day, log.days);
+  if (streak < FREEZE_FROM_STREAK) return { log, saved: 0, used: 0 };
+  const cutoff = dayKey(new Date(Date.now() - 400 * DAY_MS));
+  return { log: { held: log.held - missed.length, days: [...log.days.filter((d) => d >= cutoff), ...missed] }, saved: streak, used: missed.length };
+}
+
+/** The log with `n` more freezes (up to MAX_FREEZES). */
+export const addFreezes = (log, n) => ({ ...log, held: Math.min(MAX_FREEZES, log.held + n) });
 
 /** "22 Nov" for a day key. */
 export const dayLabel = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });

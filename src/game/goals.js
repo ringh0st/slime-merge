@@ -33,6 +33,20 @@ export const JAR_STARS = [
   { id: 'score6', text: 'Score 6,000', test: (best) => best >= 6000 },
 ];
 
+/**
+ * Ranks past the six stars (round 2 of the play-test: a month in, a jar's stars were done and its best stopped
+ * mattering): a frame on the jar's tile and goo once, at a best of 7,000, 8,500, 10,000 and 12,000.
+ */
+export const JAR_RANKS = [
+  { id: 'bronze', name: 'Bronze', at: 7000, goo: 100 },
+  { id: 'silver', name: 'Silver', at: 8500, goo: 150 },
+  { id: 'gold', name: 'Gold', at: 10000, goo: 250 },
+  { id: 'crystal', name: 'Crystal', at: 12000, goo: 400 },
+];
+
+/** A jar's rank for its best score (null below Bronze). */
+export const jarRankOf = (best) => [...JAR_RANKS].reverse().find((rank) => best >= rank.at) ?? null;
+
 /** Which of a jar's stars are earned: [true, false, …] in JAR_STARS order. */
 export const jarStarsOf = (life, jarId) => JAR_STARS.map((star) => star.test(life.jarBest?.[jarId] ?? 0, life.jarTop?.[jarId] ?? -1));
 

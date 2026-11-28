@@ -114,6 +114,7 @@ export class Game {
     this.gentle = false;
     this.heats = true;
     this.hat = null;
+    this.twist = null;
     this.rng = Math.random;
     this.engine = Engine.create({ gravity: { y: this.jar.gravity }, positionIterations: 8, velocityIterations: 6 });
     this.world = this.engine.world;
@@ -421,6 +422,14 @@ export class Game {
     this.hat = hat;
   }
 
+  /**
+   * The weekly twist's piece rules (twist.js), or null: { specialChance, rainbowShare, bombShare, goldenChance,
+   * biggestDrop }. Set before start or restore.
+   */
+  setTwist(pieces) {
+    this.twist = pieces ?? null;
+  }
+
   /** The heat now (0 in a fight). */
   heat() {
     return this.heats ? heatAt(this.drops) : 0;
@@ -430,6 +439,8 @@ export class Game {
     // Hotter: fewer of the smallest slimes, more of the biggest that drop.
     const h = this.heat();
     const weights = [DROP_WEIGHTS[0] - 3 * h, DROP_WEIGHTS[1] - 2 * h, DROP_WEIGHTS[2], DROP_WEIGHTS[3] + 2 * h, DROP_WEIGHTS[4] + 3 * h];
+    // Tiny drops (a weekly twist): only the smallest slimes.
+    if (this.twist?.biggestDrop != null) weights.splice(this.twist.biggestDrop + 1);
     const total = weights.reduce((a, b) => a + b, 0);
     let x = this.rng() * total;
     for (let i = 0; i < weights.length; i++) {
@@ -447,15 +458,17 @@ export class Game {
     const h = this.heat();
     if (this.drops >= 18 + late && this.drops % Math.max(3, 7 - h) === 0) return { tier: ROCK_TIER };
     const isDue = !this.hadSpecial && this.drops >= FIRST_SPECIAL_BY_DROP + late;
-    if (this.drops >= SPECIALS_FROM_DROP + late && (this.rng() < SPECIAL_CHANCE || isDue)) {
+    const twist = this.twist ?? {};
+    if (this.drops >= SPECIALS_FROM_DROP + late && (this.rng() < (twist.specialChance ?? SPECIAL_CHANCE) || isDue)) {
       this.hadSpecial = true;
       const pick = this.rng();
-      if (pick < 0.4) return { tier: RAINBOW_TIER };
-      if (pick < 0.7 - 0.05 * h) return { tier: BOMB_TIER };
+      const rainbows = twist.rainbowShare ?? 0.4;
+      if (pick < rainbows) return { tier: RAINBOW_TIER };
+      if (pick < rainbows + (twist.bombShare ?? 0.3) - 0.05 * h) return { tier: BOMB_TIER };
       return { tier: this.pickTier(), frozen: true };
     }
     const tier = this.pickTier();
-    return this.rng() < GOLDEN_CHANCE ? { tier, golden: true } : { tier };
+    return this.rng() < (twist.goldenChance ?? GOLDEN_CHANCE) ? { tier, golden: true } : { tier };
   }
 
   bodies() {

@@ -65,7 +65,7 @@ as $$
   select case when upper(btrim(coalesce(p_club, ''))) ~ '^[A-Z]{3,8}-[0-9]{2,4}$' then upper(btrim(p_club)) end;
 $$;
 
--- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js.
+-- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js and the hats in src/game/shop.js.
 create or replace function public.slime_save_score(
   p_name text, p_score integer, p_club text default null, p_daily date default null, p_top integer default null, p_hat text default null,
   p_jar text default null
@@ -83,7 +83,7 @@ declare
   -- A daily jar is the UTC day's; a day either side is allowed for clocks and late saves.
   v_daily date := case when p_daily between v_today - 1 and v_today + 1 then p_daily end;
   v_top smallint := case when p_top between 0 and 9 then p_top end;
-  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown') then p_hat end;
+  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna') then p_hat end;
   v_jar text := case when p_jar ~ '^[a-z]{3,12}$' then p_jar end;
 begin
   if char_length(v_name) < 2 or char_length(v_name) > 16 then

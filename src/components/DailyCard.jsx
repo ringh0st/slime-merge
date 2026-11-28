@@ -3,6 +3,7 @@ import RecordList from './RecordList.jsx';
 import { loadDaily } from '../records.js';
 import { dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
 import { dailyGoo } from '../game/shop.js';
+import FreezeIcon from './FreezeIcon.jsx';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -11,11 +12,11 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * @param played { [day]: score } for the days played on this device
  * @param isOpen today's jar was started and left open: it can be continued
  */
-export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, bestStreak = 0, allJarsOpen = false, onClose }) {
+export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, bestStreak = 0, allJarsOpen = false, frozenDays = [], freezes = 0, onClose }) {
   const today = dayKey();
   const week = weekOf();
   const myScore = played[today];
-  const streak = dailyStreak(played, today);
+  const streak = dailyStreak(played, today, frozenDays);
   // What a day's jar pays: jar points while jars are still closed, goo once they are all open.
   const todayReward = (days) => (allJarsOpen ? `${dailyGoo(days) + dailyGooForJarPoints(days)} goo` : `${dailyBonus(days)} jar points · ${dailyGoo(days)} goo`);
   // With a club the board opens on it; the world is one tap away.
@@ -49,18 +50,22 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
         <b>{streak}</b> {streak === 1 ? 'day' : 'days'} in a row
         {/* What's still to earn: a hat already won (best streak) isn't asked for again */}
         <small>
-          {bestStreak < 3 && streak < 3 ? `${3 - streak} more for the Beanie` : bestStreak < 7 && streak < 7 ? `${7 - streak} more for the Halo` : 'Both streak hats are yours!'}
+          {bestStreak < 3 && streak < 3 ? `${3 - streak} more for the Beanie` : bestStreak < 7 && streak < 7 ? `${7 - streak} more for the Halo` : bestStreak < 14 && streak < 14 ? `${14 - streak} more for the Pirate hat` : bestStreak < 30 && streak < 30 ? `${30 - streak} more for the Golden crown` : 'Every streak hat is yours!'}
+        </small>
+        {/* Freezes held: each keeps the streak over a missed day */}
+        <small className="freeze-held">
+          <FreezeIcon size={18} /> {freezes > 0 ? `${freezes} streak ${freezes === 1 ? 'freeze' : 'freezes'} ready` : 'A freeze comes every 7 days in a row'}
         </small>
       </p>
       <ol className="week" aria-label="This week">
         {week.map((day, i) => (
           <li
             key={day}
-            className={`${played[day] != null ? 'done' : ''} ${day === today ? 'today' : ''}`}
+            className={`${played[day] != null ? 'done' : frozenDays.includes(day) ? 'frozen' : ''} ${day === today ? 'today' : ''}`}
             aria-label={`${dayLabel(day)}${played[day] != null ? `: ${played[day]} points` : day === today ? ': today' : ''}`}
           >
             <span>{DAY_LETTERS[i]}</span>
-            <span aria-hidden="true">{played[day] != null ? '✓' : day === today ? '●' : ''}</span>
+            <span aria-hidden="true">{played[day] != null ? '✓' : frozenDays.includes(day) ? '❄' : day === today ? '●' : ''}</span>
           </li>
         ))}
       </ol>

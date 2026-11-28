@@ -1,12 +1,14 @@
 import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
 import { isInstalled } from '../install.js';
-import { TIERS } from '../game/tiers.js';
 import { jarById } from '../game/jars.js';
 import { dailyStreak, dayKey, jarForDay, weekOf } from '../daily.js';
 import NextUnlock from './NextUnlock.jsx';
 import TodayTasks from './TodayTasks.jsx';
 import LevelBar from './LevelBar.jsx';
+import SeasonCard from './SeasonCard.jsx';
+import TwistCard from './TwistCard.jsx';
+import FreezeIcon from './FreezeIcon.jsx';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -16,9 +18,10 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onName, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, account, open }) {
+export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onName, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, account, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
+  const streak = dailyStreak(dailyPlayed, today, frozenDays);
   return (
     <div className="home">
       <div className="hero-slimes">
@@ -36,21 +39,11 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         </button>
       )}
 
+      {/* A new player: the picture demo, one tap away (it opened by itself the first time) */}
       {life.games === 0 && best === 0 && !savedRun && (
-        <ul className="howto">
-          <li>
-            <span className="dot" style={{ background: TIERS[2].color }} />
-            Two matching slimes merge into a bigger one.
-          </li>
-          <li>
-            <span className="dot" style={{ background: TIERS[4].color }} />
-            Chain merges quickly for combo multipliers.
-          </li>
-          <li>
-            <span className="dot" style={{ background: TIERS[9].color }} />
-            Stay under the line, or it’s game over.
-          </li>
-        </ul>
+        <button className="howto-chip" onClick={onHowTo}>
+          <span aria-hidden="true">▶</span> How to play
+        </button>
       )}
 
       {/* A friend's challenge link: their score, their jar, the same slimes */}
@@ -80,12 +73,12 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
 
       {/* A game that was left open comes first: continue it, or start over. But a jar picked after it was left
           means the player wants that jar, so then Play comes first and the old game is the small button. */}
-      {savedRun && (savedRun.day || savedRun.jarId === jar.id) ? (
+      {savedRun && (savedRun.day || savedRun.twist || savedRun.jarId === jar.id) ? (
         <>
           <button className="btn play-big" onClick={onContinue}>
             Continue
             <small>
-              {savedRun.day ? 'Daily jar' : jarById(savedRun.jarId).name} · {savedRun.score.toLocaleString()} points
+              {savedRun.day ? 'Daily jar' : savedRun.twist ? 'Weekly twist' : jarById(savedRun.jarId).name} · {savedRun.score.toLocaleString()} points
             </small>
           </button>
           <button className="chip-btn" onClick={onPlay}>
@@ -109,9 +102,20 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         </>
       )}
 
+      {/* A freeze kept the streak over a missed day */}
+      {freezeNote && (
+        <button className="freeze-note" onClick={onFreezeNote}>
+          <FreezeIcon size={30} />
+          <span>
+            <b>{freezeNote.streak} days kept!</b> A streak freeze covered the {freezeNote.used === 1 ? 'day' : `${freezeNote.used} days`} you missed.
+          </span>
+        </button>
+      )}
+
       {life.games > 0 && <LevelBar points={life.points} />}
+      {life.games > 0 && <SeasonCard season={season} log={seasonLog} onOpen={() => open('season')} />}
       {life.games > 0 && <NextUnlock life={life} />}
-      {life.games > 0 && <TodayTasks log={tasks} goo={goo} onShop={() => open('shop')} />}
+      {life.games > 0 && <TodayTasks log={tasks} week={week} goo={goo} onShop={() => open('shop')} />}
 
       {target && (
         <p className="target">
@@ -132,7 +136,12 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         <span className="home-daily-head">
           <b>
             Daily jar
-            {dailyStreak(dailyPlayed, today) > 1 && <i className="streak-chip">{dailyStreak(dailyPlayed, today)} days in a row</i>}
+            {streak > 1 && <i className="streak-chip">{streak} days in a row</i>}
+            {freezes > 0 && (
+              <i className="freeze-chip" aria-label={`${freezes} streak ${freezes === 1 ? 'freeze' : 'freezes'}`}>
+                <FreezeIcon size={16} />×{freezes}
+              </i>
+            )}
           </b>
           <span className={`chip ${todayScore == null ? 'fresh' : ''}`}>{todayScore == null ? 'Play today’s' : `Done · ${todayScore.toLocaleString()}`}</span>
         </span>
@@ -141,12 +150,14 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         </small>
         <span className="week" aria-hidden="true">
           {weekOf().map((day, i) => (
-            <span key={day} className={`${dailyPlayed[day] != null ? 'done' : ''} ${day === today ? 'today' : ''}`}>
+            <span key={day} className={`${dailyPlayed[day] != null ? 'done' : frozenDays.includes(day) ? 'frozen' : ''} ${day === today ? 'today' : ''}`}>
               {DAY_LETTERS[i]}
             </span>
           ))}
         </span>
       </button>
+
+      {life.games > 0 && <TwistCard twist={twist} log={twistLog} onPlay={onTwist} />}
 
       {!isInstalled() && (
         <button className="install-chip" onClick={() => open('install')}>
@@ -158,10 +169,6 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         </button>
       )}
       <p className="hint">Tap or click to drop · ← → and Space work too</p>
-      {/* For the owner: the player counts, behind the owner's password. */}
-      <button className="admin-link" onClick={() => open('stats')}>
-        Admin
-      </button>
     </div>
   );
 }

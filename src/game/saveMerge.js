@@ -3,7 +3,7 @@
 import { countJarStars } from './goals.js';
 
 /** The progress kept in an account: localStorage keys (without the `slime.` prefix). */
-export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news'];
+export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news', 'season', 'weekly', 'freezes', 'twist', 'shelf'];
 
 const maxOf = (a, b) => Math.max(Number(a) || 0, Number(b) || 0);
 const union = (a, b) => [...new Set([...(a ?? []), ...(b ?? [])])];
@@ -30,6 +30,13 @@ function combineTasks(a, b) {
   };
 }
 
+/** The same week's (or season's) log: the later one, or the further of two from the same period. */
+function combinePeriod(a, b, key, further) {
+  if (!a || !b) return a ?? b ?? null;
+  if (a[key] !== b[key]) return a[key] > b[key] ? a : b;
+  return further(a, b);
+}
+
 /**
  * This phone's progress (`mine`) and the account's (`theirs`) as one. Choices (hat, colors, jar, name, club) follow
  * this phone when it has them. Goo is the higher of the two, never the sum, so it can't be doubled.
@@ -54,6 +61,16 @@ export function combineSaves(mine = {}, theirs = {}) {
     seenSpecials: union(mine.seenSpecials, theirs.seenSpecials),
     coached: Boolean(mine.coached || theirs.coached),
     news: maxOf(mine.news, theirs.news),
+    season: combinePeriod(mine.season, theirs.season, 'number', (a, b) => ({ number: a.number, stars: maxOf(a.stars, b.stars), paid: maxOf(a.paid, b.paid) })),
+    weekly: combinePeriod(mine.weekly, theirs.weekly, 'week', (a, b) => ({
+      ...a,
+      tasks: a.tasks.map((task, i) => ({ ...task, have: maxOf(task.have, b.tasks[i]?.have), ...(task.seen ? { seen: union(task.seen, b.tasks[i]?.seen) } : {}) })),
+      paid: union(a.paid, b.paid),
+      chestPaid: Boolean(a.chestPaid || b.chestPaid),
+    })),
+    freezes: mine.freezes || theirs.freezes ? { held: maxOf(mine.freezes?.held, theirs.freezes?.held), days: union(mine.freezes?.days, theirs.freezes?.days) } : null,
+    twist: combinePeriod(mine.twist, theirs.twist, 'week', (a, b) => ({ week: a.week, best: maxOf(a.best, b.best), games: maxOf(a.games, b.games) })),
+    shelf: pick('shelf'),
   };
 }
 

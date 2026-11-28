@@ -1,0 +1,74 @@
+// What a finished game (not a fight) adds to the longer things: the week's tasks and chest, the season track, the
+// weekly twist's best, jar ranks and streak freezes. Pure: the app passes in what is saved and stores what comes back.
+import { JAR_RANKS } from './goals.js';
+import { SEASON_STARS, addSeasonStars, gameStars, seasonAt, seasonLog, stepOf } from './season.js';
+import { WEEKLY_CHEST, weeklyAfterGame, weeklyLog } from './weekly.js';
+import { twistLog, weekKey } from './twist.js';
+import { addFreezes, freezeLog } from '../daily.js';
+
+/**
+ * @param saved { season, weekly, freezes, twist, owned } as stored
+ * @param game { score, run, jarId (the jar played), starJar (the jar whose stars count, or null), isDaily, isTwist,
+ *   streak (the daily streak with this game), tasksDone, allTasks, jarBestBefore, points (lifetime, before this game) }
+ * @returns { season, weekly, freezes, twist, owned, goo, news } where news is for the game-over card
+ */
+export function extrasAfterGame(saved, game, date = new Date()) {
+  const week = weekKey(date);
+  const weekNews = weeklyAfterGame(weeklyLog(saved.weekly, week, game.points), {
+    score: game.score,
+    run: game.run,
+    jarId: game.jarId,
+    isDaily: game.isDaily,
+    isTwist: game.isTwist,
+    tasksDone: game.tasksDone,
+  });
+  let goo = weekNews.goo;
+  let freezesGained = weekNews.chest ? WEEKLY_CHEST.freezes : 0;
+  // Every 7 days in a row of the daily jar brings a freeze.
+  if (game.isDaily && game.streak > 0 && game.streak % 7 === 0) freezesGained += 1;
+
+  // Jar ranks passed in this game, each paying its goo once.
+  const ranks = game.starJar ? JAR_RANKS.filter((rank) => game.jarBestBefore < rank.at && game.score >= rank.at) : [];
+  goo += ranks.reduce((sum, rank) => sum + rank.goo, 0);
+
+  // The weekly twist's best of the week.
+  const twistBefore = twistLog(saved.twist, week);
+  const twist = game.isTwist ? { ...twistBefore, best: Math.max(twistBefore.best, game.score), games: twistBefore.games + 1 } : saved.twist;
+
+  // Season stars, and the steps they reach.
+  const season = seasonAt(date);
+  const stars =
+    gameStars(game.score, game.isTwist) +
+    game.tasksDone * SEASON_STARS.task +
+    (game.allTasks ? SEASON_STARS.allTasks : 0) +
+    (game.isDaily ? SEASON_STARS.daily : 0) +
+    weekNews.done.length * SEASON_STARS.weeklyTask +
+    (weekNews.chest ? SEASON_STARS.weeklyChest : 0);
+  const owned = [...saved.owned];
+  const seasonNews = addSeasonStars(seasonLog(saved.season, season), stars, season.theme, (id) => owned.includes(id));
+  for (const reward of seasonNews.rewards) {
+    if (reward.kind === 'goo') goo += reward.n;
+    else if (reward.kind === 'freeze') freezesGained += reward.n;
+    else if (!owned.includes(reward.id)) owned.push(reward.id);
+  }
+
+  return {
+    season: seasonNews.log,
+    weekly: weekNews.log,
+    freezes: addFreezes(freezeLog(saved.freezes), freezesGained),
+    twist,
+    owned,
+    goo,
+    news: {
+      seasonStars: stars,
+      seasonStep: stepOf(seasonNews.log.stars),
+      seasonRewards: seasonNews.rewards,
+      weeklyDone: weekNews.done,
+      weeklyGoo: weekNews.goo,
+      chest: weekNews.chest,
+      ranks,
+      freezesGained,
+      twistBest: game.isTwist && game.score > twistBefore.best ? twistBefore.best : null,
+    },
+  };
+}

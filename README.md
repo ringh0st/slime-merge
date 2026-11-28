@@ -187,3 +187,18 @@ Owner's ask: make it nicer. A big card for the jar picked (`JarPicker`): its loo
 ## Round 2 fixes (1.9.2)
 
 From the second month-long play test: the 30-day streak hat can really be reached (daily scores are kept for 400 days, not 60), the big slimes in the Gumball jar no longer wedge on the pegs (pegs only touch slimes up to Grape size), the game-over "Best" for the daily jar compares with earlier daily games, Home shows this jar's best, golden slimes are rarer (1 in 250) and pass their gold on only sometimes, the game-over card shows three reward lines and a "+N more" button, and once every jar is open the daily jar pays goo instead of jar points.
+
+## A reason to come back every week (1.10.0)
+
+From the second month-long play test ("a month in, everything was bought, every jar was open, and nothing new came"):
+
+- **Seasons** (`src/game/season.js`, `SeasonCard`, `SeasonTrack`): four weeks each, with a free track of 30 steps. Season stars come from every game (1 per 1,000 points), each task, the daily jar, the week's tasks and chest; 15 stars make a step. Steps pay goo, two streak freezes, and the season's own looks (a hat at 5, a face at 10, a hat at 15, colors at 20, the big crown at 30). Four themes take turns (Snow, Bloom, Sunny, Harvest), so each comes back after 16 weeks; a look already owned pays goo instead. Past step 30, every step pays goo. A child playing about 3 games a day reaches the crown in about 25 days.
+- **Weekly twist** (`src/game/twist.js`, `TwistCard`): one jar a week with something different (Floaty, Bouncy, Rainbow week, Gold rush, Tiny drops, Boom week). Play it as often as you like; it keeps the week's best and gives twice the season stars. Twist scores aren't saved to the boards (the jar plays differently).
+- **Week tasks** (`src/game/weekly.js`): seven a week next to today's three (Today / Week tabs), 40 goo each, and a chest for all seven (300 goo and a streak freeze). Today's tasks now grow with the player's level.
+- **Streak freezes** (`spendFreezes` in `src/daily.js`): a missed daily jar no longer ends a streak when a freeze is held; it's used by itself and the home page says so. You get one every 7 days in a row, from the week's chest and from the season, or buy one for 300 goo. You can hold up to 3.
+- **The shop changes every week** (`weeklyShelf` in `src/game/shop.js`): six looks from a pool of 42 (colors, faces and now hats, 150–1,500 goo), picked from what the player doesn't own yet. "My looks" holds everything owned, including hats, to wear.
+- **Jar ranks** (`JAR_RANKS` in goals.js): Bronze, Silver, Gold and Crystal at a best of 7,000, 8,500, 10,000 and 12,000 in a jar. Each shows as a frame on the jar's tile and pays goo once.
+- **How to play, in pictures** (`HowToPlay`, `DemoJar`, `src/howtoScenes.js`): six little jars that play themselves (slide and drop, same + same, combos, the line, rainbow and bomb, the King) with a few words each. It opens by itself the first time; afterwards the "?" at the top opens it again.
+- Bigger text across the game, and nothing runs off a 320-pixel phone.
+- The Admin link is gone from the home page (`?stats` still opens it).
+- Run `supabase/slime_records.sql` again so the new hats show on the boards.

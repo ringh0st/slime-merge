@@ -1,5 +1,5 @@
 import SlimeIcon from './SlimeIcon.jsx';
-import { GooIcon } from './SlimeShop.jsx';
+import GooIcon from './GooIcon.jsx';
 
 const JAR = (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

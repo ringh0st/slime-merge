@@ -1,62 +1,103 @@
+import { useState } from 'react';
+import GooIcon from './GooIcon.jsx';
+import FreezeIcon from './FreezeIcon.jsx';
+import LookArt from './LookArt.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
-import { PALETTES, SHOP_ITEMS } from '../game/shop.js';
+import { lookById } from '../game/shop.js';
+import { HATS } from '../game/goals.js';
+import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
 
-/** A goo drop, the shop's money. */
-export const GooIcon = () => (
-  <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true">
-    <path d="M12 3c3 4.2 6 7.6 6 11a6 6 0 0 1-12 0c0-3.4 3-6.8 6-11z" fill="#4fd6a8" stroke="#2a9d78" strokeWidth="1.6" />
-    <circle cx="9.6" cy="13.4" r="1.4" fill="#fff" opacity="0.8" />
-  </svg>
-);
+const KIND_NAMES = { palette: 'Colors', hat: 'Hats', face: 'Faces' };
+
+/** Days until the shelf changes (next Monday, UTC). */
+const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
 
 /**
- * The slime shop: palettes and face extras, bought with goo and worn at once. A picture shows each look before
- * buying. Only for show: nothing here changes how the game plays.
- * @param owned ids bought; @param worn { palette, face }
+ * The slime shop: this week's shelf of six looks (round 2 of the play-test: the old shop was bought out by day 16),
+ * streak freezes, and the player's own looks to wear. A picture shows each look before buying. Only for show:
+ * nothing here changes how the game plays.
+ * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
+ * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, owned, worn, onBuy, onWear, onClose }) {
-  const items = [{ id: 'classic', kind: 'palette', name: 'Classic slimes', price: 0 }, ...SHOP_ITEMS.filter((i) => i.kind === 'palette'), { id: null, kind: 'face', name: 'Plain face', price: 0 }, ...SHOP_ITEMS.filter((i) => i.kind === 'face')];
-  const isOwned = (item) => item.price === 0 || owned.includes(item.id);
-  const isWorn = (item) => (item.kind === 'palette' ? worn.palette === item.id : worn.face === item.id);
+export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onClose }) {
+  const [isMine, setIsMine] = useState(false);
+  const days = daysToMonday();
+  const isWorn = (item) => (item.kind === 'palette' ? worn.palette === item.id : item.kind === 'face' ? worn.face === item.id : hat === item.id);
+  const mine = {
+    palette: [{ id: 'classic', kind: 'palette', name: 'Classic slimes' }, ...owned.map(lookById).filter((item) => item?.kind === 'palette')],
+    hat: [{ id: null, kind: 'hat', name: 'No hat' }, ...hats.map((id) => lookById(id) ?? { id, kind: 'hat', name: HATS[id]?.name ?? id })],
+    face: [{ id: null, kind: 'face', name: 'Plain face' }, ...owned.map(lookById).filter((item) => item?.kind === 'face')],
+  };
+  const wear = (item) => (item.kind === 'hat' ? onHat(item.id) : onWear(item));
   return (
     <div className="card shop">
       <h2>Slime shop</h2>
       <p className="goo-balance">
         <GooIcon /> <b>{goo.toLocaleString()}</b> goo
       </p>
-      <p className="sub">Earn goo with the daily tasks and the daily jar. Looks only: the game plays the same.</p>
-      {['palette', 'face'].map((kind) => (
-        <section key={kind}>
-          <h3 className="shop-head">{kind === 'palette' ? 'Colors' : 'Faces'}</h3>
+      <div className="task-tabs shop-tabs" role="tablist">
+        <button role="tab" aria-selected={!isMine} className={!isMine ? 'on' : ''} onClick={() => setIsMine(false)}>
+          This week
+        </button>
+        <button role="tab" aria-selected={isMine} className={isMine ? 'on' : ''} onClick={() => setIsMine(true)}>
+          My looks
+        </button>
+      </div>
+      {!isMine ? (
+        <>
+          <p className="shelf-clock">{days === 1 ? 'New looks tomorrow' : `New looks in ${days} days`}</p>
           <ul className="shop-grid">
-            {items
-              .filter((item) => item.kind === kind)
-              .map((item) => (
-                <li key={item.id ?? 'plain'} className={isWorn(item) ? 'on' : ''}>
-                  <span className="shop-art" aria-hidden="true">
-                    {kind === 'palette' ? (
-                      [2, 5, 8].map((tier) => <SlimeIcon key={tier} tier={tier} size={tier === 5 ? 52 : 38} color={PALETTES[item.id][tier]} face={null} />)
-                    ) : (
-                      <SlimeIcon tier={5} size={84} face={item.id} />
-                    )}
-                  </span>
-                  <b>{item.name}</b>
-                  {isWorn(item) ? (
+            {shelf.map(lookById).map((item) => (
+              <li key={item.id} className={owned.includes(item.id) ? 'on' : ''}>
+                <span className="shop-art">
+                  <LookArt look={item} size={item.kind === 'palette' ? 68 : 84} />
+                </span>
+                <b>{item.name}</b>
+                {owned.includes(item.id) ? (
+                  isWorn(item) ? (
                     <span className="chip">Wearing</span>
-                  ) : isOwned(item) ? (
-                    <button className="btn ghost small" onClick={() => onWear(item)}>
+                  ) : (
+                    <button className="btn ghost small" onClick={() => wear(item)}>
                       Wear
                     </button>
-                  ) : (
-                    <button className="btn small" disabled={goo < item.price} onClick={() => onBuy(item)} aria-label={`Buy ${item.name} for ${item.price} goo`}>
-                      <GooIcon /> {item.price}
-                    </button>
-                  )}
+                  )
+                ) : (
+                  <button className="btn small" disabled={goo < item.price} onClick={() => onBuy(item)} aria-label={`Buy ${item.name} for ${item.price} goo`}>
+                    <GooIcon /> {item.price.toLocaleString()}
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+          {/* Streak freezes: always for sale, a few held at most */}
+          <div className="freeze-offer">
+            <FreezeIcon size={40} />
+            <span>
+              <b>Streak freeze</b>
+              <small>Keeps your daily streak if you miss a day · you have {freezes}/{MAX_FREEZES}</small>
+            </span>
+            <button className="btn small" disabled={goo < FREEZE_PRICE || freezes >= MAX_FREEZES} onClick={onBuyFreeze} aria-label={`Buy a streak freeze for ${FREEZE_PRICE} goo`}>
+              <GooIcon /> {FREEZE_PRICE}
+            </button>
+          </div>
+        </>
+      ) : (
+        Object.entries(mine).map(([kind, items]) => (
+          <section key={kind}>
+            <h3 className="shop-head">{KIND_NAMES[kind]}</h3>
+            <ul className="shop-grid mine">
+              {items.map((item) => (
+                <li key={item.id ?? 'none'} className={isWorn(item) ? 'on' : ''}>
+                  <button className="mine-btn" onClick={() => wear(item)} aria-pressed={isWorn(item)} aria-label={`${item.name}${isWorn(item) ? ', wearing' : ''}`}>
+                    {item.kind === 'palette' ? <LookArt look={item} size={60} /> : <SlimeIcon tier={item.kind === 'hat' ? 4 : 5} size={60} hat={item.kind === 'hat' ? item.id : null} face={item.kind === 'face' ? item.id : undefined} />}
+                    <small>{item.name}</small>
+                  </button>
                 </li>
               ))}
-          </ul>
-        </section>
-      ))}
+            </ul>
+          </section>
+        ))
+      )}
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
       {onClose && (
         <button className="btn ghost" onClick={onClose}>

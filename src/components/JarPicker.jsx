@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { JARS, isJarOpen, nextJarProgress } from '../game/jars.js';
-import { JAR_STARS, jarStarsOf } from '../game/goals.js';
+import { JAR_RANKS, JAR_STARS, jarRankOf, jarStarsOf } from '../game/goals.js';
 import SlimeIcon from './SlimeIcon.jsx';
 
 /** The little jar picture: the jar's own look with slimes inside (`big`: the one in the card at the top, bobbing). */
@@ -78,12 +78,14 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
           const isOpen = isJarOpen(jar, lifetimePoints);
           const isNext = next?.jar.id === jar.id;
           const earned = jarStarsOf(life, jar.id).filter(Boolean).length;
+          // A rank past the six stars shows as a colored frame.
+          const rank = isOpen ? jarRankOf(life.jarBest?.[jar.id] ?? 0) : null;
           return (
             <li key={jar.id}>
               <button
-                className={`jar-tile ${jar.id === shown.id ? 'on' : ''} ${isOpen ? '' : 'locked'} ${isNext ? 'is-next' : ''}`}
+                className={`jar-tile ${jar.id === shown.id ? 'on' : ''} ${isOpen ? '' : 'locked'} ${isNext ? 'is-next' : ''} ${rank ? `rank-${rank.id}` : ''}`}
                 aria-pressed={jar.id === shown.id}
-                aria-label={`${jar.name}${isOpen ? `, ${earned} of ${JAR_STARS.length} stars` : `, locked, ${(jar.unlockAt - lifetimePoints).toLocaleString()} more points`}`}
+                aria-label={`${jar.name}${isOpen ? `, ${earned} of ${JAR_STARS.length} stars${rank ? `, ${rank.name}` : ''}` : `, locked, ${(jar.unlockAt - lifetimePoints).toLocaleString()} more points`}`}
                 onClick={() => pick(jar)}
               >
                 <JarArt jar={jar} />
@@ -110,6 +112,11 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
                   </span>
                 )}
                 {isNext && <span className="next-tag">Next!</span>}
+                {rank && (
+                  <span className={`rank-badge rank-${rank.id}`} aria-hidden="true">
+                    ◆
+                  </span>
+                )}
               </button>
             </li>
           );
@@ -137,6 +144,16 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
           <b>{shown.name}</b>
           <small>{shown.blurb}</small>
           {isShownOpen && <small className="jar-hero-best">Best {best.toLocaleString()}</small>}
+          {/* After the six stars: the ranks, each a best to reach */}
+          {isShownOpen && (best >= 6000 || stars.every(Boolean)) && (
+            <span className="jar-ranks" aria-label={`Ranks: ${JAR_RANKS.map((r) => `${r.name} at ${r.at.toLocaleString()}`).join(', ')}`}>
+              {JAR_RANKS.map((r) => (
+                <i key={r.id} className={`rank-badge rank-${r.id} ${best >= r.at ? 'on' : ''}`} title={`${r.name}: ${r.at.toLocaleString()}`}>
+                  ◆<small>{r.at / 1000}k</small>
+                </i>
+              ))}
+            </span>
+          )}
         </div>
         {isShownOpen ? (
           <ul className="jar-star-goals">
