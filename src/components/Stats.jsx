@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadReports, loadStats, moderateName } from '../records.js';
 import { store } from '../storage.js';
 import { dayLabel } from '../daily.js';
+import { ALL_JARS_KEY } from '../game/jars.js';
 
 /**
  * The owner's view of how many people play (open the game with ?stats at the end of its address): totals, and one
@@ -14,6 +15,7 @@ export default function Stats({ onClose, onTestGoo }) {
   const [reports, setReports] = useState([]);
   // The owner's password is typed once and kept on this device.
   const [password, setPassword] = useState(() => store.get('slime.ownerKey', ''));
+  const allJars = store.get(ALL_JARS_KEY, false) === true;
   const [typed, setTyped] = useState('');
   const [state, setState] = useState({ status: password ? 'loading' : 'locked' });
   useEffect(() => {
@@ -167,6 +169,16 @@ export default function Stats({ onClose, onTestGoo }) {
           +1,000 goo
         </button>
         {gooAdded > 0 && <small role="status">Added {gooAdded.toLocaleString()} goo ✓</small>}
+        <button
+          className="btn small"
+          onClick={() => {
+            store.set(ALL_JARS_KEY, !allJars);
+            window.location.reload();
+          }}
+        >
+          {allJars ? 'Close jars again' : 'Open every jar'}
+        </button>
+        <small>{allJars ? 'Every jar is open on this device.' : 'Opens every jar on this device, for testing. Points stay as they are.'}</small>
       </div>
       <button className="btn ghost" onClick={onClose}>
         Back

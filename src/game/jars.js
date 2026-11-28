@@ -137,8 +137,17 @@ export const JARS = [
 
 export const jarById = (id) => JARS.find((jar) => jar.id === id) ?? JARS[0];
 
-// "?alljars" on the game's address opens every jar for that visit (the owner's way to try jars not yet earned).
-const ALL_OPEN = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('alljars');
+// Every jar open, for the owner's testing: "?alljars" on the game's address for one visit, or the switch on the
+// owner's page (`slime.allJars`, this device only). Points and progress stay as they are.
+export const ALL_JARS_KEY = 'slime.allJars';
+const savedAllJars = () => {
+  try {
+    return localStorage.getItem(ALL_JARS_KEY) === 'true';
+  } catch {
+    return false;
+  }
+};
+const ALL_OPEN = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).has('alljars') || savedAllJars());
 
 export const isJarOpen = (jar, lifetimePoints) => ALL_OPEN || lifetimePoints >= jar.unlockAt;
 

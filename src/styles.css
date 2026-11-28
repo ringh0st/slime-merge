@@ -83,6 +83,11 @@ body,
   margin: 0;
 }
 body {
+  /* Pinned to the screen, so the page itself can never be left scrolled (an iPhone turned on its side and back did
+     that, and taps then landed off the buttons); every page scrolls inside its own panel. */
+  position: fixed;
+  inset: 0;
+  width: 100%;
   background: linear-gradient(160deg, var(--bg), var(--bg-2));
   color: var(--ink);
   font-family: 'DM Sans', system-ui, sans-serif;
@@ -5011,18 +5016,20 @@ a.icon-btn {
   }
 }
 
-/* Reporting a name on a board: a quiet flag, asked first */
-.report-flag,
+/* Reporting a name on a board: nothing shows until a name is tapped */
+.who-btn {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  text-align: inherit;
+  color: inherit;
+}
 .report-ask button {
   border: 0;
   background: none;
   color: var(--muted);
   padding: 6px;
-  opacity: 0.55;
-}
-.report-flag:hover,
-.report-flag:focus-visible {
-  opacity: 1;
 }
 .report-ask {
   display: inline-flex;
@@ -5068,8 +5075,8 @@ a.icon-btn {
 .owner-reports small {
   color: var(--muted);
 }
-/* A row has the report flag at its end (none on the player's own row, which keeps the old four columns) */
-.record-row:has(.report-flag, .report-ask, .report-done) {
+/* A row with Report (after its name is tapped) or a tick has one more column */
+.record-row:has(.report-ask, .report-done) {
   grid-template-columns: 26px 34px 1fr auto auto;
   padding-right: 4px;
 }

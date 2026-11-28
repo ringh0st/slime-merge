@@ -1043,24 +1043,38 @@ export default function App() {
     });
     return () => gameRef.current?.setPaused(false);
   }, [phase === 'arena']); // eslint-disable-line react-hooks/exhaustive-deps
-  // Each time the phone turns (portrait ↔ landscape), a count that redraws the tab bar: on iPhone a bar fixed to the
-  // screen could keep its old touch area after turning back (owner: the bar's buttons stopped working).
+  // Each time the phone turns (portrait ↔ landscape), the page is set straight again and the tab bar redrawn
+  // (`turns`). Owner: after turning the phone on its side and back, the bar's buttons stopped working. On iPhone the
+  // turn can leave the page scrolled or zoomed a little, so taps land off what's drawn; and the turn finishes after
+  // the first resize, so the setting straight is done again as it settles.
   const [turns, setTurns] = useState(0);
   useEffect(() => {
     let wasWide = window.innerWidth > window.innerHeight;
-    const onTurn = () => {
-      const isWide = window.innerWidth > window.innerHeight;
-      if (isWide === wasWide) return;
-      wasWide = isWide;
+    let timers = [];
+    const straighten = () => {
+      // Back to no zoom: writing the viewport tag again makes Safari drop a zoom left over from the turn.
+      const tag = document.querySelector('meta[name="viewport"]');
+      if (tag) tag.setAttribute('content', tag.getAttribute('content'));
+      window.scrollTo(0, 0);
+      if (document.scrollingElement) document.scrollingElement.scrollTop = 0;
       setTurns((n) => n + 1);
-      // A tiny scroll makes Safari lay the fixed parts out again.
-      window.scrollTo(window.scrollX, window.scrollY);
     };
+    const onTurn = (event) => {
+      const isWide = window.innerWidth > window.innerHeight;
+      if (event.type !== 'orientationchange' && isWide === wasWide) return;
+      wasWide = isWide;
+      timers.forEach(clearTimeout);
+      timers = [0, 250, 700, 1500].map((ms) => setTimeout(straighten, ms));
+    };
+    const screenTurn = window.screen?.orientation;
     window.addEventListener('resize', onTurn);
     window.addEventListener('orientationchange', onTurn);
+    screenTurn?.addEventListener?.('change', onTurn);
     return () => {
+      timers.forEach(clearTimeout);
       window.removeEventListener('resize', onTurn);
       window.removeEventListener('orientationchange', onTurn);
+      screenTurn?.removeEventListener?.('change', onTurn);
     };
   }, []);
   // The winter look (winter.js), decided once per visit.

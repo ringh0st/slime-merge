@@ -57,7 +57,15 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
               <span className={`place p${row.place}`}>{row.place}</span>
               <SlimeIcon tier={row.top ?? 3} hat={row.hat} size={34} />
               <span className="who">
-                <span className="who-name">{row.name}</span>
+                {/* Tapping someone else's name offers to report it (Apple asks for a way to report names on public
+                    boards); nothing shows until then, so the boards stay clean (owner) */}
+                {mine && row.name.toLowerCase() === mine.toLowerCase() ? (
+                  <span className="who-name">{row.name}</span>
+                ) : (
+                  <button className="who-name who-btn" onClick={() => setAsking(asking === row.name ? null : row.name)} aria-expanded={asking === row.name}>
+                    {row.name}
+                  </button>
+                )}
                 {/* The jar the score was made in (scores saved before jars were recorded have none). */}
                 {row.jar && JARS.some((jar) => jar.id === row.jar) && <small className="jar-tag">{jarById(row.jar).name.replace(' jar', '')}</small>}
                 {crowned && crowned.toLowerCase() === row.name.toLowerCase() && (
@@ -67,13 +75,13 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
                 )}
               </span>
               <span className="pts">{row.score.toLocaleString()}</span>
-              {/* Anyone else's name can be reported (a small flag; asked first) */}
-              {!(mine && row.name.toLowerCase() === mine.toLowerCase()) &&
-                (reported.includes(row.name) ? (
-                  <span className="report-done" role="status" aria-label="Reported, thank you">
-                    ✓
-                  </span>
-                ) : asking === row.name ? (
+              {/* A name tapped: Report or ✕ (a name reported shows a tick) */}
+              {reported.includes(row.name) ? (
+                <span className="report-done" role="status" aria-label="Reported, thank you">
+                  ✓
+                </span>
+              ) : (
+                asking === row.name && (
                   <span className="report-ask">
                     <button
                       onClick={() => {
@@ -88,13 +96,8 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
                       ✕
                     </button>
                   </span>
-                ) : (
-                  <button className="report-flag" onClick={() => setAsking(row.name)} aria-label={`Report the name ${row.name}`} title="Report this name">
-                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                      <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
-                    </svg>
-                  </button>
-                ))}
+                )
+              )}
             </li>
           ))}
         </ol>

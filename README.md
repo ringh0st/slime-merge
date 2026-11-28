@@ -309,7 +309,7 @@ Owner's bug: renaming to a name already on the Top board took that name, and tha
 ## Ready for the App Store, and names made clear (1.14.0)
 
 - **Checking a name while you type** (`Nickname`, `slime_names_free`): after a short pause the form says whether the name is free (green ✓, "Rini is free!") or someone else's (pink ✗, "Bob is someone else's name."; Save is off). A taken name brings up three free names like it ("Bob Star", "Bob 27"…), one tap each. A chip that turns pink because someone else got the name opens the same suggestions.
-- **Reporting a name** (App Store rule for things players make): a small flag on every other player's row on the boards asks "Report ✕" first. Each player can report a name once and not their own. Three different players' reports hide a name from every board at once. The owner sees reported names on the admin page (`?stats`) and hides or shows each (`slime_report_name`, `slime_reports`, `slime_moderate`).
+- **Reporting a name** (App Store rule for things players make): tapping another player's name on a board offers "Report ✕" (nothing shows until then, owner: the flags on every row looked odd). Each player can report a name once and not their own. Three different players' reports hide a name from every board at once. The owner sees reported names on the admin page (`?stats`) and hides or shows each (`slime_report_name`, `slime_reports`, `slime_moderate`).
 - **Privacy policy** (`public/privacy.html`) rewritten to say what the game really keeps:
   - public nicknames and scores, the random device key, anonymous daily counts, live fights, reports;
   - the optional website account and goo purchases (Stripe);
@@ -372,3 +372,7 @@ Also from the fourth play test (month 1: 6.5/10):
   - The picked jar stands on a little colored stage with a floor, drawn as real glass with a lid and a shine, with bigger slimes (they shrink to fit on narrow phones). The small jar pictures are tinted glass, so the plain jar is never white on white.
   - The Arena's three facts are bigger and shorter ("10s a turn"). In a game, the name in the top row steps aside up to 460px so all the buttons fit. The streak freeze offer is one short line with a compact price.
   - The Shop's red dot shows only for a new week's shelf with something affordable, until the Shop is opened (`seen.shelf`); before, it stayed whenever there was enough goo.
+- 1.17.1 (owner):
+  - Turning the phone on its side and back still left the bottom bar dead on her iPhone. Now the page is pinned to the screen (`body` fixed), so it can't be left scrolled; after a turn the game sets it straight four times as the turn settles (no scroll, no leftover zoom) and redraws the bar.
+  - The report flags are gone from the boards: tapping another player's name offers "Report ✕".
+  - The owner page (`?stats`) has "Open every jar" for testing on that device (`slime.allJars`); points and progress stay as they are.
