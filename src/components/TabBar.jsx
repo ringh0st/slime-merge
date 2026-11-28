@@ -3,11 +3,10 @@ import GooIcon from './GooIcon.jsx';
 import JarIcon from './JarIcon.jsx';
 
 const JAR = <JarIcon />;
-const BOOK = (
+const SWORDS = (
   <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-    <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z" />
-    <path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5" />
-    <path d="M10 8.5c.8-1 2.2-1 3 0" />
+    <path d="M14.5 17.5 3 6V3h3l11.5 11.5M13 19l6-6M16 16l4 4M19 21l2-2" />
+    <path d="M9.5 17.5 21 6V3h-3L6.5 14.5M11 19l-6-6M8 16l-4 4M5 21l-2-2" />
   </svg>
 );
 const TROPHY = (
@@ -16,18 +15,18 @@ const TROPHY = (
   </svg>
 );
 
-/** The tabs: Play (home), Jars, Shop, Book, Top. */
+/** The tabs: Play (home), Jars (with the Book), Shop, Arena, Top. */
 const TABS = [
   { id: 'play', label: 'Play', art: <SlimeIcon tier={3} size={30} /> },
   { id: 'jars', label: 'Jars', art: JAR },
   { id: 'shop', label: 'Shop', art: <GooIcon /> },
-  { id: 'book', label: 'Book', art: BOOK },
+  { id: 'arena', label: 'Arena', art: SWORDS },
   { id: 'top', label: 'Top', art: TROPHY },
 ];
 
 /**
  * The bar at the bottom of the pages, like a row of jelly: the tab you're on sits on a glossy blob that squishes
- * into place. A dot on a tab means something waits there (`dots`: { shop, book, jars }).
+ * into place. A dot on a tab means something waits there (`dots`: { shop, jars }).
  */
 export default function TabBar({ tab, dots = {}, onTab }) {
   return (

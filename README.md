@@ -360,3 +360,4 @@ Also from the fourth play test (month 1: 6.5/10):
   - A lost streak counts every missed day.
   - A new player's expected score is 1,500.
 - Run slime_records.sql again.
+- 1.16.1: the bottom bar is Play · Jars · Shop · Arena · Top (owner): the Arena has its own tab, and the Slime book moved into the Jars tab, with two tabs at the top (Jars | Book, `JarsSwitch`). The bar steps aside while an arena match is on.

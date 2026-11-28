@@ -9,6 +9,7 @@ import Club from './components/Club.jsx';
 import DailyCard from './components/DailyCard.jsx';
 import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
+import JarsSwitch from './components/JarsSwitch.jsx';
 import Account from './components/Account.jsx';
 import { pushSave, useAccount, whenSynced } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
@@ -222,6 +223,8 @@ export default function App() {
   };
   // How to play, in pictures: by itself on the very first visit, and from the "?" any time.
   const [isHowToOpen, setIsHowToOpen] = useState(() => !store.get('slime.howtoSeen', false) && store.get('slime.best', 0) === 0 && !store.get('slime.life', null)?.games);
+  // A match is on in the arena (the tab bar steps aside).
+  const [isArenaMatch, setIsArenaMatch] = useState(false);
   // Last week's arena prize (the top three of the weekly board), claimed when the arena opens.
   const [arenaPrize, setArenaPrize] = useState(null);
   // A missed daily jar: freezes keep the streak (shown once on the home page).
@@ -1023,13 +1026,14 @@ export default function App() {
   // The winter look (winter.js), decided once per visit.
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
-  const tab = { home: 'play', daily: 'play', season: 'play', jars: 'jars', shop: 'shop', book: 'book', records: 'top', club: 'top', account: 'top' }[phase] ?? null;
+  // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
+  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top', account: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
     haptic('light');
     setCardFrom('home');
-    setPhase({ play: 'home', jars: 'jars', shop: 'shop', book: 'book', top: club ? 'club' : 'records' }[id]);
+    setPhase({ play: 'home', jars: 'jars', shop: 'shop', arena: 'arena', top: club ? 'club' : 'records' }[id]);
   };
   // A page reached from a tab has no Back; reached from a game-over card it goes back there.
   const tabBack = cardFrom === 'home' ? null : closeCard;
@@ -1039,8 +1043,7 @@ export default function App() {
   const tabDots = {
     // Something on this week's shelf can be bought.
     shop: shelf.ids.some((id) => !owned.includes(id) && goo >= (lookById(id)?.price ?? Infinity)),
-    book: hatCount > seen.book,
-    jars: openJarCount > seen.jars,
+    jars: openJarCount > seen.jars || hatCount > seen.book,
   };
   useEffect(() => {
     const now = phase === 'book' ? { ...seen, book: hatCount } : phase === 'jars' ? { ...seen, jars: openJarCount } : null;
@@ -1577,7 +1580,8 @@ export default function App() {
               )}
               <Arena
                 me={{ name: playerName, hat: wornHat }}
-                onClose={() => setPhase('home')}
+                onClose={tabBack}
+                onMatch={setIsArenaMatch}
                 onResult={({ outcome, points, match }) => {
                   // A win pays goo; every match's points count toward the level; the weekly board gets the result.
                   if (outcome === 'win') {
@@ -1614,6 +1618,7 @@ export default function App() {
           )}
           {phase === 'jars' && (
             <div className="sheet">
+              {cardFrom === 'home' && <JarsSwitch page="jars" onPage={setPhase} bookDot={hatCount > seen.book} />}
               <JarPicker jarId={jar.id} lifetimePoints={life.points} life={life} openGame={savedRun && !savedRun.day ? { jar: jarById(savedRun.jarId), score: savedRun.score } : null}
                 onStart={(id) => {
                   // Asked and answered on the jars page: a new game in the picked jar, right now.
@@ -1692,6 +1697,7 @@ export default function App() {
           )}
           {phase === 'book' && (
             <div className="sheet">
+              {cardFrom === 'home' && <JarsSwitch page="book" onPage={setPhase} />}
               <SlimeBook discovered={discovered} life={life} hat={wornHat} onHat={pickHat} onClose={tabBack} />
             </div>
           )}

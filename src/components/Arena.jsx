@@ -21,8 +21,9 @@ const HEADLINES = { win: 'You win!', lose: 'They win', draw: 'A draw!' };
  * The Slime Arena (arena.js): find a player or play a friend with a code, then take turns in one shared jar, ten
  * seconds a turn, five rounds. On my turns the jar is a game of my own; on theirs I watch theirs live (GhostJar).
  * @param onResult called once per finished match: { outcome, points, match }
+ * @param onMatch called with true while a match is on, false otherwise
  */
-export default function Arena({ me, onResult, onClose }) {
+export default function Arena({ me, onResult, onMatch, onClose }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const startScore = useRef(0);
@@ -73,6 +74,13 @@ export default function Arena({ me, onResult, onClose }) {
       game.destroy();
     };
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // The page around tells when a match is on (it hides the tab bar then).
+  const inMatch = arena.status === 'countdown' || arena.status === 'playing';
+  useEffect(() => {
+    onMatch?.(inMatch);
+  }, [inMatch]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => () => onMatch?.(false), []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // A clock for the turn bar and the countdown.
   useEffect(() => {

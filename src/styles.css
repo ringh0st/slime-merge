@@ -5452,3 +5452,13 @@ a.icon-btn {
   font: 700 12.5px 'Fredoka', system-ui, sans-serif;
   font-style: normal;
 }
+
+/* A dot on a tab at the top of a page (the Book, when something new waits there) */
+.tab-dot.inline {
+  position: static;
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-left: 5px;
+  vertical-align: 2px;
+}
