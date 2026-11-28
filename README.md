@@ -225,4 +225,4 @@ Fixes from the third play test:
 
 ## A slimy Play button (1.10.3)
 
-The owner asked for "something slimy" on Play (`SlimyButton`): the button breathes and wobbles like jelly, three drips hang from its bottom edge and let drops fall, bubbles rise inside it, and a pair of eyes looks around and blinks. A press squishes it flat, and it boings back for a moment before the game starts. With reduced motion it stays still.
+The owner asked for "something slimy" on Play (`SlimyButton`): the button breathes and wobbles like jelly, three drips hang from its bottom edge and let drops fall, and bubbles rise inside it (the eyes it had first were taken off: the owner didn't like them). A press squishes it flat, and it boings back for a moment before the game starts. With reduced motion it stays still.

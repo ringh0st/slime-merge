@@ -2,7 +2,7 @@ import { useState } from 'react';
 
 /**
  * The big Play button as a living slime (owner: "something slimy"): it breathes and wobbles, drips from its
- * bottom edge, bubbles rise inside it, a pair of eyes looks around and blinks, and a press squishes it flat before
+ * bottom edge, and bubbles rise inside it, and a press squishes it flat before
  * it boings back. Everything extra is decoration (aria-hidden); reduced motion keeps it still.
  */
 export default function SlimyButton({ children, onClick, className = '' }) {
@@ -23,10 +23,6 @@ export default function SlimyButton({ children, onClick, className = '' }) {
         {[0, 1, 2, 3, 4].map((i) => (
           <i key={i} className={`slimy-bubble b${i}`} />
         ))}
-      </span>
-      <span className="slimy-eyes" aria-hidden="true">
-        <i />
-        <i />
       </span>
       {[0, 1, 2].map((i) => (
         <span key={i} className={`slimy-drip d${i}`} aria-hidden="true" />
