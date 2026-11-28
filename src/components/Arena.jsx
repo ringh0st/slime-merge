@@ -212,7 +212,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
           <h2>Slime Arena</h2>
           <ul className="arena-rules" aria-label="How a match works">
             <li>
-              <b>⏱ 10s</b> your turn: drop all you can
+              <b>⏱ 10s</b> a turn
             </li>
             <li>
               <b>5</b> rounds each

@@ -9,10 +9,10 @@ function JarArt({ jar, big = false }) {
     <span className={`jar-mini jar-${jar.id} ${big ? 'jar-hero-art' : ''}`} aria-hidden="true">
       {big ? (
         <>
-          <SlimeIcon tier={2} size={34} className="bob" />
-          <SlimeIcon tier={6} size={58} className="bob slow" />
-          <SlimeIcon tier={4} size={44} className="bob" />
-          <SlimeIcon tier={1} size={26} className="bob slow" />
+          <SlimeIcon tier={2} size={46} className="bob" />
+          <SlimeIcon tier={6} size={80} className="bob slow" />
+          <SlimeIcon tier={4} size={60} className="bob" />
+          <SlimeIcon tier={1} size={34} className="bob slow" />
         </>
       ) : (
         <>
@@ -140,7 +140,10 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
 
       {/* The jar picked, big: its look, its best, its stars, and Play */}
       <div className={`jar-hero ${isShownOpen ? '' : 'locked'}`} key={shown.id} ref={heroRef}>
-        <JarArt jar={shown} big />
+        {/* A little stage in color, so a clear jar never sits white on white (owner) */}
+        <div className="jar-stage">
+          <JarArt jar={shown} big />
+        </div>
         <div className="jar-hero-text">
           <b>{shown.name}</b>
           <small>{shown.blurb}</small>

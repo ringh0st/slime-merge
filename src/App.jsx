@@ -1081,13 +1081,14 @@ export default function App() {
   const openJarCount = JARS.filter((j) => isJarOpen(j, life.points)).length;
   const hatCount = unlockedHats(life).length + (life.goldens ?? []).length;
   const tabDots = {
-    // Something on this week's shelf can be bought.
-    shop: shelf.ids.some((id) => !owned.includes(id) && goo >= (lookById(id)?.price ?? Infinity)),
+    // A new week's shelf not looked at yet, with something on it the player can afford (owner: a dot that never went
+    // away looked like a mistake next to the coin).
+    shop: seen.shelf !== weekKey() && shelf.ids.some((id) => !owned.includes(id) && goo >= (lookById(id)?.price ?? Infinity)),
     jars: openJarCount > seen.jars || hatCount > seen.book,
   };
   useEffect(() => {
-    const now = phase === 'book' ? { ...seen, book: hatCount } : phase === 'jars' ? { ...seen, jars: openJarCount } : null;
-    if (!now || (now.book === seen.book && now.jars === seen.jars)) return;
+    const now = phase === 'book' ? { ...seen, book: hatCount } : phase === 'jars' ? { ...seen, jars: openJarCount } : phase === 'shop' ? { ...seen, shelf: weekKey() } : null;
+    if (!now || (now.book === seen.book && now.jars === seen.jars && now.shelf === seen.shelf)) return;
     setSeen(now);
     store.set('slime.seenTabs', now);
   }, [phase, hatCount, openJarCount]); // eslint-disable-line react-hooks/exhaustive-deps

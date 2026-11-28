@@ -86,7 +86,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <FreezeIcon size={40} />
             <span>
               <b>Streak freeze</b>
-              <small>Keeps your daily streak if you miss a day · you have {freezes}/{MAX_FREEZES}</small>
+              <small>Saves your streak on a missed day · {freezes}/{MAX_FREEZES}</small>
             </span>
             <button
               className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
