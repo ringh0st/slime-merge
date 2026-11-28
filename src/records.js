@@ -47,6 +47,20 @@ export async function claimName(name) {
   }
 }
 
+/**
+ * Changes the player's nickname: the new name becomes theirs and every score under the old one moves to it, so the
+ * boards show one player, not two. True when done, false when someone else has the new name.
+ */
+export async function renameTo(oldName, newName) {
+  try {
+    return (await call('slime_rename', { p_old: tidyName(oldName), p_new: tidyName(newName), p_key: nameKey() })).ok;
+  } catch (error) {
+    // A database without renaming yet: claim the new name, as before.
+    if (isOldServer(error)) return claimName(newName);
+    throw error;
+  }
+}
+
 /** Names claimed with an old key now belong to `to` (signing in: the account's key). Quiet when it fails. */
 export const moveNames = (from, to) => call('slime_move_names', { p_from: from, p_to: to }).catch(() => {});
 

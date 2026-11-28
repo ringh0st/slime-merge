@@ -281,3 +281,7 @@ From 20 November to the end of February (`src/winter.js`; `?winter` or `?nowinte
 - Snow falls softly over the background (`Snowfall`), under a cool icy tint.
 - Play is frozen: icy blue, a lumpy cap of snow on top, icicles where the drips hang, frost with a glint that sweeps across, and snowflakes drifting past.
 - With reduced motion the snow is hidden and the button stays still.
+
+## Changing a nickname renames you on the boards (1.13.2)
+
+Owner: after changing her nickname the boards showed her old name in second place and the new one in ninth, as two players. Now changing a nickname (`slime_rename` in `supabase/slime_records.sql`, `renameTo` in `src/records.js`) claims the new name, moves every score under the old name to it, and lets the old name go. Only the old name's owner can move its scores, and a new name someone else holds is refused as before. Run `supabase/slime_records.sql` again for this.

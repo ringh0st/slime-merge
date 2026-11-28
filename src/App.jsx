@@ -48,7 +48,7 @@ import { randomNickname } from './nickname.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
-import { claimName, countGame, countVisit, loadRecords, saveScore } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, renameTo, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -355,7 +355,10 @@ export default function App() {
   /** Picking a new nickname: refused (with why) when somebody else has it; offline, it's checked with the next save. */
   const pickName = async (name) => {
     try {
-      if (!(await claimName(name))) return 'That name is taken. Pick another one.';
+      // With a name already, it's a rename: the old name's scores move to the new one on the boards.
+      const isMine = playerName && playerName !== name ? await renameTo(playerName, name) : await claimName(name);
+      if (!isMine) return 'That name is taken. Pick another one.';
+      setBoardStamp((n) => n + 1);
     } catch {
       /* offline: the next saved score checks it */
     }

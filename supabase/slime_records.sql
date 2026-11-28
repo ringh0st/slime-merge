@@ -153,6 +153,63 @@ as $$
   where owner_hash = public._slime_owner(p_from) and public._slime_owner(p_to) is not null;
 $$;
 
+/** Refuses a name that breaks the rules (they must match nameProblem() in src/records.js). */
+create or replace function public._slime_check_name(v_name text)
+returns void
+language plpgsql
+immutable
+as $$
+declare
+  v_plain text;
+begin
+  if char_length(v_name) < 2 or char_length(v_name) > 16 then
+    raise exception using message = 'Names are 2 to 16 characters.';
+  end if;
+  if v_name !~ '^[[:alpha:][:digit:] ]+$' then
+    raise exception using message = 'Letters, numbers and spaces only.';
+  end if;
+  v_plain := translate(regexp_replace(lower(v_name), '[[:space:]_.-]', '', 'g'), '0134573@$', 'oieasteas');
+  if exists (select 1 from unnest(array['fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'cock', 'penis', 'vagina', 'boob', 'porn', 'sex', 'slut', 'whore', 'nigg', 'fag', 'nazi', 'hitler', 'rape', 'kill', 'piss', 'bastard', 'admin', 'moderator']) as part where position(part in v_plain) > 0) then
+    raise exception using message = 'Let’s pick a friendlier name.';
+  end if;
+end;
+$$;
+
+/**
+ * Changing a nickname (owner: the old name stayed on the boards beside the new one, as if there were two players):
+ * the new name is claimed, every score under the old name moves to it, and the old name is let go. Only the old
+ * name's owner can move its scores. { ok: true }, or { ok: false } when somebody else has the new name.
+ */
+create or replace function public.slime_rename(p_old text, p_new text, p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+  v_new text := regexp_replace(btrim(coalesce(p_new, '')), '\s+', ' ', 'g');
+  v_old_key text := public._slime_name_key(p_old);
+begin
+  if v_owner is null then
+    raise exception using message = 'Update the game to change your name.';
+  end if;
+  perform public._slime_check_name(v_new);
+  if public._slime_claim(v_new, v_owner) = 'taken' then
+    return jsonb_build_object('ok', false);
+  end if;
+  -- The old name's scores follow only when the old name is this player's.
+  if v_old_key <> public._slime_name_key(v_new) and exists (select 1 from public.slime_names where name_key = v_old_key and owner_hash = v_owner) then
+    update public.slime_scores set name = v_new where public._slime_name_key(name) = v_old_key;
+    delete from public.slime_names where name_key = v_old_key;
+  elsif v_old_key = public._slime_name_key(v_new) then
+    -- Only the spelling changed (capitals, spaces): the scores take the new spelling.
+    update public.slime_scores set name = v_new where public._slime_name_key(name) = v_old_key;
+  end if;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
 -- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js and the hats in src/game/shop.js.
 drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text);
 create or replace function public.slime_save_score(
@@ -166,7 +223,6 @@ set search_path = public
 as $$
 declare
   v_name text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g');
-  v_plain text;
   v_club text := public._slime_club(p_club);
   v_today date := (now() at time zone 'utc')::date;
   -- A daily jar is the UTC day's; a day either side is allowed for clocks and late saves.
@@ -177,16 +233,7 @@ declare
   v_owner text := public._slime_owner(p_key);
   v_holder text;
 begin
-  if char_length(v_name) < 2 or char_length(v_name) > 16 then
-    raise exception using message = 'Names are 2 to 16 characters.';
-  end if;
-  if v_name !~ '^[[:alpha:][:digit:] ]+$' then
-    raise exception using message = 'Letters, numbers and spaces only.';
-  end if;
-  v_plain := translate(regexp_replace(lower(v_name), '[[:space:]_.-]', '', 'g'), '0134573@$', 'oieasteas');
-  if exists (select 1 from unnest(array['fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'cock', 'penis', 'vagina', 'boob', 'porn', 'sex', 'slut', 'whore', 'nigg', 'fag', 'nazi', 'hitler', 'rape', 'kill', 'piss', 'bastard', 'admin', 'moderator']) as part where position(part in v_plain) > 0) then
-    raise exception using message = 'Let’s pick a friendlier name.';
-  end if;
+  perform public._slime_check_name(v_name);
   -- Someone else's name can't be used. A game from before keys (no p_key) may still save under a name nobody has
   -- claimed; with a key, the name is claimed now.
   if v_owner is null then
@@ -376,6 +423,9 @@ revoke all on function public._slime_name_key(text) from public;
 revoke all on function public._slime_claim(text, text) from public;
 revoke all on function public.slime_claim_name(text, text) from public;
 revoke all on function public.slime_move_names(text, text) from public;
+revoke all on function public._slime_check_name(text) from public;
+revoke all on function public.slime_rename(text, text, text) from public;
+grant execute on function public.slime_rename(text, text, text) to anon, authenticated;
 grant execute on function public.slime_claim_name(text, text) to anon, authenticated;
 grant execute on function public.slime_move_names(text, text) to anon, authenticated;
 revoke all on function public.slime_records(text, text) from public;
