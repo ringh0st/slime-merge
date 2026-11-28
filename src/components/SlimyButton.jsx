@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { isWinter } from '../winter.js';
 
 /** The fizz's colors: the slimes' own (owner: "like a soda with colorful bubbles"). */
 const FIZZ = ['#FF9CC6', '#7EE8C7', '#FFD45E', '#7CC8FF', '#FFAE73', '#C9B6FF'];
@@ -18,6 +19,9 @@ const ABOVE = Array.from({ length: 9 }, (_, i) => ({
   time: (2.8 + ((i * 0.43) % 1.4)).toFixed(2),
   color: FIZZ[(i + 2) % FIZZ.length],
 }));
+// Winter: icicles along the bottom edge (where the drips hang otherwise) and snowflakes drifting down past it.
+const ICICLES = [6, 14, 22, 31, 40, 52, 61, 70, 79, 88, 94].map((left, i) => ({ left, long: 10 + ((i * 7) % 4) * 5, wide: 8 + (i % 3) * 3 }));
+const FLAKES = Array.from({ length: 10 }, (_, i) => ({ left: (i * 37 + 4) % 96, size: 4 + (i % 4), delay: ((i * 0.61) % 3.4).toFixed(2), time: (2.6 + ((i * 0.47) % 1.6)).toFixed(2) }));
 const bubbleStyle = (b) => ({ left: `${b.left}%`, width: b.size, height: b.size, '--fizz': b.color, animationDelay: `${b.delay}s`, animationDuration: `${b.time}s` });
 
 /**
@@ -29,9 +33,11 @@ const bubbleStyle = (b) => ({ left: `${b.left}%`, width: b.size, height: b.size,
 export default function SlimyButton({ children, onClick, className = '' }) {
   // Restarts the boing on every press.
   const [boing, setBoing] = useState(0);
+  // In winter the slime is frozen (winter.js): a cap of snow, icicles, frost and snowflakes instead of goo and fizz.
+  const [frozen] = useState(isWinter);
   return (
     <button
-      className={`btn play-big slimy ${boing ? `boing-${boing % 2}` : ''} ${className}`}
+      className={`btn play-big slimy ${frozen ? 'frozen' : ''} ${boing ? `boing-${boing % 2}` : ''} ${className}`}
       onClick={() => {
         setBoing((n) => n + 1);
         // A moment for the squish to show before the game takes over (none with reduced motion).
@@ -40,17 +46,37 @@ export default function SlimyButton({ children, onClick, className = '' }) {
         else setTimeout(() => onClick?.(), 170);
       }}
     >
-      <span className="slimy-inside" aria-hidden="true">
-        {INSIDE.map((b, i) => (
-          <i key={i} className="slimy-fizz" style={bubbleStyle(b)} />
-        ))}
-      </span>
-      {[0, 1, 2].map((i) => (
-        <span key={i} className={`slimy-drip d${i}`} aria-hidden="true" />
-      ))}
-      {ABOVE.map((b, i) => (
-        <span key={i} className="slimy-float" style={bubbleStyle(b)} aria-hidden="true" />
-      ))}
+      {frozen ? (
+        <>
+          <span className="slimy-inside frost" aria-hidden="true">
+            <i className="frost-glint" />
+          </span>
+          {/* a lumpy cap of snow along the top */}
+          <svg className="snow-cap" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
+            <path d="M0 9 C4 2 9 3 13 6 C17 1 24 1 28 5 C32 2 38 0 43 5 C48 1 55 2 58 6 C62 1 70 1 73 5 C78 2 84 2 88 6 C92 2 97 3 100 8 L100 12 L0 12 Z" />
+          </svg>
+          {ICICLES.map((ice, i) => (
+            <span key={i} className="icicle" style={{ left: `${ice.left}%`, height: ice.long, width: ice.wide, animationDelay: `${(i * 0.7) % 4}s` }} aria-hidden="true" />
+          ))}
+          {FLAKES.map((flake, i) => (
+            <span key={i} className="button-flake" style={{ left: `${flake.left}%`, width: flake.size, height: flake.size, animationDelay: `${flake.delay}s`, animationDuration: `${flake.time}s` }} aria-hidden="true" />
+          ))}
+        </>
+      ) : (
+        <>
+          <span className="slimy-inside" aria-hidden="true">
+            {INSIDE.map((b, i) => (
+              <i key={i} className="slimy-fizz" style={bubbleStyle(b)} />
+            ))}
+          </span>
+          {[0, 1, 2].map((i) => (
+            <span key={i} className={`slimy-drip d${i}`} aria-hidden="true" />
+          ))}
+          {ABOVE.map((b, i) => (
+            <span key={i} className="slimy-float" style={bubbleStyle(b)} aria-hidden="true" />
+          ))}
+        </>
+      )}
       {children}
     </button>
   );

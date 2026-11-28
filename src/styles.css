@@ -5014,3 +5014,157 @@ a.icon-btn {
   background: color-mix(in oklab, #ff7aa8 16%, var(--glass));
   box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #ff7aa8 55%, transparent);
 }
+
+/* ── Winter (winter.js): snow over the background, a cool tint, and a frozen Play button ── */
+.app.winter .backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(120% 60% at 50% 0%, rgba(214, 238, 255, 0.55), transparent 70%),
+    linear-gradient(180deg, rgba(200, 228, 255, 0.25), rgba(235, 245, 255, 0.15));
+}
+:root[data-theme='dark'] .app.winter .backdrop::after {
+  background: radial-gradient(120% 60% at 50% 0%, rgba(120, 170, 255, 0.18), transparent 70%);
+}
+.snowfall {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+}
+.snowfall i {
+  position: absolute;
+  top: -12px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.9);
+  opacity: 0.9;
+  animation: snowFall 12s linear infinite;
+}
+.snowfall i.far {
+  opacity: 0.55;
+  filter: blur(1px);
+}
+:root[data-theme='light'] .snowfall i,
+:root:not([data-theme]) .snowfall i {
+  box-shadow: 0 0 4px rgba(120, 160, 220, 0.6);
+}
+@keyframes snowFall {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--drift, 0px), 52vh);
+  }
+  100% {
+    transform: translate(0, 106vh);
+  }
+}
+
+/* The frozen Play button: icy blue, a cap of snow, icicles, frost glints and falling flakes */
+.btn.slimy.frozen {
+  --jelly-top: #d9f1ff;
+  --jelly-mid: #8ec5ff;
+  --jelly-low: #6c8ff0;
+  --jelly-shade: rgba(40, 80, 170, 0.45);
+  --jelly-glow: rgba(90, 140, 240, 0.6);
+  text-shadow: 0 1px 2px rgba(30, 60, 140, 0.55);
+  animation-duration: 5s;
+}
+.snow-cap {
+  position: absolute;
+  left: -3px;
+  right: -3px;
+  top: -9px;
+  width: calc(100% + 6px);
+  height: 18px;
+  z-index: 2;
+  fill: #fff;
+  filter: drop-shadow(0 2px 2px rgba(60, 110, 190, 0.25));
+  pointer-events: none;
+}
+.slimy-inside.frost {
+  background:
+    radial-gradient(circle at 12% 70%, rgba(255, 255, 255, 0.35) 0 6%, transparent 7%),
+    radial-gradient(circle at 86% 35%, rgba(255, 255, 255, 0.3) 0 4%, transparent 5%),
+    repeating-linear-gradient(115deg, rgba(255, 255, 255, 0.08) 0 2px, transparent 2px 14px);
+}
+.frost-glint {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 30%;
+  left: -40%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.55), transparent);
+  animation: frostGlint 4.5s ease-in-out infinite;
+}
+@keyframes frostGlint {
+  0%,
+  55% {
+    left: -40%;
+  }
+  85%,
+  100% {
+    left: 120%;
+  }
+}
+.icicle {
+  position: absolute;
+  top: calc(100% - 3px);
+  z-index: -2;
+  margin-left: -5px;
+  background: linear-gradient(180deg, #b8dcff, #e8f6ff 70%, #ffffff);
+  clip-path: polygon(0 0, 100% 0, 55% 100%, 45% 100%);
+  filter: drop-shadow(0 1px 1px rgba(60, 110, 190, 0.35));
+  transform-origin: top center;
+  animation: icicleShine 4s ease-in-out infinite;
+}
+@keyframes icicleShine {
+  0%,
+  100% {
+    opacity: 0.95;
+  }
+  50% {
+    opacity: 0.75;
+  }
+}
+.button-flake {
+  position: absolute;
+  top: -18px;
+  z-index: 3;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(120, 170, 255, 0.8);
+  opacity: 0;
+  pointer-events: none;
+  animation: buttonFlake 3s linear infinite;
+}
+@keyframes buttonFlake {
+  0% {
+    transform: translate(0, -10px);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  85% {
+    opacity: 0.9;
+  }
+  100% {
+    transform: translate(6px, 110px);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .snowfall {
+    display: none;
+  }
+  .frost-glint,
+  .icicle,
+  .button-flake {
+    animation: none;
+  }
+  .button-flake {
+    display: none;
+  }
+}

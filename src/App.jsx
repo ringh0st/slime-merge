@@ -26,6 +26,8 @@ import SeasonTrack from './components/SeasonTrack.jsx';
 import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
 import JarIcon from './components/JarIcon.jsx';
+import Snowfall from './components/Snowfall.jsx';
+import { isWinter } from './winter.js';
 import { buyGoo, collectBoughtGoo } from './purchases.js';
 import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
@@ -1046,6 +1048,8 @@ export default function App() {
     setPhase('home');
   };
   const isPage = PAGES.includes(phase);
+  // The winter look (winter.js), decided once per visit.
+  const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, a fight, the first "What's new" or the owner's page).
   const tab = { home: 'play', daily: 'play', season: 'play', jars: 'jars', shop: 'shop', book: 'book', records: 'top', club: 'top', account: 'top' }[phase] ?? null;
   const openTab = (id) => {
@@ -1134,7 +1138,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''}`}>
+    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
       {checkout && (
@@ -1274,6 +1278,7 @@ export default function App() {
         <span className="orb o2" />
         <span className="orb o3" />
         <span className="grain" />
+        {winter && <Snowfall />}
       </div>
 
       <header className="topbar">

@@ -273,3 +273,11 @@ From the third month-long play test (month 1: 6/10):
 - **The shop:** looks from a theme whose season has been come to the weekly shelf too, at a goo price. The crowns stay track-only.
 - **Home** puts the daily jar and the weekly twist right under Play.
 - A new player who closes the how-to-play demo with ✕ goes straight into their first game.
+
+## Winter look (1.13.1)
+
+From 20 November to the end of February (`src/winter.js`; `?winter` or `?nowinter` forces it for a look):
+
+- Snow falls softly over the background (`Snowfall`), under a cool icy tint.
+- Play is frozen: icy blue, a lumpy cap of snow on top, icicles where the drips hang, frost with a glint that sweeps across, and snowflakes drifting past.
+- With reduced motion the snow is hidden and the button stays still.
