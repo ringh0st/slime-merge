@@ -1508,8 +1508,6 @@ h2 {
   font-weight: 600;
   color: var(--muted);
 }
-.special-list,
-.goal-list,
 .next-empty {
   width: 40px;
   height: 40px;
@@ -1870,6 +1868,8 @@ h2 {
     animation: none;
   }
 }
+.special-list,
+.goal-list,
 .unlocked {
   list-style: none;
   margin: 0;
