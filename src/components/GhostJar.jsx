@@ -1,13 +1,13 @@
 import { useEffect, useRef } from 'react';
 import { drawSlime } from '../game/draw.js';
 import { tierInfo } from '../game/tiers.js';
-import { FIGHT_SHAPE, W } from '../game/engine.js';
+import { W } from '../game/engine.js';
 
 /**
- * The other player's jar in a fight, drawn live from what their game sends five times a second
- * (`jarRef.current`, see Game.snapshot). Pieces glide between the positions heard, so it moves smoothly.
+ * The other player's jar in the arena, drawn live from what their game sends several times a second (`jarRef.current`, see
+ * Game.snapshot). Pieces glide between the positions heard, so it moves smoothly.
  */
-export default function GhostJar({ jarRef, hat, width, height, dangerY }) {
+export default function GhostJar({ jarRef, hat, width, height, dangerY, scale = 1 }) {
   const canvasRef = useRef(null);
   useEffect(() => {
     const canvas = canvasRef.current;
@@ -42,14 +42,14 @@ export default function GhostJar({ jarRef, hat, width, height, dangerY }) {
         at.x += (x - at.x) * 0.35;
         at.y += (y - at.y) * 0.35;
         shown.set(id, at);
-        drawSlime(ctx, at.x, at.y, tierInfo(tier).r * FIGHT_SHAPE.scale, tier, { t: now, seed: id, px: k, hat, frozen: Boolean(frozen), fierce: true });
+        drawSlime(ctx, at.x, at.y, tierInfo(tier).r * scale, tier, { t: now, seed: id, px: k, hat, frozen: Boolean(frozen) });
       }
       for (const id of shown.keys()) if (!live.has(id)) shown.delete(id);
       // The piece they are about to drop.
-      drawSlime(ctx, jar.a, Math.round(48 * FIGHT_SHAPE.scale), tierInfo(jar.c).r * FIGHT_SHAPE.scale, jar.c, { t: now, px: k, hat, frozen: Boolean(jar.f), fierce: true, alpha: 0.9 });
+      drawSlime(ctx, jar.a, Math.round(48 * scale), tierInfo(jar.c).r * scale, jar.c, { t: now, px: k, hat, frozen: Boolean(jar.f), alpha: 0.9 });
     };
     frame = requestAnimationFrame(draw);
     return () => cancelAnimationFrame(frame);
-  }, [jarRef, hat, width, height, dangerY]);
+  }, [jarRef, hat, width, height, dangerY, scale]);
   return <canvas ref={canvasRef} style={{ width, height, display: 'block' }} aria-hidden="true" />;
 }

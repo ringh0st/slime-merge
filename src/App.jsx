@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import { Game, W, H, FIGHT_SHAPE, heatAt } from './game/engine.js';
+import { Game, W, H, heatAt } from './game/engine.js';
 import { TIERS, pieceName } from './game/tiers.js';
 import { JARS, isJarOpen, jarById } from './game/jars.js';
 import { EMPTY_LIFE, HATS, JAR_STARS, jarStarsOf, lifeAfterGame, unlockedHats } from './game/goals.js';
@@ -26,6 +26,8 @@ import SeasonTrack from './components/SeasonTrack.jsx';
 import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
 import JarIcon from './components/JarIcon.jsx';
+import Arena from './components/Arena.jsx';
+import { WIN_GOO, WEEKLY_PRIZES, claimArenaPrize, saveArenaResult } from './arena.js';
 import Snowfall from './components/Snowfall.jsx';
 import { isWinter } from './winter.js';
 import { buyGoo, collectBoughtGoo } from './purchases.js';
@@ -35,12 +37,8 @@ import JarPicker from './components/JarPicker.jsx';
 import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
-import Fight from './components/Fight.jsx';
 import InstallHelp from './components/InstallHelp.jsx';
 import Stats from './components/Stats.jsx';
-import GhostJar from './components/GhostJar.jsx';
-import { useFight } from './useFight.js';
-import { EMOTES, rocksForCombo } from './fight.js';
 import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
 import Splash from './components/Splash.jsx';
@@ -91,10 +89,10 @@ const GOLDEN_FIND_GOO = 30;
 const GOLDEN_NOTE = 'A golden slime! Rare: its merges are worth double, and the gold passes on.';
 const FROZEN_NOTE = 'Frozen: merge beside it to break the ice.';
 /** What the "What's new" card was last shown for; raise it to show the card again after a big update. */
-const NEWS_VERSION = 4;
+const NEWS_VERSION = 5;
 
 /** The screens that cover the jar. */
-const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'fight', 'install', 'stats'];
+const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats'];
 
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
@@ -224,6 +222,8 @@ export default function App() {
   };
   // How to play, in pictures: by itself on the very first visit, and from the "?" any time.
   const [isHowToOpen, setIsHowToOpen] = useState(() => !store.get('slime.howtoSeen', false) && store.get('slime.best', 0) === 0 && !store.get('slime.life', null)?.games);
+  // Last week's arena prize (the top three of the weekly board), claimed when the arena opens.
+  const [arenaPrize, setArenaPrize] = useState(null);
   // A missed daily jar: freezes keep the streak (shown once on the home page).
   const [freezeNote, setFreezeNote] = useState(null);
   // A weekly twist game: its week (null otherwise).
@@ -284,10 +284,6 @@ export default function App() {
   const [passedBy, setPassedBy] = useState([]);
   // This week's club board, for "next to beat" on the home page.
   const [clubRows, setClubRows] = useState([]);
-  // A live fight is being played in the jar.
-  const [isFighting, setIsFighting] = useState(false);
-  const isFightingRef = useRef(false);
-  const [clock, setClock] = useState(() => Date.now());
   // A game that was left open (a closed tab, a locked phone), to continue: { day, jarId, score, state }.
   const [savedRun, setSavedRun] = useState(() => store.get('slime.run', null));
   const forgetRun = useCallback(() => {
@@ -436,50 +432,16 @@ export default function App() {
     saveExtras({ freezes: spent.log });
     setFreezeNote({ streak: spent.saved, used: spent.used });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
-  const fightApi = useFight(
-    { name: playerName, hat: wornHat },
-    {
-      onGo: (seed) => start(null, seed),
-      onRocks: (count) => gameRef.current.addRocks(count),
-      snapshot: () => gameRef.current.snapshot(),
-      onFinish: () => {
-        const game = gameRef.current;
-        if (game.mode === 'play' && !game.over) game.gameOver(true);
-        game.setShape();
-        game.reset('demo');
-        isFightingRef.current = false;
-        setIsFighting(false);
-        setPhase('fight');
-      },
-    },
-  );
-  const fightRef = useRef(fightApi);
-  useEffect(() => {
-    fightRef.current = fightApi;
-  });
-  const { fight, foeJar } = fightApi;
-  // The other player sees my score and how full my jar is; the fight's clock ticks on screen.
-  useEffect(() => {
-    if (isFighting) fightApi.report(score, danger);
-  }, [isFighting, score, danger]); // eslint-disable-line react-hooks/exhaustive-deps
-  useEffect(() => {
-    if (!isFighting) return undefined;
-    const timer = setInterval(() => setClock(Date.now()), 500);
-    return () => clearInterval(timer);
-  }, [isFighting]);
-
-  const fightSecondsLeft = Math.max(0, Math.ceil((fight.endsAt - clock) / 1000));
   // The daily jar is always the classic one, so it is the same for everyone.
-  const shownJar = isFighting ? JARS[0] : dailyRun ? jarForDay(dailyRun) : twistRun ? twistForWeek(twistRun).jar : jar;
+  const shownJar = dailyRun ? jarForDay(dailyRun) : twistRun ? twistForWeek(twistRun).jar : jar;
   // The Best on the HUD: this jar's own (the daily jar shows the all-time Best).
-  const hudBest = twistRun ? twistBest.best : dailyRun || isFighting ? best : (life.jarBest?.[jar.id] ?? 0);
+  const hudBest = twistRun ? twistBest.best : dailyRun ? best : (life.jarBest?.[jar.id] ?? 0);
   // A player with a nickname never types it again: each game's score saves by itself when the game ends (or is
   // left), and a score waiting for a nickname saves the moment one is picked.
   const savedResult = useRef(null);
   useEffect(() => {
-    // A fight's score isn't a record: rocks from the other player are part of it.
-    // Nor is a weekly twist's: its jar plays differently.
-    if (!playerName || result.score < 1 || result.fight || result.twist || savedResult.current === result) return;
+    // A weekly twist's score isn't a record: its jar plays differently.
+    if (!playerName || result.score < 1 || result.twist || savedResult.current === result) return;
     savedResult.current = result;
     setAutoSave('saving');
     saveScore(playerName, result.score, { club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar })
@@ -514,9 +476,9 @@ export default function App() {
   }, [dailyRun, twistRun, jar]);
 
   // A game in progress is kept on the device every few seconds and when the game goes to the background, so a
-  // closed tab or a locked phone doesn't lose it. Fights are live and can't be continued.
+  // closed tab or a locked phone doesn't lose it.
   useEffect(() => {
-    if ((phase !== 'play' && phase !== 'paused') || isFighting) return undefined;
+    if (phase !== 'play' && phase !== 'paused') return undefined;
     const keep = keepRun;
     const timer = setInterval(keep, 3000);
     const onHide = () => document.hidden && keep();
@@ -527,7 +489,7 @@ export default function App() {
       document.removeEventListener('visibilitychange', onHide);
       window.removeEventListener('pagehide', keep);
     };
-  }, [phase, isFighting, keepRun]);
+  }, [phase, keepRun]);
   // A daily jar from another day can't be continued.
   useEffect(() => {
     if (savedRun?.day && savedRun.day !== dayKey()) forgetRun();
@@ -645,8 +607,6 @@ export default function App() {
       onMerge: (tier, n) => {
         if (n > 1) setCombo({ n, id: performance.now() });
         setCoach((step) => (step === 'merge' ? 'line' : step));
-        // In a fight a combo drops rocks into the other player's jar.
-        if (isFightingRef.current) fightRef.current.attack(rocksForCombo(n));
         haptic(tier >= 6 ? 'heavy' : n > 1 ? 'medium' : 'light');
         if (tier >= 6 && !reduceMotion) {
           shakeRef.current?.animate(
@@ -672,22 +632,22 @@ export default function App() {
         });
       },
       onGameOver: (finalScore, top, run, wasLeft) => {
-        countGame(isFightingRef.current);
+        countGame();
         store.set('slime.run', null);
         setSavedRun(null);
         store.set('slime.coached', true);
         setCoach(null);
         const day = dailyRunRef.current;
         const playedNow = day ? withDailyScore(dailyPlayedRef.current, day, finalScore) : dailyPlayedRef.current;
-        // Jar stars count in normal games only (the daily jar and fights are the same Classic for everyone).
+        // Jar stars count in normal games only (the daily jar is the same for everyone).
         const versus = challengeRef.current;
         // A twist game left open from an earlier week counts as a plain game (round 3 of the play-test: it was
         // scored as this week's twist); either way its jar's stars don't count (the jar played differently).
         const isTwist = twistRunRef.current === weekKey();
-        const starJar = day || isFightingRef.current || versus || twistRunRef.current ? null : game.jar.id;
+        const starJar = day || versus || twistRunRef.current ? null : game.jar.id;
         // Days kept by a streak freeze count toward the streak too.
         const streakNow = day ? dailyStreak(playedNow, day, freezeLog(store.get('slime.freezes', null)).days) : 0;
-        const nextLife = lifeAfterGame(lifeRef.current, finalScore, run, Boolean(day), streakNow, starJar, top);
+        const nextLife = lifeAfterGame(lifeRef.current, finalScore, run, Boolean(day), streakNow, starJar, top, game.jar.id);
         // Points that were counted when the player went home in the middle of this game aren't counted twice.
         nextLife.points -= bankedRef.current;
         // The daily jar pays a bonus toward new jars, bigger for each day in a row.
@@ -712,21 +672,20 @@ export default function App() {
         }
         setIsPopping(false);
         // Best is per jar (play-test: one jar's high scores put every other jar's Best out of reach); the daily jar
-        // keeps the all-time Best. A fight isn't a record (rocks from the other player): it never changes Best.
+        // keeps the all-time Best.
         // The daily jar is compared with the player's earlier daily jars, a normal game with that jar's own best.
         const bestBefore = isTwist ? twistLog(store.get('slime.twist', null), twistRunRef.current).best : starJar ? (lifeRef.current.jarBest?.[starJar] ?? 0) : day ? Math.max(0, ...Object.entries(dailyPlayedRef.current).filter(([d]) => d !== day).map(([, s]) => s)) : bestRef.current;
-        const newBest = finalScore > bestBefore && !isFightingRef.current;
+        const newBest = finalScore > bestBefore;
         if (!wasLeft) haptic(newBest ? 'success' : 'error');
-        if (finalScore > bestRef.current && !isFightingRef.current) {
+        if (finalScore > bestRef.current) {
           setBest(finalScore);
           store.set('slime.best', finalScore);
         }
-        const isFight = isFightingRef.current;
-        // Goo: today's tasks (any game but a fight) and the daily jar.
+        // Goo: today's tasks and the daily jar.
         let gooGained = 0;
         let tasksNews = { finished: [], allDone: false };
-        if (!isFight) {
-          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points, habitsOf(store.get('slime.playLog', []), dayKey())), { score: finalScore, top, run, jarId: isFight ? null : game.jar.id });
+        {
+          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points, habitsOf(store.get('slime.playLog', []), dayKey())), { score: finalScore, top, run, jarId: game.jar.id, isDaily: Boolean(day), isTwist });
           store.set('slime.tasks', tasksNews.log);
           setTaskLog(tasksNews.log);
           gooGained += tasksNews.goo;
@@ -737,14 +696,14 @@ export default function App() {
         gooGained += jarGoo;
         // The week's tasks, the season track, jar ranks, the weekly twist and freezes.
         let longer = null;
-        if (!isFight) {
+        {
           longer = extrasAfterGame(
             { season: store.get('slime.season', null), weekly: store.get('slime.weekly', null), freezes: store.get('slime.freezes', null), twist: store.get('slime.twist', null), owned: store.get('slime.owned', []) },
-            { score: finalScore, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarGamesBefore: starJar ? (lifeRef.current.jarGames?.[starJar] ?? 0) : 0, habits: habitsOf(store.get('slime.playLog', []), dayKey()) },
+            { score: finalScore, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarGamesBefore: lifeRef.current.jarGames?.[game.jar.id] ?? 0, habits: habitsOf(store.get('slime.playLog', []), dayKey()) },
           );
           saveExtras({ season: longer.season, weekly: longer.weekly, freezes: longer.freezes, twist: longer.twist });
           // This game joins the play log that sizes the coming days' tasks.
-          store.set('slime.playLog', withGame(store.get('slime.playLog', []), dayKey(), finalScore, top));
+          store.set('slime.playLog', withGame(store.get('slime.playLog', []), dayKey(), finalScore, top, run));
           store.set('slime.owned', longer.owned);
           setOwned(longer.owned);
           gooGained += longer.goo;
@@ -764,16 +723,13 @@ export default function App() {
             return g + gooGained;
           });
         }
-        setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, allJarsOpen, streak: streakNow, daily: day, twist: isTwist ? twistRunRef.current : null, longer: longer?.news ?? null, fight: isFight, jar: game.jar.id });
+        setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, allJarsOpen, streak: streakNow, daily: day, twist: isTwist ? twistRunRef.current : null, longer: longer?.news ?? null, jar: game.jar.id });
         setSaved(false);
         setAutoSave(null);
         // Signed in: the account's copy follows right after the phone's (a moment later, once it is all written).
         setTimeout(() => pushSave(accountRef.current?.id), 500);
         // A game left from the pause card goes where the player asked, not to the game-over card.
-        if (isFight) {
-          // The fight page shows who won; my overflow tells the other player they did.
-          if (!wasLeft) fightRef.current.lost(finalScore);
-        } else if (!wasLeft) setTimeout(() => setPhase('over'), 700);
+        if (!wasLeft) setTimeout(() => setPhase('over'), 700);
       },
     });
     gameRef.current = game;
@@ -821,10 +777,8 @@ export default function App() {
     return () => window.removeEventListener('pointerdown', wake);
   }, []);
 
-  // In a fight two short jars share the room of the one tall jar (with a name over each).
-  const duelW = Math.min(size.w, Math.floor((size.h - 52) / ((2 * FIGHT_SHAPE.height) / W)));
-  const jarW = isFighting ? duelW : size.w;
-  const jarH = isFighting ? Math.round((duelW * FIGHT_SHAPE.height) / W) : size.h;
+  const jarW = size.w;
+  const jarH = size.h;
   useLayoutEffect(() => {
     // An arcade jar is drawn with few, big pixels.
     gameRef.current?.resize(jarW, jarH, Math.min(window.devicePixelRatio || 1, 2.5), shownJar.isPixel ? PIXEL_JAR_WIDTH : 0);
@@ -852,9 +806,9 @@ export default function App() {
     return () => window.removeEventListener('pointermove', onMove);
   }, []);
 
-  /** Start a game: a normal one in the chosen jar, that day's jar (with a day), or a fight (with its seed). */
+  /** Start a game: a normal one in the chosen jar (or `inJar`), that day's jar (with a day), a friend's challenge, or the week's twist. */
   const start = useCallback(
-    (day = null, fightSeed = null, inJar = null, versus = null, twistWeek = null) => {
+    (day = null, inJar = null, versus = null, twistWeek = null) => {
       sfx.unlock();
       sfx.click();
       // A game left open that is now replaced: its points still count.
@@ -868,23 +822,19 @@ export default function App() {
       // The weekly twist's piece rules (none in other games).
       gameRef.current.setTwist(twistWeek ? twistForWeek(twistWeek).twist.pieces : null);
       // A first game ever: plain pieces for a while, and tips in the jar.
-      const isFirst = !fightSeed && !day && lifeRef.current.games === 0 && !store.get('slime.coached', false);
+      const isFirst = !day && lifeRef.current.games === 0 && !store.get('slime.coached', false);
       // A challenge keeps its pieces exactly as the friend had them, so no gentler first game (the tips still show).
       gameRef.current.gentle = isFirst && !versus;
       setCoach(isFirst ? 'aim' : null);
-      setIsFighting(Boolean(fightSeed));
-      isFightingRef.current = Boolean(fightSeed);
-      // A fight is always in the classic jar; the daily jar is today's jar (jarForDay), the same for everyone.
-      gameRef.current.setJar(fightSeed ? JARS[0] : day ? jarForDay(day) : twistWeek ? twistForWeek(twistWeek).jar : versus ? jarById(versus.jarId) : (inJar ?? jar));
+      // The daily jar is today's jar (jarForDay), the same for everyone.
+      gameRef.current.setJar(day ? jarForDay(day) : twistWeek ? twistForWeek(twistWeek).jar : versus ? jarById(versus.jarId) : (inJar ?? jar));
       // Every normal game has its own seed, so it can be sent as a challenge (the friend gets the same slimes).
-      const seed = fightSeed ?? (day ? `daily-${day}` : (versus?.seed ?? newGameSeed()));
+      const seed = day ? `daily-${day}` : (versus?.seed ?? newGameSeed());
       gameSeedRef.current = seed;
       challengeRef.current = versus;
       setChallenge(versus);
       setChallengeSent(false);
-      // A fight is played in a short jar with small slimes, so both jars fit on the screen.
-      gameRef.current.setShape(fightSeed ? FIGHT_SHAPE : undefined);
-      gameRef.current.start(seed, { heats: !fightSeed });
+      gameRef.current.start(seed);
       setScore(0);
       setHeat(0);
       // Lines left over from the last game (they end on their own animation, which can't run under the game-over card)
@@ -925,14 +875,11 @@ export default function App() {
     setTwistRun(run.twist ?? null);
     twistRunRef.current = run.twist ?? null;
     gameRef.current.setTwist(run.twist ? twistForWeek(run.twist).twist.pieces : null);
-    setIsFighting(false);
-    isFightingRef.current = false;
     setCoach(null);
     if (!run.day && !run.versus && !run.twist) pickJar(run.jarId);
     bankedRef.current = run.banked ?? 0;
     gameRef.current.gentle = false;
     gameRef.current.setJar(run.day ? jarForDay(run.day) : run.twist ? twistForWeek(run.twist).jar : jarById(run.jarId));
-    gameRef.current.setShape();
     gameSeedRef.current = run.day ? `daily-${run.day}` : (run.seed ?? null);
     challengeRef.current = run.versus ?? null;
     setChallenge(run.versus ?? null);
@@ -947,11 +894,9 @@ export default function App() {
     setPhase('play');
   };
   // "Play again" after a daily jar starts a normal game: the daily is one try.
-  const playAgain = () => (result.twist ? start(null, null, null, null, weekKey()) : start(null));
+  const playAgain = () => (result.twist ? start(null, null, null, weekKey()) : start(null));
 
   const togglePause = useCallback(() => {
-    // A live fight can't be paused.
-    if (isFightingRef.current) return;
     setIsSureRestart(false);
     setPhase((p) => {
       if (p === 'play') {
@@ -1033,8 +978,7 @@ export default function App() {
     sfx.click();
     if (isInGame) {
       gameRef.current.setPaused(false);
-      if (isFighting) leaveGame();
-      else {
+      {
         // Going home doesn't end the game: it waits there to be continued. What was scored so far already
         // counts for Best and, with a nickname, for the board.
         const soFar = gameRef.current.score;
@@ -1053,20 +997,32 @@ export default function App() {
       }
     }
     if (isInGame || phase === 'over') gameRef.current.reset('demo');
-    // Leaving a fight (also from its page) tells the other player.
-    if (fight.status !== 'idle') fightApi.leave();
-    if (isFighting) {
-      gameRef.current.setShape();
-      gameRef.current.reset('demo');
-    }
-    isFightingRef.current = false;
-    setIsFighting(false);
     setPhase('home');
   };
   const isPage = PAGES.includes(phase);
+  // The arena has its own jar: the one behind the pages rests meanwhile, and last week's prize is looked for.
+  useEffect(() => {
+    if (phase !== 'arena') return undefined;
+    gameRef.current?.setPaused(true);
+    claimArenaPrize().then((prize) => {
+      if (!prize?.place) return;
+      const goo = WEEKLY_PRIZES[prize.place - 1] ?? 0;
+      setGoo((g) => {
+        store.set('slime.goo', g + goo);
+        return g + goo;
+      });
+      setOwned((list) => {
+        const next = list.includes('champion') ? list : [...list, 'champion'];
+        store.set('slime.owned', next);
+        return next;
+      });
+      setArenaPrize(prize);
+    });
+    return () => gameRef.current?.setPaused(false);
+  }, [phase === 'arena']); // eslint-disable-line react-hooks/exhaustive-deps
   // The winter look (winter.js), decided once per visit.
   const [winter] = useState(isWinter);
-  // The tab bar on the pages (not in a game, a fight, the first "What's new" or the owner's page).
+  // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   const tab = { home: 'play', daily: 'play', season: 'play', jars: 'jars', shop: 'shop', book: 'book', records: 'top', club: 'top', account: 'top' }[phase] ?? null;
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
@@ -1109,7 +1065,7 @@ export default function App() {
    */
   const rewardTiles = [];
   const longerNews = result?.longer;
-  if (result && !result.fight) {
+  if (result) {
     const add = (tile) => rewardTiles.push(tile);
     for (const j of result.newJars ?? [])
       add({
@@ -1120,24 +1076,24 @@ export default function App() {
         tone: 'fresh',
         onClick: () => {
           pickJar(j.id);
-          start(null, null, j);
+          start(null, j);
         },
       });
     for (const reward of longerNews?.seasonRewards.filter((r) => r.id) ?? [])
-      add({ key: `season-${reward.step}`, art: <LookArt look={reward} size={34} />, value: 'New!', label: `Season step ${reward.step}: ${lookById(reward.id)?.name}`, tone: 'season', onClick: () => openCard('season', 'over') });
-    for (const id of result.newHats ?? []) add({ key: `hat-${id}`, art: <SlimeIcon tier={4} hat={id} size={34} />, value: 'New!', label: `New hat: ${HATS[id]?.name ?? ''}` });
+      add({ key: `season-${reward.step}`, art: <LookArt look={reward} size={34} />, value: (lookById(reward.id)?.name ?? 'New!').split(' ')[0], label: `Season step ${reward.step}: ${lookById(reward.id)?.name}`, tone: 'season', onClick: () => openCard('season', 'over') });
+    for (const id of result.newHats ?? []) add({ key: `hat-${id}`, art: <SlimeIcon tier={4} hat={id} size={34} />, value: (HATS[id]?.name ?? 'New!').split(' ')[0], label: `New hat: ${HATS[id]?.name ?? ''}` });
     for (const rank of longerNews?.ranks ?? []) add({ key: `rank-${rank.id}`, art: <span className={`rank-badge rank-${rank.id}`}>◆</span>, value: `+${rank.goo}`, goo: true, label: `${rank.name} rank in the ${jarById(result.jar).name}: ${rank.goo} goo` });
     if (result.levelUp) add({ key: 'level', art: <span className="tile-lv">LV {result.levelUp.level}</span>, value: `+${result.levelUp.goo}`, goo: true, label: `Level up! Level ${result.levelUp.level}: ${result.levelUp.goo} goo` });
     if (result.newStars?.length) add({ key: 'stars', art: <span className="tile-star">★</span>, value: `+${result.newStars.length}`, label: `Jar stars: ${result.newStars.map((star) => star.text).join(', ')}`, tone: 'gold' });
     if (result.dailyBonus > 0) add({ key: 'daily', art: <span className="tile-emoji">🔥</span>, value: `+${result.dailyGoo}`, goo: true, label: `${result.streak} days in a row: ${result.dailyGoo} goo${result.allJarsOpen ? '' : ` and ${result.dailyBonus} jar points`}` });
-    if (longerNews?.seasonStars > 0) add({ key: 'season', art: <span className="tile-star season-star">★</span>, value: `+${longerNews.seasonStars}`, label: `${season.theme.name}: ${longerNews.seasonStars} season stars, step ${longerNews.seasonStep}`, tone: 'season', onClick: () => openCard('season', 'over') });
+    if (longerNews?.seasonStars > 0) add({ key: 'season', art: <span className="tile-star season-star">★</span>, value: `+${longerNews.seasonStars}${longerNews.catchUp ? ' ×2' : ''}`, label: `${season.theme.name}: ${longerNews.seasonStars} season stars${longerNews.catchUp ? ' (double: catching up)' : ''}, step ${longerNews.seasonStep}`, tone: 'season', onClick: () => openCard('season', 'over') });
     if (result.tasksDone?.length) {
       const goo = result.tasksDone.reduce((sum, task) => sum + task.goo, 0) + (result.allTasks ? ALL_TASKS_BONUS : 0);
       add({ key: 'tasks', art: <span className="tile-check">✓</span>, value: `+${goo}`, goo: true, label: `Tasks done: ${result.tasksDone.map((task) => task.text).join(', ')}. ${goo} goo` });
     }
     if (longerNews?.weeklyDone.length) add({ key: 'weekly', art: <span className="tile-emoji">{longerNews.chest ? '🎁' : '📅'}</span>, value: `+${longerNews.weeklyGoo}`, goo: true, label: `${longerNews.chest ? 'Week chest! ' : ''}Week tasks done: ${longerNews.weeklyDone.join(', ')}. ${longerNews.weeklyGoo} goo` });
     const stepGoo = longerNews?.seasonRewards.filter((r) => r.kind === 'goo').reduce((sum, r) => sum + r.n, 0) ?? 0;
-    if (stepGoo) add({ key: 'season-goo', art: <span className="tile-star season-star">★</span>, value: `+${stepGoo}`, goo: true, label: `Season step ${longerNews.seasonStep}: ${stepGoo} goo`, tone: 'season' });
+    if (stepGoo) add({ key: 'season-goo', art: <span className="tile-emoji">🎁</span>, value: `+${stepGoo}`, goo: true, label: `Season step ${longerNews.seasonStep}: ${stepGoo} goo`, tone: 'season' });
     if (result.newGoldens?.length) add({ key: 'golden', art: <SlimeIcon tier={result.newGoldens.at(-1)} golden size={30} />, value: `+${result.newGoldens.length * GOLDEN_FIND_GOO}`, goo: true, label: `${result.newGoldens.length} new golden slimes: ${result.newGoldens.length * GOLDEN_FIND_GOO} goo` });
     if (longerNews?.freezesGained) add({ key: 'freeze', art: <FreezeIcon size={28} />, value: `+${longerNews.freezesGained}`, label: `${longerNews.freezesGained} streak freeze` });
   }
@@ -1216,7 +1172,7 @@ export default function App() {
                 )}
               </p>
             )}
-            <button className="btn" onClick={() => (result.versus && result.score <= result.versus.score ? start(null, null, null, result.versus) : playAgain())}>
+            <button className="btn" onClick={() => (result.versus && result.score <= result.versus.score ? start(null, null, result.versus) : playAgain())}>
               {result.daily ? 'Play Classic' : result.versus && result.score <= result.versus.score ? 'Try again' : 'Play again'}
             </button>
             {/* What this game brought: a small grid of tiles */}
@@ -1268,7 +1224,7 @@ export default function App() {
             <nav className="over-links" aria-label="More">
               <button onClick={() => setPhase('home')}>Home</button>
               <button onClick={() => (result.daily ? openCard('daily', 'over') : openRecords('over'))}>{result.daily ? 'Today’s board' : club ? 'Club' : 'Top players'}</button>
-              {!result.daily && !result.fight && !result.twist && result.score > 0 && result.seed && (
+              {!result.daily && !result.twist && result.score > 0 && result.seed && (
                 <button onClick={() => sendChallenge(result)}>{challengeSent ? 'Link copied!' : result.versus ? 'Send it back' : 'Challenge'}</button>
               )}
             </nav>
@@ -1318,7 +1274,7 @@ export default function App() {
               {Icon.home}
             </button>
           )}
-          {(phase === 'play' || phase === 'paused') && !isFighting && (
+          {(phase === 'play' || phase === 'paused') && (
             <button className="icon-btn" onClick={togglePause} aria-label="Pause">
               {Icon.pause}
             </button>
@@ -1374,48 +1330,14 @@ export default function App() {
           {isInGame ? <SlimeIcon tier={next.tier} frozen={next.frozen} golden={next.golden} size={40} className="bob" /> : <span className="next-empty" aria-hidden="true" />}
           <span className="next-name">{isInGame ? pieceName(next) : '—'}</span>
         </div>
-        {isFighting && fight.foe ? (
-          <div className="pill stat right foe" aria-label={`${fight.foe.name}: ${fight.foe.score} points`}>
-            <span className="label">{fight.foe.name}</span>
-            <span className="value">{fight.foe.score}</span>
-            <span className="foe-danger" aria-hidden="true">
-              <span style={{ width: `${fight.foe.danger * 100}%` }} />
-            </span>
-          </div>
-        ) : (
-          <div className="pill stat right">
-            <span className="label">Best</span>
-            <span className="value">{hudBest}</span>
-          </div>
-        )}
+        <div className="pill stat right">
+          <span className="label">Best</span>
+          <span className="value">{hudBest}</span>
+        </div>
       </section>
 
       <main className="stage">
-        <div className={`stage-inner ${isFighting ? 'is-duel' : ''}`} style={{ width: size.w, height: size.h }}>
-          {isFighting && (
-            <>
-              <p className="duel-name foe">{fight.foe?.name ?? 'Friend'} · live</p>
-              <div className="jar jar-classic ghost" style={{ width: jarW, height: jarH }}>
-                <GhostJar jarRef={foeJar} hat={fight.foe?.hat} width={jarW} height={jarH} dangerY={Math.round(100 * FIGHT_SHAPE.scale)} />
-                {fight.emote?.from === 'foe' && (
-                  <span className="emote-pop" key={fight.emote.id} aria-live="polite">
-                    {fight.emote.e}
-                  </span>
-                )}
-              </div>
-              <div className="duel-row">
-                <p className="duel-name">You</p>
-                {/* Quick reactions: they pop up over your jar on your friend's screen. */}
-                <div className="emotes" role="group" aria-label="Send a reaction">
-                  {EMOTES.map((e) => (
-                    <button key={e} onClick={() => fightApi.emote(e)} aria-label={`Send ${e}`}>
-                      {e}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </>
-          )}
+        <div className="stage-inner" style={{ width: size.w, height: size.h }}>
         <div className={`tilt ${shownJar.rocking ? 'is-rocking' : ''}`} ref={tiltRef}>
           <div className={`jar-back jar-${shownJar.id}`} style={{ width: jarW, height: jarH }} />
           <div
@@ -1458,7 +1380,7 @@ export default function App() {
                 {score > challenge.score ? '🏆 ' : ''}Beat {challenge.name}: {challenge.score.toLocaleString()}
               </div>
             )}
-            {heat > 0 && isInGame && !isFighting && (
+            {heat > 0 && isInGame && (
               <div className="heat-tag" aria-label={`Heat ${heat}`}>
                 🔥<b>{heat}</b>
               </div>
@@ -1466,16 +1388,6 @@ export default function App() {
             {heatNote && phase === 'play' && !specialNote && (
               <div className="toast special heat" key={heatNote.id} onAnimationEnd={() => setHeatNote(null)}>
                 <span>{HEAT_NOTES[heatNote.level] ?? HEAT_NOTES.more}</span>
-              </div>
-            )}
-            {isFighting && fight.emote?.from === 'me' && (
-              <span className="emote-pop mine" key={fight.emote.id} aria-hidden="true">
-                {fight.emote.e}
-              </span>
-            )}
-            {isFighting && isInGame && (
-              <div className="daily-tag" role="timer">
-                {Math.floor(fightSecondsLeft / 60)}:{String(fightSecondsLeft % 60).padStart(2, '0')}
               </div>
             )}
             {specialNote && phase === 'play' && (
@@ -1579,7 +1491,7 @@ export default function App() {
               seasonLog={seasonNow}
               twist={twistNow}
               twistLog={twistBest}
-              onTwist={() => (savedRun?.twist === weekKey() ? continueRun() : start(null, null, null, null, weekKey()))}
+              onTwist={() => (savedRun?.twist === weekKey() ? continueRun() : start(null, null, null, weekKey()))}
               frozenDays={frozenDays}
               freezes={freezeLog(extras.freezes).held}
               freezeNote={freezeNote}
@@ -1589,7 +1501,7 @@ export default function App() {
               onInvite={() => {
                 const versus = invite;
                 setInvite(null);
-                start(null, null, null, versus);
+                start(null, null, versus);
               }}
               onDismissInvite={() => setInvite(null)}
               onHowTo={() => setIsHowToOpen(true)}
@@ -1603,35 +1515,23 @@ export default function App() {
                 <h2>New in the jar!</h2>
                 <ul className="special-list">
                   <li>
-                    <SlimeIcon tier={4} hat="icecrown" size={40} />
-                    <span>
-                      <b>{season.theme.name}</b> Every game fills the season track: 30 steps of goo, freezes and new looks.
-                    </span>
-                  </li>
-                  <li>
-                    <span className={`jar-mini tiny jar-${twistNow.jar.id}`} aria-hidden="true" />
-                    <span>
-                      <b>Weekly twist</b> {twistNow.twist.name}: one jar with a change, ×2 season stars.
-                    </span>
-                  </li>
-                  <li>
                     <span className="news-icon" aria-hidden="true">
-                      🎁
+                      ⚔️
                     </span>
                     <span>
-                      <b>Week tasks</b> Seven a week, and a chest for all seven.
-                    </span>
-                  </li>
-                  <li>
-                    <FreezeIcon size={36} />
-                    <span>
-                      <b>Streak freezes</b> Miss a day, keep your streak.
+                      <b>Slime Arena</b> One jar, two players, 10-second turns, 5 rounds. Win goo and climb the weekly board.
                     </span>
                   </li>
                   <li>
-                    <SlimeIcon tier={4} hat="unicorn" size={40} />
+                    <span className="jar-mini tiny jar-snow" aria-hidden="true" />
                     <span>
-                      <b>New looks every week</b> in the shop, hats too.
+                      <b>The Snow jar</b> An icy floor and snowflakes to catch.
+                    </span>
+                  </li>
+                  <li>
+                    <SlimeIcon tier={4} hat="champion" size={40} />
+                    <span>
+                      <b>Champion laurel</b> for the arena's top three every week.
                     </span>
                   </li>
                 </ul>
@@ -1665,15 +1565,31 @@ export default function App() {
               <DailyCard played={dailyPlayed} frozenDays={frozenDays} freezes={freezeLog(extras.freezes).held} allJarsOpen={JARS.every((j) => isJarOpen(j, life.points))} bestStreak={life.bestStreak ?? 0} club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onPlay={() => (savedRun?.day === dayKey() ? continueRun() : start(dayKey()))} isOpen={savedRun?.day === dayKey()} onClose={closeCard} />
             </div>
           )}
-          {phase === 'fight' && (
+          {phase === 'arena' && (
             <div className="sheet">
-              <Fight
-                fight={fight}
+              {arenaPrize && (
+                <button className="arena-prize" onClick={() => setArenaPrize(null)}>
+                  <SlimeIcon tier={5} hat="champion" size={48} />
+                  <span>
+                    <b>#{arenaPrize.place} in the arena last week!</b> +{WEEKLY_PRIZES[arenaPrize.place - 1]} goo and the Champion laurel
+                  </span>
+                </button>
+              )}
+              <Arena
                 me={{ name: playerName, hat: wornHat }}
-                onHost={fightApi.host}
-                onJoin={fightApi.join}
-                onAgain={fightApi.again}
-                onLeave={goHome}
+                onClose={() => setPhase('home')}
+                onResult={({ outcome, points, match }) => {
+                  // A win pays goo; every match's points count toward the level; the weekly board gets the result.
+                  if (outcome === 'win') {
+                    setGoo((g) => {
+                      store.set('slime.goo', g + WIN_GOO);
+                      return g + WIN_GOO;
+                    });
+                  }
+                  bankPoints(points);
+                  saveArenaResult(match, playerName, outcome);
+                  setTimeout(() => pushSave(accountRef.current?.id), 300);
+                }}
               />
             </div>
           )}
@@ -1702,7 +1618,7 @@ export default function App() {
                 onStart={(id) => {
                   // Asked and answered on the jars page: a new game in the picked jar, right now.
                   pickJar(id);
-                  start(null, null, jarById(id));
+                  start(null, jarById(id));
                 }}
                 onPick={(id) => {
                   // Picking a jar here makes it the home page's jar; Play on the page starts it.

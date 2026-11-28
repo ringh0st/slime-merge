@@ -37,13 +37,13 @@ export const JAR_STARS = [
 
 /**
  * Ranks in every jar, for the games played there (round 3 of the play-test: ranks by best score, from 7,000, were
- * out of reach for children, so nobody saw them): a frame on the jar's tile and goo once, at 10, 25, 50 and 100
- * games. A long chase in each of the seventeen jars that anyone can follow.
+ * out of reach for children, so nobody saw them): a frame on the jar's tile and goo once, at 5, 15, 40 and 100
+ * games, counting daily jar and twist games played in that jar too. A long chase in each of the seventeen jars that anyone can follow.
  */
 export const JAR_RANKS = [
-  { id: 'bronze', name: 'Bronze', at: 10, goo: 100 },
-  { id: 'silver', name: 'Silver', at: 25, goo: 150 },
-  { id: 'gold', name: 'Gold', at: 50, goo: 250 },
+  { id: 'bronze', name: 'Bronze', at: 5, goo: 100 },
+  { id: 'silver', name: 'Silver', at: 15, goo: 150 },
+  { id: 'gold', name: 'Gold', at: 40, goo: 250 },
   { id: 'crystal', name: 'Crystal', at: 100, goo: 400 },
 ];
 
@@ -108,17 +108,19 @@ export const unlockedHats = (life) => goalProgress(life).filter((goal) => goal.i
 /**
  * The lifetime counts after a finished game. `run` is what the engine counted: { kings, rocks, maxCombo, rainbows }.
  * @param streak the daily-jar streak including this game (0 for a game that isn't the daily jar)
- * @param jarId the jar of a normal game (null for the daily jar or a fight), for the jar stars; `top` its biggest slime
+ * @param jarId the jar of a normal game (null for the daily jar or a twist), for the jar stars; `top` its biggest slime
+ * @param rankJar the jar the game was played in, for the jar ranks
  */
-export function lifeAfterGame(life, score, run, isDaily, streak = 0, jarId = null, top = -1) {
+export function lifeAfterGame(life, score, run, isDaily, streak = 0, jarId = null, top = -1, rankJar = jarId) {
   const jarBest = { ...life.jarBest };
   const jarTop = { ...life.jarTop };
   const jarGames = { ...life.jarGames };
   if (jarId) {
     jarBest[jarId] = Math.max(jarBest[jarId] ?? 0, score);
     jarTop[jarId] = Math.max(jarTop[jarId] ?? -1, top);
-    jarGames[jarId] = (jarGames[jarId] ?? 0) + 1;
   }
+  // Every game played in a jar counts toward its rank, the daily jar and the twist too (round 4).
+  if (rankJar) jarGames[rankJar] = (jarGames[rankJar] ?? 0) + 1;
   return {
     points: life.points + score,
     games: life.games + 1,

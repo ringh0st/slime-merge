@@ -1,7 +1,7 @@
 // Seasons: four weeks each, with a free track of 25 steps (play-test, round 2: a month in, every unlockable was
 // gone and nothing new came). Steps fill with season stars from every game, task and daily jar; each step pays goo,
 // a streak freeze or one of the season's own looks. Four themes take turns, so each comes back after 16 weeks
-// (nothing is "now or never"); a look already owned pays goo instead. Past step 30 every step is a goo chest.
+// (nothing is "now or never"); a look already owned pays goo instead. Past the crown every step pays goo (extraStep).
 import { dayKey } from '../daily.js';
 
 const DAY_MS = 86400000;
@@ -70,6 +70,9 @@ export function isBehind(log, season) {
   return stepOf(log.stars) < (SEASON_STEPS * day) / SEASON_DAYS - 1;
 }
 
+/** A step past the crown: goo, and a bigger pile every fifth step. */
+export const extraStep = (step) => ({ kind: 'goo', n: (step - SEASON_STEPS) % 5 === 0 ? EXTRA_STEP_GOO * 4 : EXTRA_STEP_GOO, extra: true });
+
 /** Season stars a finished game earns: 1 for every 1,000 points (up to 8), twice that in the weekly twist. */
 export const gameStars = (score, isTwist = false) => Math.min(8, Math.floor(score / 1000)) * (isTwist ? 2 : 1);
 /** Stars for other things done. */
@@ -92,7 +95,7 @@ export function addSeasonStars(log, stars, theme, owns) {
   const rewards = [];
   for (let step = log.paid + 1; step <= stepOf(next.stars); step++) {
     // Past the crown: goo every step, and a bigger pile every fifth.
-    const reward = track[step - 1] ?? { kind: 'goo', n: (step - SEASON_STEPS) % 5 === 0 ? EXTRA_STEP_GOO * 4 : EXTRA_STEP_GOO, extra: true };
+    const reward = track[step - 1] ?? extraStep(step);
     rewards.push(reward.id && owns(reward.id) ? { step, kind: 'goo', n: OWNED_LOOK_GOO, asGoo: reward } : { step, ...reward });
   }
   next.paid = Math.max(log.paid, stepOf(next.stars));

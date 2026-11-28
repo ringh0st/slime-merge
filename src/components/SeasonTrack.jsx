@@ -7,7 +7,7 @@ import { lookById } from '../game/shop.js';
 const rewardName = (reward) => (reward.id ? (lookById(reward.id)?.name ?? '') : reward.kind === 'freeze' ? 'Streak freeze' : `${reward.n} goo`);
 
 /**
- * The season's whole track: 30 steps, each with its prize as a picture, the ones won ticked, the step now glowing,
+ * The season's whole track: 25 steps, each with its prize as a picture, the ones won ticked, the step now glowing,
  * and how season stars are earned shown as pictures, not sentences.
  */
 export default function SeasonTrack({ season, log, owned, onClose }) {
@@ -61,7 +61,7 @@ export default function SeasonTrack({ season, log, owned, onClose }) {
         })}
       </ol>
       <p className="season-after">
-        <GooIcon /> After step {SEASON_STEPS}: +{EXTRA_STEP_GOO} goo every step
+        <GooIcon /> After step {SEASON_STEPS}: +{EXTRA_STEP_GOO} goo every step, +{EXTRA_STEP_GOO * 4} every fifth
       </p>
       {onClose && (
         <button className="btn ghost" onClick={onClose}>

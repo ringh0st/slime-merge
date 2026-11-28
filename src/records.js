@@ -86,7 +86,7 @@ export const moderateName = (password, name, hide) => call('slime_moderate', { p
 /** Names claimed with an old key now belong to `to` (signing in: the account's key). Quiet when it fails. */
 export const moveNames = (from, to) => call('slime_move_names', { p_from: from, p_to: to }).catch(() => {});
 
-async function call(fn, body) {
+export async function call(fn, body) {
   const response = await fetch(API_URL + fn, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', apikey: API_KEY, Authorization: `Bearer ${API_KEY}` },
@@ -132,7 +132,7 @@ export async function loadDaily(day, club = null) {
 /** This device opened the game today; `isNew` on its very first day. */
 export const countVisit = (isNew) => call('slime_seen', { p_new: isNew }).catch(() => {});
 /** A game was finished. */
-export const countGame = (isFight) => call('slime_played', { p_fight: isFight }).catch(() => {});
+export const countGame = () => call('slime_played', { p_fight: false }).catch(() => {});
 /** The numbers for the owner's stats page, or null when the password is wrong. */
 export const loadStats = (password) => call('slime_stats', { p_password: password });
 

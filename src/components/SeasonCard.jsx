@@ -1,5 +1,5 @@
 import LookArt from './LookArt.jsx';
-import { STEP_STARS, seasonTrack, stepOf } from '../game/season.js';
+import { STEP_STARS, extraStep, isBehind, seasonTrack, stepOf } from '../game/season.js';
 
 /** How many steps the card shows ahead. */
 const SHOWN = 5;
@@ -14,12 +14,21 @@ export default function SeasonCard({ season, log, onOpen }) {
   const into = (log.stars - step * STEP_STARS) / STEP_STARS;
   const track = seasonTrack(season.theme);
   // The steps ahead; past the track's end every step is a goo prize.
-  const ahead = Array.from({ length: SHOWN }, (_, i) => ({ n: step + 1 + i, reward: track[step + i] ?? { kind: 'goo', n: 60 } }));
+  const ahead = Array.from({ length: SHOWN }, (_, i) => ({ n: step + 1 + i, reward: track[step + i] ?? extraStep(step + 1 + i) }));
+  // Behind the season's pace: stars count double until the player catches up (season.js isBehind).
+  const catchUp = isBehind(log, season);
   return (
     <button className="season-card" style={{ '--season': season.theme.color }} onClick={onOpen} aria-label={`${season.theme.name}: step ${step}, ${season.daysLeft} days left. Open the season track`}>
       <span className="season-head">
         <b>{season.theme.name}</b>
-        <small>{season.daysLeft === 1 ? 'Last day' : `${season.daysLeft} days left`} ›</small>
+        <span className="season-meta">
+          {catchUp && (
+            <i className="catch-up" title="Stars count double until you catch up">
+              ★×2
+            </i>
+          )}
+          <small>{season.daysLeft === 1 ? 'Last day' : `${season.daysLeft} days left`} ›</small>
+        </span>
       </span>
       <span className="season-path" aria-hidden="true">
         <span className="season-line" />

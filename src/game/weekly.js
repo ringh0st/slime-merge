@@ -4,6 +4,7 @@
 // late is shorter, so the first chest can still be won.
 import { randomFrom } from './random.js';
 import { NEW_PLAYER } from './habits.js';
+import { TIERS } from './tiers.js';
 
 export const WEEKLY_TASK_GOO = 40;
 /** The chest for all seven. */
@@ -18,28 +19,39 @@ const roundTo = (n, step) => Math.max(step, Math.round(n / step) * step);
 const KINDS = {
   points: { text: (t) => `Score ${t.n.toLocaleString()} points this week`, size: (h, days) => roundTo(h.games * h.score * 0.7 * Math.min(days, 4), 1000), of: (g) => g.score },
   games: { text: (t) => `Play ${t.n} games`, size: (h, days) => Math.max(3, Math.round(h.games * Math.min(days, 4))), of: () => 1 },
-  dailies: { text: (t) => `Play the daily jar on ${t.n} days`, size: (_h, days) => Math.max(1, Math.min(4, days - 1)), of: (g) => (g.isDaily ? 1 : 0) },
+  dailies: { text: (t) => `Play the daily jar on ${t.n === 1 ? 'a day' : `${t.n} days`}`, size: (_h, days) => Math.max(1, Math.min(4, days - 1)), of: (g) => (g.isDaily ? 1 : 0) },
   twist: { text: (t) => `Play the weekly twist ${t.n} times`, size: (h, days) => Math.max(1, Math.min(days, Math.round(h.games))), of: (g) => (g.isTwist ? 1 : 0) },
-  kings: { text: (t) => `Make ${t.n === 1 ? 'a King' : `${t.n} Kings`}`, size: (h, days) => (h.top >= 8.5 && days >= 5 ? 2 : 1), of: (g) => g.run.kings },
+  // Kept only for weeks already started with it (a saved week still names it); new weeks get big2 instead.
+  kings: { text: (t) => `Make ${t.n === 1 ? 'a King' : `${t.n} Kings`}`, size: () => 1, of: (g) => g.run.kings, retired: true },
+  // A big slime the player can really make (round 4: "Make a King" blocked most children's chest): a King for those
+  // who make them, else one size above their usual biggest, in a game or two.
+  big2: {
+    text: (t) => `Make a ${TIERS[t.tier].name}${t.n > 1 ? ` in ${t.n} games` : ''}`,
+    size: (h, days) => (h.top >= 8.5 && days >= 5 ? 2 : 1),
+    tier: (h) => Math.min(9, Math.max(6, Math.round(h.top) + (h.top >= 8.5 ? 0 : 1))),
+    of: (g, t) => (g.top >= t.tier ? 1 : 0),
+  },
   tasks: { text: (t) => `Finish ${t.n} daily tasks`, size: (_h, days) => Math.max(2, Math.round(Math.min(days, 4) * 2)), of: (g) => g.tasksDone },
   jars: { text: (t) => `Play ${t.n} different jars`, size: (_h, days) => Math.min(4, Math.max(2, days - 2)), of: () => 0, distinct: true },
   big: { text: (t) => `Score ${t.n.toLocaleString()} in one game`, size: (h) => Math.max(1500, roundTo(h.score * 1.3, 500)), of: (g) => g.score, best: true },
   combo: { text: (t) => `Reach a ${t.n}× combo`, size: (h) => (h.score > 3500 ? 6 : 5), of: (g) => g.run.maxCombo, best: true },
   rocks: { text: (t) => `Crack ${t.n} rocks`, size: (h, days) => Math.max(10, Math.round(h.games * Math.min(days, 4) * 4)), of: (g) => g.run.rocks },
 };
-const KIND_IDS = Object.keys(KINDS);
+const KIND_IDS = Object.keys(KINDS).filter((kind) => !KINDS[kind].retired);
 
 /** The week's seven tasks (seven of the ten kinds, the same kinds for everyone), sized to the player. */
 export function weeklyTasksFor(week, habits = NEW_PLAYER, daysLeft = 7) {
   const r = randomFrom(`weekly-${week}`);
   // A shuffle by the week's random source (the same in every browser), then the first seven.
-  const kinds = [...KIND_IDS];
+  // A week of two days or less leaves out the kinds that need more of a week (round 4: a Saturday starter's first
+  // chest was out of reach).
+  const kinds = KIND_IDS.filter((kind) => daysLeft > 2 || !['twist', 'big', 'big2'].includes(kind));
   for (let i = kinds.length - 1; i > 0; i--) {
     const j = Math.floor(r() * (i + 1));
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
   }
-  kinds.length = 7;
-  return kinds.map((kind) => ({ kind, n: KINDS[kind].size(habits, daysLeft), have: 0, ...(KINDS[kind].distinct ? { seen: [] } : {}) }));
+  kinds.length = Math.min(7, kinds.length);
+  return kinds.map((kind) => ({ kind, n: KINDS[kind].size(habits, daysLeft), have: 0, ...(KINDS[kind].tier ? { tier: KINDS[kind].tier(habits) } : {}), ...(KINDS[kind].distinct ? { seen: [] } : {}) }));
 }
 
 export const weeklyText = (task) => KINDS[task.kind].text(task);
@@ -68,7 +80,7 @@ export function weeklyAfterGame(log, game) {
       const seen = game.jarId && !task.seen.includes(game.jarId) ? [...task.seen, game.jarId] : task.seen;
       return { ...task, seen, have: seen.length };
     }
-    const got = kind.of(game);
+    const got = kind.of(game, task);
     return { ...task, have: kind.best ? Math.max(task.have, got) : task.have + got };
   });
   const paid = [...log.paid];

@@ -29,10 +29,34 @@ const TWIST_JARS = JARS.slice(0, 9);
 export const weekKey = (date = new Date()) => weekOf(date)[0];
 
 /** The week's twist and jar (the jar already changed by a physical twist): { week, twist, jar }. */
+const WEEK_MS = 7 * 86400000;
+/** The Monday the twist cycles count from. */
+const CYCLE_EPOCH = Date.UTC(2026, 10, 23);
+
+/** The order of the twists in one block of ten weeks: shuffled by the block's number. */
+function cycleOrder(block) {
+  const r = randomFrom(`twist-cycle-${block}`);
+  const order = TWISTS.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(r() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  return order;
+}
+
+/**
+ * The week's twist and jar (the jar already changed by a physical twist): { week, twist, jar }. Every block of ten
+ * weeks shows each twist once, in its own shuffled order, and never the same twist two weeks running (round 4 of the
+ * play-test: picked week by week, one twist came three weeks in a row and a child met only four in two months).
+ */
 export function twistForWeek(week = weekKey()) {
-  const r = randomFrom(`twist-${week}`);
-  const twist = TWISTS[Math.floor(r() * TWISTS.length)];
-  const base = TWIST_JARS[Math.floor(r() * TWIST_JARS.length)];
+  const index = Math.max(0, Math.round((new Date(`${week}T00:00:00Z`).getTime() - CYCLE_EPOCH) / WEEK_MS));
+  const block = Math.floor(index / TWISTS.length);
+  const order = cycleOrder(block);
+  // The first week of a block mustn't repeat the last week of the one before.
+  if (block > 0 && order[0] === cycleOrder(block - 1).at(-1)) [order[0], order[1]] = [order[1], order[0]];
+  const twist = TWISTS[order[index % TWISTS.length]];
+  const base = TWIST_JARS[Math.floor(randomFrom(`twist-${week}`)() * TWIST_JARS.length)];
   return { week, twist, jar: twist.jar ? twist.jar(base) : base };
 }
 

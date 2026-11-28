@@ -1,4 +1,4 @@
-// What a finished game (not a fight) adds to the longer things: the week's tasks and chest, the season track, the
+// What a finished game adds to the longer things: the week's tasks and chest, the season track, the
 // weekly twist's best, jar ranks and streak freezes. Pure: the app passes in what is saved and stores what comes back.
 import { JAR_RANKS } from './goals.js';
 import { SEASON_STARS, addSeasonStars, gameStars, isBehind, seasonAt, seasonLog, stepOf } from './season.js';
@@ -32,7 +32,7 @@ export function extrasAfterGame(saved, game, date = new Date()) {
   if (game.isDaily && game.streak > 0 && game.streak % 7 === 0) freezesGained += 1;
 
   // Jar ranks passed in this game, each paying its goo once.
-  const ranks = game.starJar ? JAR_RANKS.filter((rank) => game.jarGamesBefore < rank.at && game.jarGamesBefore + 1 >= rank.at) : [];
+  const ranks = JAR_RANKS.filter((rank) => game.jarGamesBefore < rank.at && game.jarGamesBefore + 1 >= rank.at);
   goo += ranks.reduce((sum, rank) => sum + rank.goo, 0);
 
   // The weekly twist's best of the week.

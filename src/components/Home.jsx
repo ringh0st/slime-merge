@@ -157,12 +157,12 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       )}
 
       {/* A card like the daily jar, so Play stays the one loud button. */}
-      <button className="home-daily" onClick={() => open('fight')}>
+      <button className="home-daily arena-card" onClick={() => open('arena')}>
         <span className="home-daily-head">
-          <b>Fight a friend</b>
-          <span className="chip fresh">Fight</span>
+          <b>Slime Arena</b>
+          <span className="chip fresh">Play</span>
         </span>
-        <small>Live, with a code · 3 minutes</small>
+        <small>One jar, two players, 10-second turns · win goo and climb the weekly board</small>
       </button>
 
 

@@ -159,6 +159,128 @@ begin
 end;
 $$;
 
+-- The Slime Arena's weekly board (src/arena.js): each finished match is reported by each player for themselves,
+-- once (by the match's code and their key), under a name they own. 3 points for a win, 1 for a draw. A week runs
+-- from Monday (UTC); the week after, the top three can claim a prize once (slime_arena_prize).
+create table if not exists public.slime_arena_scores (
+  week date not null,
+  owner_hash text not null,
+  name text not null,
+  points integer not null default 0,
+  wins integer not null default 0,
+  games integer not null default 0,
+  updated_at timestamptz not null default now(),
+  primary key (week, owner_hash)
+);
+create table if not exists public.slime_arena_matches (
+  match text not null,
+  owner_hash text not null,
+  created_at timestamptz not null default now(),
+  primary key (match, owner_hash)
+);
+create table if not exists public.slime_arena_prizes (
+  week date not null,
+  owner_hash text not null,
+  place integer not null,
+  primary key (week, owner_hash)
+);
+alter table public.slime_arena_scores enable row level security;
+alter table public.slime_arena_matches enable row level security;
+alter table public.slime_arena_prizes enable row level security;
+revoke all on public.slime_arena_scores from anon, authenticated;
+revoke all on public.slime_arena_matches from anon, authenticated;
+revoke all on public.slime_arena_prizes from anon, authenticated;
+
+/** The Monday (UTC) of the week holding now, minus `p_back` weeks. */
+create or replace function public._slime_arena_week(p_back integer default 0)
+returns date
+language sql
+stable
+as $$
+  select (date_trunc('week', now() at time zone 'utc'))::date - 7 * p_back;
+$$;
+
+create or replace function public.slime_arena_result(p_match text, p_name text, p_key text, p_outcome text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+  v_name text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g');
+  v_points integer := case p_outcome when 'win' then 3 when 'draw' then 1 when 'lose' then 0 end;
+begin
+  if v_owner is null or v_points is null or char_length(coalesce(p_match, '')) not between 5 and 80 then
+    return jsonb_build_object('saved', false);
+  end if;
+  -- Only under a name the player owns (and at most 40 matches a day).
+  if not exists (select 1 from public.slime_names where name_key = public._slime_name_key(v_name) and owner_hash = v_owner)
+     or (select count(*) from public.slime_arena_matches where owner_hash = v_owner and created_at > now() - interval '1 day') >= 40 then
+    return jsonb_build_object('saved', false);
+  end if;
+  insert into public.slime_arena_matches (match, owner_hash) values (p_match, v_owner) on conflict do nothing;
+  if not found then
+    return jsonb_build_object('saved', false);
+  end if;
+  insert into public.slime_arena_scores (week, owner_hash, name, points, wins, games)
+  values (public._slime_arena_week(), v_owner, v_name, v_points, case when p_outcome = 'win' then 1 else 0 end, 1)
+  on conflict (week, owner_hash) do update set
+    name = excluded.name,
+    points = public.slime_arena_scores.points + excluded.points,
+    wins = public.slime_arena_scores.wins + excluded.wins,
+    games = public.slime_arena_scores.games + 1,
+    updated_at = now();
+  return jsonb_build_object('saved', true);
+end;
+$$;
+
+/** This week's arena board: the top 20 by points (then wins), without hidden names. */
+create or replace function public.slime_arena_board()
+returns table (place integer, name text, points integer, wins integer, games integer)
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select (row_number() over (order by s.points desc, s.wins desc, s.updated_at))::integer, s.name, s.points, s.wins, s.games
+  from public.slime_arena_scores s
+  where s.week = public._slime_arena_week() and not public._slime_hidden(s.name)
+  order by s.points desc, s.wins desc, s.updated_at
+  limit 20;
+$$;
+
+/** Last week's place for this player if it was in the top three and not claimed yet ({ place }), else null. */
+create or replace function public.slime_arena_prize(p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+  v_week date := public._slime_arena_week(1);
+  v_place integer;
+begin
+  if v_owner is null then
+    return null;
+  end if;
+  select ranked.place into v_place from (
+    select s.owner_hash, (row_number() over (order by s.points desc, s.wins desc, s.updated_at))::integer as place
+    from public.slime_arena_scores s
+    where s.week = v_week and s.points > 0 and not public._slime_hidden(s.name)
+  ) ranked where ranked.owner_hash = v_owner and ranked.place <= 3;
+  if v_place is null then
+    return null;
+  end if;
+  insert into public.slime_arena_prizes (week, owner_hash, place) values (v_week, v_owner, v_place) on conflict do nothing;
+  if not found then
+    return null;
+  end if;
+  return jsonb_build_object('place', v_place);
+end;
+$$;
+
 -- Earlier versions of the functions (their arguments or results changed).
 drop function if exists public.slime_save_score(text, integer);
 drop function if exists public.slime_records(text);
@@ -402,7 +524,7 @@ declare
   -- A daily jar is the UTC day's; a day either side is allowed for clocks and late saves.
   v_daily date := case when p_daily between v_today - 1 and v_today + 1 then p_daily end;
   v_top smallint := case when p_top between 0 and 9 then p_top end;
-  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna') then p_hat end;
+  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna', 'champion') then p_hat end;
   v_jar text := case when p_jar ~ '^[a-z]{3,12}$' then p_jar end;
   v_owner text := public._slime_owner(p_key);
   v_holder text;
@@ -597,6 +719,13 @@ revoke all on function public._slime_name_key(text) from public;
 revoke all on function public._slime_claim(text, text, boolean) from public;
 revoke all on function public.slime_claim_name(text, text, boolean) from public;
 revoke all on function public.slime_move_names(text, text) from public;
+revoke all on function public._slime_arena_week(integer) from public;
+revoke all on function public.slime_arena_result(text, text, text, text) from public;
+revoke all on function public.slime_arena_board() from public;
+revoke all on function public.slime_arena_prize(text) from public;
+grant execute on function public.slime_arena_result(text, text, text, text) to anon, authenticated;
+grant execute on function public.slime_arena_board() to anon, authenticated;
+grant execute on function public.slime_arena_prize(text) to anon, authenticated;
 revoke all on function public.slime_names_free(text[], text) from public;
 grant execute on function public.slime_names_free(text[], text) to anon, authenticated;
 revoke all on function public._slime_report_limit() from public;

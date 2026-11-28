@@ -72,11 +72,12 @@ export const freezeLog = (saved) => saved ?? { held: 0, days: [] };
 export function spendFreezes(played, log, today = dayKey()) {
   const missed = [];
   let day = dayBefore(today);
-  while (played[day] == null && !log.days.includes(day) && missed.length <= MAX_FREEZES) {
+  // Every missed day back to the last one played (round 4: the count stopped at four, and longer gaps said nothing).
+  while (played[day] == null && !log.days.includes(day) && missed.length < 60) {
     missed.push(day);
     day = dayBefore(day);
   }
-  if (!missed.length) return { log, saved: 0, used: 0 };
+  if (!missed.length || missed.length >= 60) return { log, saved: 0, used: 0 };
   const streak = dailyStreak(played, day, log.days);
   if (streak < FREEZE_FROM_STREAK) return { log, saved: 0, used: 0 };
   // Not enough freezes for every missed day: the streak ends, and the player is told (play-test: it went silently).

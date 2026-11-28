@@ -328,3 +328,35 @@ The owner asked for a Snow jar ("be creative"). It opens at 45,000 points, betwe
 - **Snow globe:** every 26 seconds the jar gives a shake. Everything jiggles a little and a flurry of flakes swirls in.
 - **Looks:** snow piles on the floor of the jar, and the jar is frosty blue with snow on its rim.
 - It is not one of the daily jars (`DAILY_JARS` keeps the first seventeen, so days already picked don't change).
+
+## The Slime Arena (1.16.0)
+
+The owner's design: in the arena, both players take turns in **one shared jar** (`src/arena.js`, `src/useArena.js`, `components/Arena.jsx`). It replaces the old live fight.
+
+- **A match:** a turn is 10 seconds, and you drop as many slimes as you like. Every point from merges in your turn (and the moment after, while they settle) is yours. Five turns each, and the higher total wins.
+- **Who plays first** is random, and it swaps for a rematch.
+- **The jar can't overflow:** when the pile stays over the line, the bottom melts away ("The jar grows!", `growJar`), so a match always lasts its five rounds.
+- **How turns pass:** whoever's turn it is runs the jar and sends it live to the other player, who watches it (GhostJar). At the end of the turn the whole jar is handed over (`serialize`/`restore`, the same seed for both), and the next turn starts from exactly that jar.
+- **Finding a player:** **Quick match** pairs players waiting in the arena's lobby (Supabase Realtime presence), or **Play a friend** shares a five-digit code.
+- **Rewards:** a win pays 30 goo. Every match's points count toward the level. The weekly arena board gives 3 points a win and 1 a draw, and starts over every Monday. The next week, the top three get 150, 100 or 50 goo and the **Champion laurel** hat (`slime_arena_result`, `slime_arena_board` and `slime_arena_prize` in slime_records.sql: a match counts once per player, under a name they own, at most 40 a day).
+- **Testing:** `?localfight` on the dev address links two tabs of one browser without the server. Two full matches were played this way, ten turns each, both tabs agreeing on every round.
+- **Removed:** the old live fight (two jars, rocks for combos).
+
+Also from the fourth play test (month 1: 6.5/10):
+- **Twists:** every block of ten weeks shows each twist once, in a shuffled order, never the same twist two weeks running.
+- **Weekly tasks:**
+  - The King task is now a big slime the child can really make (a King only for children who make them).
+  - A week of two days or less leaves out the hard kinds.
+  - "on a day" when the count is one.
+- **Daily tasks:**
+  - Rocks, rainbows and combos are sized from the child's own games (about one and a half games' worth).
+  - There are new tasks to play today's daily jar and the weekly twist.
+- **Jar ranks** count every game played in a jar (the daily jar and twists too), at 5, 15, 40 and 100 games.
+- **Seasons:**
+  - The season card shows ★×2 while catching up, and the right goo past the crown.
+  - The game-over card names the new hats and looks.
+- **Smaller fixes:**
+  - Tiny drops lets Jellies drop from heat 3, so a game doesn't run twice as long.
+  - A lost streak counts every missed day.
+  - A new player's expected score is 1,500.
+- Run slime_records.sql again.

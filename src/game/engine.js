@@ -30,8 +30,6 @@ const BOMB_FUSE_MS = 900;
 const GOLDEN_CHANCE = 1 / 250;
 const GOLDEN_PASS_ON = 0.35;
 const BOMB_REACH = 72;
-/** The jar of a fight: shorter, with smaller slimes, so two jars fit on one screen (see setShape). */
-export const FIGHT_SHAPE = { height: 290, scale: 0.62 };
 // Helpers: the player starts with one Shake and one Pop, earns more by scoring, and holds at most three of each.
 const HELPER_COST = 350;
 const HELPER_CAP = 3;
@@ -39,7 +37,7 @@ const HELPER_CAP = 3;
  * Heat: a game gets harder as it goes, so it lasts a few tense minutes instead of an endless calm middle (play-test:
  * a careful player never overflowed in 400 drops). The first `from` drops stay as they always were; then every
  * `every` drops the heat rises a step, up to `max`: rocks come more often, bigger slimes drop, bombs (which help)
- * get rarer and the helpers fill more slowly. Fights have their own pressure and stay at heat 0.
+ * get rarer and the helpers fill more slowly.
  */
 export const HEAT = { from: 40, every: 30, max: 6 };
 export const heatAt = (drops) => (drops < HEAT.from ? 0 : Math.min(HEAT.max, 1 + Math.floor((drops - HEAT.from) / HEAT.every)));
@@ -114,11 +112,13 @@ export class Game {
     this.rows = [];
     this.lastRowDrop = -ROWS.every;
     this.rowFlash = null;
-    this.fierce = false;
     this.gentle = false;
     this.heats = true;
     this.hat = null;
     this.twist = null;
+    // The arena (arena.js): the jar never overflows, it grows (growJar); `locked` while it isn't this player's turn.
+    this.arena = false;
+    this.locked = false;
     this.rng = Math.random;
     this.engine = Engine.create({ gravity: { y: this.jar.gravity }, positionIterations: 8, velocityIterations: 6 });
     this.world = this.engine.world;
@@ -394,24 +394,12 @@ export class Game {
     this.cb.onTilt?.(angle);
   }
 
-  /**
-   * The jar's shape (only between games): the normal tall jar, or FIGHT_SHAPE. A smaller scale shrinks every piece
-   * and moves the danger line and the waiting slime up to match.
-   */
-  setShape({ height = H, scale = 1 } = {}) {
-    this.h = height;
-    this.rScale = scale;
-    this.fierce = scale < 1;
-    this.layout();
-    this.buildWalls();
-  }
-
   /** How big a piece is in this jar. */
   radius(tier) {
     return tierInfo(tier).r * this.rScale;
   }
 
-  /** What the other player of a fight needs to draw this jar: every piece, and the one waiting to drop. */
+  /** What the other player in the arena needs to watch this jar: every piece, and the one waiting to drop. */
   snapshot() {
     return {
       a: Math.round(this.clampAim()),
@@ -434,7 +422,7 @@ export class Game {
     this.twist = pieces ?? null;
   }
 
-  /** The heat now (0 in a fight). */
+  /** The heat now (0 when the game doesn't heat up). */
   heat() {
     return this.heats ? heatAt(this.drops) : 0;
   }
@@ -444,7 +432,8 @@ export class Game {
     const h = this.heat();
     const weights = [DROP_WEIGHTS[0] - 3 * h, DROP_WEIGHTS[1] - 2 * h, DROP_WEIGHTS[2], DROP_WEIGHTS[3] + 2 * h, DROP_WEIGHTS[4] + 3 * h];
     // Tiny drops (a weekly twist): only the smallest slimes; Big drops: no Drips.
-    if (this.twist?.biggestDrop != null) weights.splice(this.twist.biggestDrop + 1);
+    // (From heat 3 Tiny drops lets Jellies drop too, so a game doesn't run twice as long as a normal one.)
+    if (this.twist?.biggestDrop != null) weights.splice(this.twist.biggestDrop + 1 + (h >= 3 ? 1 : 0));
     if (this.twist?.noDrips) weights[0] = 0;
     const total = weights.reduce((a, b) => a + b, 0);
     let x = this.rng() * total;
@@ -570,7 +559,7 @@ export class Game {
 
   /** Continue a game saved by serialize(). The seed must be the one the game was started with. */
   restore(saved, seed = null) {
-    // A saved game is never a fight, so it heats up like any other.
+    // A saved game heats up like any other.
     this.heats = true;
     this.reset('play', seed);
     for (let i = 0; i < saved.rngCalls; i++) this.rng();
@@ -601,7 +590,7 @@ export class Game {
   }
 
   /** Start a game. With a seed (the daily jar) the same pieces drop for everyone. */
-  /** @param heats false for a fight (no heat) */
+  /** @param heats false for a game that never heats up */
   start(seed = null, { heats = true } = {}) {
     this.heats = heats;
     this.reset('play', seed);
@@ -641,6 +630,26 @@ export class Game {
       }
       sfx.dot(dot.isBig);
     }
+  }
+
+  /**
+   * The arena's jar can't overflow (a match always lasts its five rounds): when the pile stays over the line, the
+   * bottom of the jar melts away, taking the lowest slimes with it (no points), and everything sinks down.
+   */
+  growJar() {
+    const floor = this.h - (this.h - this.dangerY) * 0.4;
+    for (const b of this.bodies()) {
+      if (b.position.y + b.plugin.r * 0.2 < floor) continue;
+      Composite.remove(this.world, b);
+      this.burst(b.position.x, b.position.y, b.plugin.frozen ? ICE : tierInfo(b.plugin.tier).color, 10, b.plugin.r);
+    }
+    for (const b of this.bodies()) Body.setVelocity(b, { x: b.velocity.x, y: b.velocity.y + 4 * this.fall });
+    this.danger = 0;
+    this.reportedDanger = 0;
+    this.cb.onDanger?.(0);
+    this.text(W / 2, this.dangerY + 70, 'The jar grows!', '#7ee8c7', 1);
+    sfx.shake();
+    this.cb.onGrow?.();
   }
 
   /** The snow jar: flakes drift down with a sway; slimes catch them; a snow-globe shake now and then. */
@@ -805,7 +814,7 @@ export class Game {
   }
 
   drop() {
-    if (this.mode !== 'play' || this.over || this.paused) return false;
+    if (this.mode !== 'play' || this.over || this.paused || this.locked) return false;
     // A tap during the short wait between drops is kept and dropped the moment it's allowed, so no tap is lost
     // (a fast-tapping child saw "it didn't drop" about one tap in thirteen).
     if (!this.canDrop) {
@@ -971,16 +980,6 @@ export class Game {
         }
       }
     }
-  }
-
-  /** In a fight: rocks sent by the other player fall into the jar. */
-  addRocks(count) {
-    if (this.mode !== 'play' || this.over) return;
-    for (let i = 0; i < count; i++) {
-      const rock = this.spawn(ROCK_TIER, 40 + Math.random() * (W - 80), -20 - i * 40, { x: 0, y: 2 });
-      rock.plugin.jv = -1;
-    }
-    sfx.rock();
   }
 
   /** A merge right beside a frozen slime breaks its ice, so it can merge again. */
@@ -1172,7 +1171,10 @@ export class Game {
         this.reportedDanger = lvl;
         this.cb.onDanger?.(lvl);
       }
-      if (this.danger >= OVER_MS) this.gameOver();
+      if (this.danger >= OVER_MS) {
+        if (this.arena) this.growJar();
+        else this.gameOver();
+      }
     } else if (this.mode === 'demo') {
       // Idle background play behind the menu.
       this.nextDemo -= dt;
@@ -1505,7 +1507,6 @@ export class Game {
         frozen: this.current.frozen,
         golden: this.current.golden,
         hat: this.hat,
-        fierce: this.fierce,
       });
     }
 
@@ -1531,7 +1532,6 @@ export class Game {
         frozen: p.frozen,
         golden: p.golden,
         hat: this.hat,
-        fierce: this.fierce,
         // A lit fuse flashes faster and faster.
         fuse: p.fuseAt ? 1 - Math.max(0, p.fuseAt - this.simTime) / BOMB_FUSE_MS : 0,
       });

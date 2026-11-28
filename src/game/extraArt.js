@@ -163,6 +163,47 @@ function crystal(ctx, r, x, y, w, h, tilt) {
 }
 
 export const EXTRA_HATS = {
+  /** The Champion laurel (the arena's weekly top three): a golden laurel wreath round the head, a ruby in front. */
+  champion(ctx, r) {
+    ctx.save();
+    const leaf = (x, y, angle, size) => {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle);
+      ctx.beginPath();
+      ctx.ellipse(0, 0, size * 0.42, size, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+    };
+    ctx.lineWidth = Math.max(1, r * 0.03);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 5; i++) {
+        const t = i / 4;
+        const angle = Math.PI * (0.62 + 0.36 * t);
+        const x = side * Math.cos(angle) * r * 0.78 * -1;
+        const y = -Math.sin(angle) * r * 0.86 - r * 0.32;
+        const g = ctx.createLinearGradient(x - r * 0.1, y - r * 0.1, x + r * 0.1, y + r * 0.1);
+        g.addColorStop(0, '#FFE58A');
+        g.addColorStop(1, '#E3A51E');
+        ctx.fillStyle = g;
+        ctx.strokeStyle = '#B97A12';
+        leaf(x, y, side * (0.35 + t * 0.9), r * (0.17 - t * 0.02));
+      }
+    }
+    // the ruby in front
+    ctx.fillStyle = '#FF5C8A';
+    ctx.strokeStyle = '#C13A64';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.12, r * 0.11, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.8)';
+    ctx.beginPath();
+    ctx.arc(-r * 0.035, -r * 1.15, r * 0.035, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  },
   // ---- Season: Snow ----
   earmuffs(ctx, r) {
     ctx.save();

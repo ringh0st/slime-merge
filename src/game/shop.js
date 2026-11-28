@@ -99,8 +99,11 @@ function shelfPool(week) {
   return [...SHOP_ITEMS, ...SEASON_LOOKS.filter((look) => !look.crown && past.has(look.theme))];
 }
 
-/** Any look by id (shop or season), for names and pictures. */
-export const lookById = (id) => SHOP_ITEMS.find((item) => item.id === id) ?? SEASON_LOOKS.find((item) => item.id === id);
+/** Looks won in the Slime Arena (arena.js): the weekly top three's Champion laurel. */
+export const ARENA_LOOKS = [{ id: 'champion', kind: 'hat', name: 'Champion laurel' }];
+
+/** Any look by id (shop, season or arena), for names and pictures. */
+export const lookById = (id) => SHOP_ITEMS.find((item) => item.id === id) ?? SEASON_LOOKS.find((item) => item.id === id) ?? ARENA_LOOKS.find((item) => item.id === id);
 
 /** Hats bought or won (they live in the owned list beside palettes and faces). */
 export const ownedHats = (owned) => owned.filter((id) => lookById(id)?.kind === 'hat');
