@@ -38,7 +38,7 @@ import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
 import { countGame, countVisit, loadRecords, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
-import { dailyBonus, dailyStreak, dayKey, jarForDay, withDailyScore } from './daily.js';
+import { dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, jarForDay, withDailyScore } from './daily.js';
 
 const reduceMotion = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -211,6 +211,7 @@ export default function App() {
   });
   const [challenge, setChallenge] = useState(null);
   const [challengeSent, setChallengeSent] = useState(false);
+  const [showsAllRewards, setShowsAllRewards] = useState(false);
   const challengeRef = useRef(null);
   const gameSeedRef = useRef(null);
   // The daily jar's day while it is being played (null in a normal game).
@@ -576,7 +577,8 @@ export default function App() {
         setIsPopping(false);
         // Best is per jar (play-test: one jar's high scores put every other jar's Best out of reach); the daily jar
         // keeps the all-time Best. A fight isn't a record (rocks from the other player): it never changes Best.
-        const bestBefore = starJar ? (lifeRef.current.jarBest?.[starJar] ?? 0) : bestRef.current;
+        // The daily jar is compared with the player's earlier daily jars, a normal game with that jar's own best.
+        const bestBefore = starJar ? (lifeRef.current.jarBest?.[starJar] ?? 0) : day ? Math.max(0, ...Object.entries(dailyPlayedRef.current).filter(([d]) => d !== day).map(([, s]) => s)) : bestRef.current;
         const newBest = finalScore > bestBefore && !isFightingRef.current;
         if (!wasLeft) haptic(newBest ? 'success' : 'error');
         if (finalScore > bestRef.current && !isFightingRef.current) {
@@ -593,7 +595,9 @@ export default function App() {
           setTaskLog(tasksNews.log);
           gooGained += tasksNews.goo;
         }
-        const jarGoo = day ? dailyGoo(dailyStreak(playedNow, day)) : 0;
+        // The daily jar's goo, plus the jar points as goo once every jar is open (they'd buy nothing then).
+        const allJarsOpen = JARS.every((j) => isJarOpen(j, lifeRef.current.points));
+        const jarGoo = day ? dailyGoo(dailyStreak(playedNow, day)) + (allJarsOpen ? dailyGooForJarPoints(dailyStreak(playedNow, day)) : 0) : 0;
         gooGained += jarGoo;
         // Level ups since the last one paid (a first run pays every level reached so far, as a welcome).
         const levelNow = levelFor(nextLife.points).level;
@@ -610,7 +614,7 @@ export default function App() {
             return g + gooGained;
           });
         }
-        setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, streak: day ? dailyStreak(playedNow, day) : 0, daily: day, fight: isFight, jar: game.jar.id });
+        setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, allJarsOpen, streak: day ? dailyStreak(playedNow, day) : 0, daily: day, fight: isFight, jar: game.jar.id });
         setSaved(false);
         setAutoSave(null);
         // Signed in: the account's copy follows right after the phone's (a moment later, once it is all written).
@@ -724,6 +728,7 @@ export default function App() {
       challengeRef.current = versus;
       setChallenge(versus);
       setChallengeSent(false);
+      setShowsAllRewards(false);
       // A fight is played in a short jar with small slimes, so both jars fit on the screen.
       gameRef.current.setShape(fightSeed ? FIGHT_SHAPE : undefined);
       gameRef.current.start(seed, { heats: !fightSeed });
@@ -937,6 +942,97 @@ export default function App() {
     setHat(id);
     store.set('slime.hat', id);
   };
+  /**
+   * The game-over card's rewards, one row per kind (several jar stars, tasks or golden slimes share a row), the
+   * biggest first; the card shows three and folds the rest away (play-test: a first game listed 16 rows).
+   */
+  const rewardRows = [];
+  if (result && !result.fight) {
+    for (const j of result.newJars ?? [])
+      rewardRows.push({
+        key: `jar-${j.id}`,
+        body: (
+          // A new jar is one tap from being played (play-test: it was only a line, so nobody tried it)
+          <button
+            className="new-jar-play"
+            onClick={() => {
+              pickJar(j.id);
+              start(null, null, j);
+            }}
+          >
+            <span className={`jar-mini tiny jar-${j.id}`} aria-hidden="true" />
+            <span>
+              New jar! <b>{j.name}</b>
+            </span>
+            <span className="chip fresh">Play it</span>
+          </button>
+        ),
+      });
+    for (const id of result.newHats ?? [])
+      rewardRows.push({
+        key: `hat-${id}`,
+        body: (
+          <>
+            <SlimeIcon tier={4} hat={id} size={38} />
+            <span>
+              New hat! <b>{HATS[id]?.name ?? 'Find it in the Book'}</b> · wearing it
+            </span>
+          </>
+        ),
+      });
+    if (result.newStars?.length)
+      rewardRows.push({
+        key: 'stars',
+        body: (
+          <>
+            <span className="star-badge" aria-hidden="true">
+              {'★'.repeat(result.newStars.length)}
+            </span>
+            <span>
+              {result.newStars.length === 1 ? 'Jar star!' : `${result.newStars.length} jar stars!`} <b>{result.newStars.map((star) => star.text).join(' · ')}</b>
+            </span>
+          </>
+        ),
+      });
+    if (result.tasksDone?.length)
+      rewardRows.push({
+        key: 'tasks',
+        body: (
+          <>
+            <span className="star-badge task-check" aria-hidden="true">
+              ✓
+            </span>
+            <span>
+              {result.allTasks ? <b>All three tasks!</b> : result.tasksDone.length === 1 ? <>Task done! <b>{result.tasksDone[0].text}</b></> : <b>{result.tasksDone.length} tasks done!</b>}
+            </span>
+            <span className="task-goo">
+              <GooIcon /> +{result.tasksDone.reduce((sum, task) => sum + task.goo, 0) + (result.allTasks ? ALL_TASKS_BONUS : 0)}
+            </span>
+          </>
+        ),
+      });
+    if (result.newGoldens?.length)
+      rewardRows.push({
+        key: 'golden',
+        body: (
+          <>
+            <SlimeIcon tier={result.newGoldens.at(-1)} golden size={38} />
+            <span>
+              {result.newGoldens.length === 1 ? (
+                <>
+                  New golden slime! <b>Golden {TIERS[result.newGoldens[0]].name}</b>
+                </>
+              ) : (
+                <b>{result.newGoldens.length} new golden slimes!</b>
+              )}
+            </span>
+            <span className="task-goo">
+              <GooIcon /> +{result.newGoldens.length * GOLDEN_FIND_GOO}
+            </span>
+          </>
+        ),
+      });
+  }
   const joinClub = (code) => {
     sfx.click();
     setClub(code);
@@ -1192,7 +1288,13 @@ export default function App() {
               <div className="card small">
                 <p className="eyebrow">{result.daily ? 'Daily jar' : 'Overflow!'}</p>
                 <div className="final">{result.score}</div>
-                {result.newBest ? <p className="badge">New best ✦</p> : <p className="sub">Best {result.bestBefore.toLocaleString()}</p>}
+                {result.newBest ? (
+                  <p className="badge">{result.daily ? 'Best daily jar ✦' : 'New best ✦'}</p>
+                ) : (
+                  <p className="sub">
+                    {result.daily ? 'Best daily' : 'Best'} {result.bestBefore.toLocaleString()}
+                  </p>
+                )}
                 <div className="biggest">
                   <SlimeIcon tier={result.top} size={52} />
                   <span>
@@ -1219,8 +1321,11 @@ export default function App() {
                 </button>
                 {result.dailyBonus > 0 && (
                   <p className="daily-bonus">
-                    🔥 {result.streak} {result.streak === 1 ? 'day' : 'days'} · <b>+{result.dailyBonus}</b> jar points · <b>+{result.dailyGoo}</b> goo
-                    <small>Come back tomorrow for +{dailyBonus(result.streak + 1)}</small>
+                    🔥 {result.streak} {result.streak === 1 ? 'day' : 'days'} · {!result.allJarsOpen && <><b>+{result.dailyBonus}</b> jar points · </>}<b>+{result.dailyGoo}</b> goo
+                    <small>
+                      Come back tomorrow for +
+                      {result.allJarsOpen ? `${dailyGoo(result.streak + 1) + dailyGooForJarPoints(result.streak + 1)} goo` : `${dailyBonus(result.streak + 1)} jar points`}
+                    </small>
                   </p>
                 )}
                 {!result.fight && <LevelBar points={life.points} gained={result.score} />}
@@ -1229,81 +1334,16 @@ export default function App() {
                     Level up! <b>Level {result.levelUp.level}</b> · <GooIcon /> +{result.levelUp.goo}
                   </p>
                 )}
-                {(result.newHats?.length > 0 || result.newJars?.length > 0 || result.newStars?.length > 0 || result.tasksDone?.length > 0 || result.newGoldens?.length > 0) && (
+                {rewardRows.length > 0 && (
                   <ul className="unlocked">
-                    {result.tasksDone?.map((task) => (
-                      <li key={task.text} className="task-new">
-                        <span className="star-badge" aria-hidden="true">
-                          ✓
-                        </span>
-                        <span>
-                          Task done! <b>{task.text}</b>
-                        </span>
-                        <span className="task-goo">
-                          <GooIcon /> +{task.goo}
-                        </span>
-                      </li>
+                    {(showsAllRewards ? rewardRows : rewardRows.slice(0, 3)).map((row) => (
+                      <li key={row.key}>{row.body}</li>
                     ))}
-                    {result.allTasks && (
-                      <li className="task-new">
-                        <span className="star-badge" aria-hidden="true">
-                          ★
-                        </span>
-                        <span>
-                          <b>All three tasks!</b>
-                        </span>
-                        <span className="task-goo">
-                          <GooIcon /> +{ALL_TASKS_BONUS}
-                        </span>
+                    {rewardRows.length > 3 && !showsAllRewards && (
+                      <li className="more-rewards">
+                        <button onClick={() => setShowsAllRewards(true)}>+{rewardRows.length - 3} more</button>
                       </li>
                     )}
-                    {result.newGoldens?.map((tier) => (
-                      <li key={`g${tier}`} className="jar-star-new">
-                        <SlimeIcon tier={tier} golden size={38} />
-                        <span>
-                          New golden slime! <b>Golden {TIERS[tier].name}</b>
-                        </span>
-                        <span className="task-goo">
-                          <GooIcon /> +{GOLDEN_FIND_GOO}
-                        </span>
-                      </li>
-                    ))}
-                    {result.newStars?.map((star) => (
-                      <li key={star.id} className="jar-star-new">
-                        <span className="star-badge" aria-hidden="true">
-                          ★
-                        </span>
-                        <span>
-                          Jar star! <b>{star.text}</b> in the {jarById(result.jar).name}
-                        </span>
-                      </li>
-                    ))}
-                    {result.newHats.map((id) => (
-                      <li key={id}>
-                        <SlimeIcon tier={4} hat={id} size={38} />
-                        <span>
-                          New hat! <b>{HATS[id]?.name ?? 'Find it in the Book'}</b> · wearing it
-                        </span>
-                      </li>
-                    ))}
-                    {result.newJars.map((j) => (
-                      <li key={j.id}>
-                        {/* A new jar is one tap from being played (play-test: it was only a line, so nobody tried it) */}
-                        <button
-                          className="new-jar-play"
-                          onClick={() => {
-                            pickJar(j.id);
-                            start(null, null, j);
-                          }}
-                        >
-                          <span className={`jar-mini tiny jar-${j.id}`} aria-hidden="true" />
-                          <span>
-                            New jar! <b>{j.name}</b>
-                          </span>
-                          <span className="chip fresh">Play it</span>
-                        </button>
-                      </li>
-                    ))}
                   </ul>
                 )}
                 <NextUnlock life={life} gained={result.score} />
@@ -1377,7 +1417,7 @@ export default function App() {
         <div className="page" key={phase}>
           {phase === 'home' && (
             <Home
-              best={best}
+              best={life.jarBest?.[jar.id] ?? 0}
               life={life}
               jar={jar}
               hat={wornHat}
@@ -1473,7 +1513,7 @@ export default function App() {
           )}
           {phase === 'daily' && (
             <div className="sheet">
-              <DailyCard played={dailyPlayed} bestStreak={life.bestStreak ?? 0} club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onPlay={() => (savedRun?.day === dayKey() ? continueRun() : start(dayKey()))} isOpen={savedRun?.day === dayKey()} onClose={closeCard} />
+              <DailyCard played={dailyPlayed} allJarsOpen={JARS.every((j) => isJarOpen(j, life.points))} bestStreak={life.bestStreak ?? 0} club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onPlay={() => (savedRun?.day === dayKey() ? continueRun() : start(dayKey()))} isOpen={savedRun?.day === dayKey()} onClose={closeCard} />
             </div>
           )}
           {phase === 'fight' && (

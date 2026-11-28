@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import RecordList from './RecordList.jsx';
 import { loadDaily } from '../records.js';
-import { dailyBonus, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
+import { dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
+import { dailyGoo } from '../game/shop.js';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -10,11 +11,13 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * @param played { [day]: score } for the days played on this device
  * @param isOpen today's jar was started and left open: it can be continued
  */
-export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, bestStreak = 0, onClose }) {
+export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, bestStreak = 0, allJarsOpen = false, onClose }) {
   const today = dayKey();
   const week = weekOf();
   const myScore = played[today];
   const streak = dailyStreak(played, today);
+  // What a day's jar pays: jar points while jars are still closed, goo once they are all open.
+  const todayReward = (days) => (allJarsOpen ? `${dailyGoo(days) + dailyGooForJarPoints(days)} goo` : `${dailyBonus(days)} jar points · ${dailyGoo(days)} goo`);
   // With a club the board opens on it; the world is one tap away.
   const [scope, setScope] = useState(club ? 'club' : 'world');
   const [copied, setCopied] = useState(false);
@@ -83,7 +86,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
         <>
           {/* Today's reward, before playing: the streak goes on with today's jar */}
           <p className="daily-bonus">
-            Today: <b>+{dailyBonus(streak + 1)}</b> jar points
+            Today: <b>+{todayReward(streak + 1)}</b>
           </p>
           <button className="btn" onClick={onPlay}>
             {isOpen ? 'Continue today’s jar' : 'Play today’s jar'}
@@ -96,7 +99,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
             {copied ? 'Copied!' : 'Share my jar'}
           </button>
           <p className="sub">
-            A new jar comes tomorrow: <b>+{dailyBonus(streak + 1)}</b> jar points if you keep your streak 🔥
+            A new jar comes tomorrow: <b>+{todayReward(streak + 1)}</b> if you keep your streak 🔥
           </p>
         </>
       )}

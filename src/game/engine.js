@@ -28,6 +28,7 @@ const BOMB_FUSE_MS = 900;
  * golden slime are worth double and the gold passes on to the slime they make; every tier made golden is collected.
  */
 const GOLDEN_CHANCE = 1 / 250;
+const GOLDEN_PASS_ON = 0.35;
 const BOMB_REACH = 72;
 /** The jar of a fight: shorter, with smaller slimes, so two jars fit on one screen (see setShape). */
 export const FIGHT_SHAPE = { height: 290, scale: 0.62 };
@@ -51,6 +52,12 @@ const PEGS = [
   [200, 285],
 ];
 const PEG_R = 9;
+/**
+ * The pegs bounce only the smaller slimes: a big one (wider than the gap between a side peg and the wall) passes
+ * them, so it can't wedge there and stick above the line (play-test: a Butter got stuck on the left peg).
+ */
+const PEG_CATEGORY = 0x0002;
+const PEG_MAX_R = 40;
 const WAIST = { y: 300, r: 120, reach: 78 };
 // The windy jar: a gust every few seconds, announced a moment before it blows.
 // The twin jar's wall down the middle, the squeeze jar's breathing walls, the magnet jar's pull between twins.
@@ -188,7 +195,7 @@ export class Game {
     }
     if (this.jar.hasPegs) {
       for (const [x, y] of PEGS) {
-        const peg = Bodies.circle(x, y, PEG_R, { isStatic: true, friction: 0.05, restitution: 0.9 });
+        const peg = Bodies.circle(x, y, PEG_R, { isStatic: true, friction: 0.05, restitution: 0.9, collisionFilter: { category: PEG_CATEGORY } });
         peg.plugin = { peg: true };
         this.walls.push(peg);
       }
@@ -712,6 +719,7 @@ export class Game {
       frictionAir: this.jar.air,
       density: tier === ROCK_TIER ? 0.004 : 0.0012,
       slop: 0.03,
+      ...(this.jar.hasPegs && r > PEG_MAX_R * this.rScale ? { collisionFilter: { category: 0x0001, mask: 0xffff & ~PEG_CATEGORY } } : {}),
     });
     b.plugin = {
       kind: KIND_OF[tier] ?? 'slime',
@@ -827,7 +835,11 @@ export class Game {
       Composite.remove(this.world, a);
       Composite.remove(this.world, b);
       const color = TIERS[t].color;
+      // A golden merge is worth double; the gold passes on to the new slime only now and then (GOLDEN_PASS_ON), so the
+      // bigger golden slimes stay rare (play-test: one golden drop collected seven of the ten in one game). Not the
+      // game's own random: merges differ from player to player, and the daily jar's pieces must stay the same.
       const golden = Boolean(a.plugin.golden || b.plugin.golden);
+      const keepsGold = golden && Math.random() < GOLDEN_PASS_ON;
       let gained;
       if (t === TIERS.length - 1) {
         // Two kings: a royal explosion and they vanish.
@@ -843,7 +855,7 @@ export class Game {
         // The new slime hops a little, away from the pile.
         const nb = this.spawn(nt, x, y, { x: vx * 0.5, y: (Math.min(vy * this.fall, 0) - 1.5) * this.fall });
         nb.plugin.j = -0.2;
-        if (golden) {
+        if (keepsGold) {
           nb.plugin.golden = true;
           this.burst(x, y, '#FFD045', 16, this.radius(nt));
           if (play) {

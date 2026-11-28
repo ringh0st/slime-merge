@@ -183,3 +183,7 @@ Owner's ask: the home page held everything. A floating bar at the bottom of the 
 ## The Jars page (1.9.1)
 
 Owner's ask: make it nicer. A big card for the jar picked (`JarPicker`): its look with slimes bobbing, its best, its six stars written out (earned ones gold), and Play; a locked jar shows a bar and how many points open it. Tapping a jar picks it there (and for Play on the home page) and scrolls up to the card. Under it two shelves, Jelly jars and Arcade jars, three across, each with its star dots; locked jars a small bar; the next one to open glows with "Next!".
+
+## Round 2 fixes (1.9.2)
+
+From the second month-long play test: the 30-day streak hat can really be reached (daily scores are kept for 400 days, not 60), the big slimes in the Gumball jar no longer wedge on the pegs (pegs only touch slimes up to Grape size), the game-over "Best" for the daily jar compares with earlier daily games, Home shows this jar's best, golden slimes are rarer (1 in 250) and pass their gold on only sometimes, the game-over card shows three reward lines and a "+N more" button, and once every jar is open the daily jar pays goo instead of jar points.

@@ -26,9 +26,12 @@ export function weekOf(today = new Date()) {
   return Array.from({ length: 7 }, (_, i) => dayKey(new Date(monday.getTime() + i * DAY_MS)));
 }
 
-/** The scores of the played days with a new one added, keeping only the last three weeks. */
+/**
+ * The scores of the played days with a new one added, keeping a year: the streak is counted from them, so the
+ * 30-day Golden crown can be reached (play-test: three weeks were kept and a streak stopped at 22).
+ */
 export function withDailyScore(played, day, score) {
-  const cutoff = dayKey(new Date(Date.now() - 21 * DAY_MS));
+  const cutoff = dayKey(new Date(Date.now() - 400 * DAY_MS));
   return Object.fromEntries(Object.entries({ ...played, [day]: score }).filter(([key]) => key >= cutoff));
 }
 
@@ -52,3 +55,6 @@ export const dayLabel = (day) => new Date(`${day}T00:00:00Z`).toLocaleDateString
  * 300 on the first day, 100 more for each day in a row, up to 700.
  */
 export const dailyBonus = (streak) => 300 + 100 * Math.min(Math.max(streak, 1) - 1, 4);
+
+/** Once every jar is open, jar points buy nothing: the daily jar pays this much goo more instead (a tenth of them). */
+export const dailyGooForJarPoints = (streak) => Math.round(dailyBonus(streak) / 10);
