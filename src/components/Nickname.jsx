@@ -3,18 +3,24 @@ import { nameProblem, tidyName } from '../records.js';
 
 /**
  * The player's nickname: the name their scores show under on every board. A chip that says it (or asks for one);
- * tapping it opens a small form. Once a nickname is set, scores save by themselves after each game.
+ * tapping it opens a small form. Once a nickname is set, scores save by themselves after each game. A name belongs
+ * to whoever took it first, so one that's taken is refused (and a name found taken later is shown as such).
  */
-export default function Nickname({ name, onChange }) {
+export default function Nickname({ name, onChange, isTaken = false }) {
   const [isEditing, setIsEditing] = useState(false);
   const [typed, setTyped] = useState(name);
   const [problem, setProblem] = useState(null);
 
-  const submit = (event) => {
+  const [isChecking, setIsChecking] = useState(false);
+  // A name is checked with the server first: one somebody else has can't be used (onChange says why).
+  const submit = async (event) => {
     event.preventDefault();
     const issue = nameProblem(typed);
     if (issue) return setProblem(issue);
-    onChange(tidyName(typed));
+    setIsChecking(true);
+    const refused = await onChange(tidyName(typed));
+    setIsChecking(false);
+    if (refused) return setProblem(refused);
     setProblem(null);
     setIsEditing(false);
   };
@@ -28,13 +34,17 @@ export default function Nickname({ name, onChange }) {
   if (!isEditing) {
     return (
       <button
-        className={`name-chip ${name ? '' : 'ask'}`}
+        className={`name-chip ${name ? '' : 'ask'} ${isTaken ? 'taken' : ''}`}
         onClick={() => {
           setTyped(name);
           setIsEditing(true);
         }}
       >
-        {name ? (
+        {name && isTaken ? (
+          <>
+            <b>{name}</b> is someone else’s · pick a new name
+          </>
+        ) : name ? (
           <>
             Playing as <b>{name}</b>
             <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-label="Change">
@@ -61,7 +71,9 @@ export default function Nickname({ name, onChange }) {
         enterKeyHint="done"
         autoFocus
       />
-      <button className="btn save">Save</button>
+      <button className="btn save" disabled={isChecking}>
+        {isChecking ? '…' : 'Save'}
+      </button>
       {name && (
         <button type="button" className="btn ghost cancel" onClick={cancel} aria-label="Cancel">
           ✕

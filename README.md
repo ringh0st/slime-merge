@@ -242,3 +242,14 @@ The owner asked for goo packs like Lumipals' diamonds: â‚¬0.99 for 1,000 goo, â‚
 - **Where the goo is kept:** the server keeps each player's goo bought as a running total, and only the payment webhook can raise it. The game adds whatever it hasn't seen yet (`slime.gooBoughtSeen`), so a purchase arrives once on every device, and a refund is taken back.
 - **After paying:** coming back from the checkout shows a thank-you card that waits for the goo to arrive.
 - **Before buying:** a note asks children to ask a grown-up first.
+
+## Nicknames belong to their first owner (1.12.0)
+
+Owner's bug: anyone could change their nickname to "Rinny" and show up on the boards as her. Now a name belongs to whoever took it first (`slime_names` in `supabase/slime_records.sql`):
+
+- **The key:** each device has a secret key (`nameKey` in `src/records.js`), and a signed-in account shares one key across all its devices (account.js moves a device's names to the account's key). The server stores only the key's SHA-256.
+- **Claiming:** a name is claimed when it's picked, or with the first score saved under it.
+- **A taken name:** picking a name someone else holds says "That name is taken. Pick another one." A score can't be saved under someone else's name, not even by an older copy of the game.
+- **When the game opens:** it checks the player's own name, and the name chip turns pink and asks for a new name if someone else got it first.
+- **Limits:** one owner holds up to 10 names (the oldest is let go), so nobody can hoard names. Names compare without capitals or extra spaces.
+- **Setup:** run `supabase/slime_records.sql` again for this. Until then names work as before.

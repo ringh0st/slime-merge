@@ -1,6 +1,8 @@
 // Records shared by everyone: scores saved under a name, best of the week, the month and all time.
 // The address and key below are public by design; the database only allows the two functions used here
 // (supabase/slime_records.sql).
+import { store } from './storage.js';
+
 export const SERVER_URL = 'https://wapxwfpgrijxaclsbwkq.supabase.co';
 const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
 export const API_KEY = 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
@@ -20,6 +22,33 @@ export function nameProblem(name) {
 }
 
 export const tidyName = (name) => String(name ?? '').trim().replace(/\s+/g, ' ');
+
+/**
+ * This device's secret key for owning nicknames (supabase/slime_records.sql, slime_names): made once, kept on the
+ * device and in the player's account, never shown. Only its SHA-256 is stored on the server.
+ */
+export function nameKey() {
+  let key = store.get('slime.nameKey', null);
+  if (!key) {
+    key = `${crypto.randomUUID()}${crypto.randomUUID()}`.replace(/-/g, '');
+    store.set('slime.nameKey', key);
+  }
+  return key;
+}
+
+/** Claims a nickname for this player: true when it's theirs, false when someone else has it. */
+export async function claimName(name) {
+  try {
+    return (await call('slime_claim_name', { p_name: tidyName(name), p_key: nameKey() })).ok;
+  } catch (error) {
+    // A database without names yet (slime_records.sql not run again) lets any name through, as before.
+    if (isOldServer(error)) return true;
+    throw error;
+  }
+}
+
+/** Names claimed with an old key now belong to `to` (signing in: the account's key). Quiet when it fails. */
+export const moveNames = (from, to) => call('slime_move_names', { p_from: from, p_to: to }).catch(() => {});
 
 async function call(fn, body) {
   const response = await fetch(API_URL + fn, {
@@ -88,7 +117,7 @@ export async function saveScore(name, score, { club = null, daily = null, top = 
   const base = { p_name: tidyName(name), p_score: score };
   const extras = { ...base, p_club: club, p_daily: daily, p_top: top, p_hat: hat };
   // A database that hasn't been updated yet doesn't know the newest fields: try without them, newest first.
-  const tries = [{ ...extras, p_jar: jar }, extras, base];
+  const tries = [{ ...extras, p_jar: jar, p_key: nameKey() }, { ...extras, p_jar: jar }, extras, base];
   for (const [i, body] of tries.entries()) {
     try {
       return (await call('slime_save_score', body)).name;

@@ -5008,3 +5008,9 @@ a.icon-btn {
 .thanks-card h2 {
   margin: 0;
 }
+/* A nickname someone else took first: the chip asks for a new one */
+.name-chip.taken {
+  color: #b23a5e;
+  background: color-mix(in oklab, #ff7aa8 16%, var(--glass));
+  box-shadow: inset 0 0 0 1.5px color-mix(in oklab, #ff7aa8 55%, transparent);
+}

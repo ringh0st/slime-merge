@@ -10,7 +10,7 @@ import DailyCard from './components/DailyCard.jsx';
 import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
 import Account from './components/Account.jsx';
-import { pushSave, useAccount } from './account.js';
+import { pushSave, useAccount, whenSynced } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
 import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop from './components/SlimeShop.jsx';
@@ -45,7 +45,7 @@ import { randomNickname } from './nickname.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
-import { countGame, countVisit, loadRecords, saveScore } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -336,6 +336,28 @@ export default function App() {
   const rename = (name) => {
     setPlayerName(name);
     store.set('slime.name', name);
+    setIsNameTaken(false);
+  };
+  // Nicknames belong to whoever took them first (owner: anyone could type "Rinny" and show as her on the boards).
+  // The player's name is claimed when the game opens; one somebody else holds asks for a new name.
+  const [isNameTaken, setIsNameTaken] = useState(false);
+  // Checked once sign-in is known (and the account's name key has come over), and again after signing in.
+  useEffect(() => {
+    if (!account.isReady || !playerName) return;
+    whenSynced()
+      .then(() => claimName(store.get('slime.name', playerName)))
+      .then((isMine) => setIsNameTaken(!isMine))
+      .catch(() => {});
+  }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Picking a new nickname: refused (with why) when somebody else has it; offline, it's checked with the next save. */
+  const pickName = async (name) => {
+    try {
+      if (!(await claimName(name))) return 'That name is taken. Pick another one.';
+    } catch {
+      /* offline: the next saved score checks it */
+    }
+    rename(name);
+    return null;
   };
   // Where a card (records, club, daily…) goes back to.
   const [cardFrom, setCardFrom] = useState('home');
@@ -1518,7 +1540,8 @@ export default function App() {
               passedBy={passedBy}
               target={club ? nextToBeat(clubRows, playerName) : null}
               name={playerName}
-              onName={rename}
+              onName={pickName}
+              isNameTaken={isNameTaken}
               onPlay={() => start(null)}
               savedRun={savedRun}
               onContinue={continueRun}
@@ -1600,7 +1623,7 @@ export default function App() {
           {phase === 'records' && (
             <div className="sheet">
               {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account')} />}
-              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={rename} onClose={tabBack} />
+              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={pickName} onClose={tabBack} />
             </div>
           )}
           {phase === 'club' && (

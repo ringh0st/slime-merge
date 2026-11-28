@@ -19,7 +19,7 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onName, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, account, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo }) {
+export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onName, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, account, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
   const streak = dailyStreak(dailyPlayed, today, frozenDays);
@@ -32,7 +32,7 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       </div>
       <h1>Slime Merge</h1>
       <p className="tag">Drop. Match. Merge. Don’t overflow.</p>
-      <Nickname name={name} onChange={onName} />
+      <Nickname name={name} onChange={onName} isTaken={isNameTaken} />
       {/* The Rinimini Games account (not in the store apps yet: their sign-in needs the app's own return link) */}
       {account?.isReady && (
         <button className={`account-chip ${account.user ? 'on' : ''}`} onClick={() => open('account')}>

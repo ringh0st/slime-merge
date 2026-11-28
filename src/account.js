@@ -3,7 +3,7 @@
 // progress is combined with the account's copy and saved there after every game (supabase/slime_accounts.sql).
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
-import { SERVER_URL, API_KEY } from './records.js';
+import { SERVER_URL, API_KEY, moveNames } from './records.js';
 import { store } from './storage.js';
 import { SAVE_KEYS, addsSomething, combineSaves } from './game/saveMerge.js';
 
@@ -51,6 +51,8 @@ export async function syncSave(userId) {
   if (error) return false;
   const mine = localSave();
   const theirs = data?.save ?? {};
+  // Every device of an account owns its nicknames with the account's key: names this device claimed move over.
+  if (theirs.nameKey && mine.nameKey && theirs.nameKey !== mine.nameKey) await moveNames(mine.nameKey, theirs.nameKey);
   const isNew = addsSomething(mine, theirs);
   const combined = combineSaves(mine, theirs);
   writeLocal(combined, new Set([...Object.keys(mine), ...Object.keys(theirs)]));
@@ -60,6 +62,10 @@ export async function syncSave(userId) {
   await pushSave(userId);
   return isNew;
 }
+
+/** The last sync of the account (resolves at once when there's none), so name checks wait for the account's key. */
+let lastSync = Promise.resolve();
+export const whenSynced = () => lastSync;
 
 /**
  * The signed-in player ({ id, name, email } or null) and whether sign-in has been checked yet. Opening the game
@@ -74,7 +80,9 @@ export function useAccount() {
       setState({ user: user && { id: user.id, name: user.user_metadata?.full_name ?? user.user_metadata?.name ?? '', email: user.email ?? '' }, isReady: true });
       if (user && synced !== user.id) {
         synced = user.id;
-        syncSave(user.id).then((isNew) => isNew && window.location.reload());
+        lastSync = syncSave(user.id).then((isNew) => {
+          if (isNew) window.location.reload();
+        });
       }
       // Back from Google: take ?code=… out of the address.
       if (user && window.location.search.includes('code=')) window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);

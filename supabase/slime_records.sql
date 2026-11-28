@@ -65,10 +65,99 @@ as $$
   select case when upper(btrim(coalesce(p_club, ''))) ~ '^[A-Z]{3,8}-[0-9]{2,4}$' then upper(btrim(p_club)) end;
 $$;
 
+-- Nicknames belong to whoever claimed them first (owner: anyone could type "Rinny" and show as her on the boards).
+-- An owner is a secret key kept on the device (and in the player's account, so every device of an account shares
+-- it); only its SHA-256 is stored. A name is claimed when it's picked, or with the first score saved under it.
+create extension if not exists pgcrypto with schema extensions;
+create table if not exists public.slime_names (
+  name_key text primary key,
+  owner_hash text not null,
+  claimed_at timestamptz not null default now()
+);
+create index if not exists slime_names_owner on public.slime_names (owner_hash);
+alter table public.slime_names enable row level security;
+revoke all on public.slime_names from anon, authenticated;
+
+/** The stored form of an owner's key (null for a missing or too short one). */
+create or replace function public._slime_owner(p_key text)
+returns text
+language sql
+immutable
+as $$
+  select case when char_length(coalesce(p_key, '')) >= 20 then encode(extensions.digest(p_key, 'sha256'), 'hex') end;
+$$;
+
+/** The form names are compared in: lower case, single spaces. */
+create or replace function public._slime_name_key(p_name text)
+returns text
+language sql
+immutable
+as $$
+  select lower(regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g'));
+$$;
+
+/**
+ * Claims a name for an owner: 'ok' (now or already theirs) or 'taken' (someone else's). An owner can hold up to 10
+ * names; past that the oldest is let go, so nobody can keep many names.
+ */
+create or replace function public._slime_claim(p_name text, p_owner text)
+returns text
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_key text := public._slime_name_key(p_name);
+  v_holder text;
+begin
+  select owner_hash into v_holder from public.slime_names where name_key = v_key;
+  if v_holder is not null then
+    return case when v_holder = p_owner then 'ok' else 'taken' end;
+  end if;
+  insert into public.slime_names (name_key, owner_hash) values (v_key, p_owner) on conflict (name_key) do nothing;
+  if not found then
+    return 'taken';
+  end if;
+  delete from public.slime_names where name_key in (
+    select name_key from public.slime_names where owner_hash = p_owner order by claimed_at desc offset 10
+  );
+  return 'ok';
+end;
+$$;
+
+/** Picking a nickname: { ok: true } when it's this player's now, { ok: false } when someone else has it. */
+create or replace function public.slime_claim_name(p_name text, p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+begin
+  if v_owner is null then
+    raise exception using message = 'Update the game to pick a name.';
+  end if;
+  return jsonb_build_object('ok', public._slime_claim(p_name, v_owner) = 'ok');
+end;
+$$;
+
+/** Signing in on another device: names claimed with this device's old key move to the account's key. */
+create or replace function public.slime_move_names(p_from text, p_to text)
+returns void
+language sql
+security definer
+set search_path = public
+as $$
+  update public.slime_names set owner_hash = public._slime_owner(p_to)
+  where owner_hash = public._slime_owner(p_from) and public._slime_owner(p_to) is not null;
+$$;
+
 -- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js and the hats in src/game/shop.js.
+drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text);
 create or replace function public.slime_save_score(
   p_name text, p_score integer, p_club text default null, p_daily date default null, p_top integer default null, p_hat text default null,
-  p_jar text default null
+  p_jar text default null, p_key text default null
 )
 returns jsonb
 language plpgsql
@@ -85,6 +174,8 @@ declare
   v_top smallint := case when p_top between 0 and 9 then p_top end;
   v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna') then p_hat end;
   v_jar text := case when p_jar ~ '^[a-z]{3,12}$' then p_jar end;
+  v_owner text := public._slime_owner(p_key);
+  v_holder text;
 begin
   if char_length(v_name) < 2 or char_length(v_name) > 16 then
     raise exception using message = 'Names are 2 to 16 characters.';
@@ -95,6 +186,16 @@ begin
   v_plain := translate(regexp_replace(lower(v_name), '[[:space:]_.-]', '', 'g'), '0134573@$', 'oieasteas');
   if exists (select 1 from unnest(array['fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'cock', 'penis', 'vagina', 'boob', 'porn', 'sex', 'slut', 'whore', 'nigg', 'fag', 'nazi', 'hitler', 'rape', 'kill', 'piss', 'bastard', 'admin', 'moderator']) as part where position(part in v_plain) > 0) then
     raise exception using message = 'Let’s pick a friendlier name.';
+  end if;
+  -- Someone else's name can't be used. A game from before keys (no p_key) may still save under a name nobody has
+  -- claimed; with a key, the name is claimed now.
+  if v_owner is null then
+    select owner_hash into v_holder from public.slime_names where name_key = public._slime_name_key(v_name);
+    if v_holder is not null then
+      raise exception using message = 'That name is taken. Pick another one.';
+    end if;
+  elsif public._slime_claim(v_name, v_owner) = 'taken' then
+    raise exception using message = 'That name is taken. Pick another one.';
   end if;
   if p_score is null or p_score < 1 or p_score > 1000000 then
     raise exception using message = 'That score can’t be saved.';
@@ -269,9 +370,16 @@ revoke all on function public._slime_club(text) from public;
 revoke all on function public._slime_hidden(text) from public;
 revoke all on function public.slime_club_winner(text) from public;
 grant execute on function public.slime_club_winner(text) to anon, authenticated;
-revoke all on function public.slime_save_score(text, integer, text, date, integer, text, text) from public;
+revoke all on function public.slime_save_score(text, integer, text, date, integer, text, text, text) from public;
+revoke all on function public._slime_owner(text) from public;
+revoke all on function public._slime_name_key(text) from public;
+revoke all on function public._slime_claim(text, text) from public;
+revoke all on function public.slime_claim_name(text, text) from public;
+revoke all on function public.slime_move_names(text, text) from public;
+grant execute on function public.slime_claim_name(text, text) to anon, authenticated;
+grant execute on function public.slime_move_names(text, text) to anon, authenticated;
 revoke all on function public.slime_records(text, text) from public;
 revoke all on function public.slime_daily(date, text) from public;
-grant execute on function public.slime_save_score(text, integer, text, date, integer, text, text) to anon, authenticated;
+grant execute on function public.slime_save_score(text, integer, text, date, integer, text, text, text) to anon, authenticated;
 grant execute on function public.slime_records(text, text) to anon, authenticated;
 grant execute on function public.slime_daily(date, text) to anon, authenticated;
