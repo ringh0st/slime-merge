@@ -3872,10 +3872,12 @@ a.icon-btn {
   padding: 0;
 }
 .season-earn li {
-  padding: 4px 10px;
-  border-radius: 999px;
-  background: var(--glass);
+  color: var(--muted);
   font-size: 14.5px;
+}
+.season-earn li + li::before {
+  content: '·';
+  margin-right: 6px;
 }
 .season-earn b {
   font-family: 'Fredoka', system-ui, sans-serif;
@@ -3996,22 +3998,19 @@ a.icon-btn {
 /* Today / Week tabs on the tasks card, and the shop's tabs */
 .task-tabs {
   display: inline-flex;
-  gap: 4px;
-  padding: 3px;
-  border-radius: 999px;
-  background: var(--glass);
+  gap: 18px;
 }
 .task-tabs button {
-  padding: 5px 12px;
+  padding: 4px 0 6px;
   border: 0;
-  border-radius: 999px;
+  border-bottom: 3px solid transparent;
   color: var(--muted);
   background: none;
-  font: 600 15px 'Fredoka', system-ui, sans-serif;
+  font: 600 17px 'Fredoka', system-ui, sans-serif;
 }
 .task-tabs button.on {
-  color: #fff;
-  background: var(--accent);
+  color: var(--ink);
+  border-bottom-color: var(--accent);
 }
 .task-tabs small {
   opacity: 0.8;
@@ -4293,13 +4292,14 @@ a.icon-btn {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 20px;
+  padding: 6px 4px;
   border: 0;
-  border-radius: 999px;
   color: var(--accent-deep);
-  background: var(--glass-strong);
-  box-shadow: inset 0 0 0 2px var(--line);
+  background: none;
   font: 600 18px 'Fredoka', system-ui, sans-serif;
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-underline-offset: 5px;
 }
 .help-btn {
   font: 700 20px 'Fredoka', system-ui, sans-serif;
@@ -4317,5 +4317,169 @@ a.icon-btn {
   }
   .shop-grid {
     grid-template-columns: repeat(auto-fill, minmax(104px, 1fr));
+  }
+}
+
+/* The game-over card: over the whole screen, wide, never scrolling; the rewards are a small grid of tiles and the
+   other ways out are plain links (owner: it scrolled, was narrow, had too much text, and too many round buttons) */
+.overlay.over-overlay {
+  position: fixed;
+  z-index: 40;
+  padding: 12px;
+}
+.card.small.over-card {
+  width: min(100%, 360px);
+  max-width: 360px;
+  max-height: none;
+  overflow: visible;
+  gap: 10px;
+  padding: 18px 18px 12px;
+}
+.over-score {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.over-best {
+  margin: -4px 0 0;
+  color: var(--muted);
+  font: 600 16px 'Fredoka', system-ui, sans-serif;
+}
+.over-best.is-new {
+  color: #c98a00;
+}
+.over-card .btn {
+  width: 100%;
+}
+.over-card .versus-result {
+  margin: 0;
+}
+.over-rewards {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+}
+.over-rewards li > * {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  width: 100%;
+  height: 64px;
+  padding: 4px 2px;
+  border: 0;
+  border-radius: 12px;
+  color: var(--ink);
+  background: color-mix(in oklab, var(--muted) 10%, transparent);
+  animation: tileIn 0.35s ease-out both;
+}
+.over-rewards li:nth-child(2) > * {
+  animation-delay: 0.06s;
+}
+.over-rewards li:nth-child(3) > * {
+  animation-delay: 0.12s;
+}
+.over-rewards li:nth-child(4) > * {
+  animation-delay: 0.18s;
+}
+.over-rewards li:nth-child(n + 5) > * {
+  animation-delay: 0.24s;
+}
+@keyframes tileIn {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+.over-rewards li.fresh > * {
+  color: #fff;
+  background: var(--accent-2);
+}
+.over-rewards li.gold > * {
+  background: color-mix(in oklab, #ffd45e 30%, transparent);
+}
+.over-rewards li.season > * {
+  background: color-mix(in oklab, #9ed8f5 35%, transparent);
+}
+.over-rewards b {
+  display: inline-flex;
+  align-items: center;
+  gap: 1px;
+  max-width: 100%;
+  overflow: hidden;
+  font: 700 14px 'Fredoka', system-ui, sans-serif;
+  white-space: nowrap;
+}
+.over-rewards b svg {
+  width: 14px;
+  height: 14px;
+}
+.tile-art {
+  display: grid;
+  place-items: center;
+  height: 32px;
+  font-size: 22px;
+}
+.tile-star {
+  color: #f2b01e;
+  font-size: 26px;
+}
+.tile-star.season-star {
+  color: #3a8fc4;
+}
+.tile-check {
+  color: #23866a;
+  font: 700 24px 'Fredoka', system-ui, sans-serif;
+}
+.tile-lv {
+  padding: 2px 5px;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--accent);
+  font: 700 12.5px 'Fredoka', system-ui, sans-serif;
+}
+.over-links {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.over-links button {
+  flex: 1;
+  padding: 10px 4px;
+  border: 0;
+  color: var(--accent-deep);
+  background: none;
+  font: 600 16px 'Fredoka', system-ui, sans-serif;
+}
+.over-links button + button {
+  border-left: 1px solid var(--line);
+}
+@media (max-height: 620px) {
+  .card.small.over-card {
+    gap: 6px;
+    padding: 12px 14px 8px;
+  }
+  .over-card .final {
+    font-size: 42px;
+  }
+  .over-rewards li > * {
+    height: 54px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .over-rewards li > * {
+    animation: none;
+  }
+}
+.over-links button {
+  white-space: nowrap;
+}
+@media (max-width: 360px) {
+  .over-links button {
+    font-size: 14.5px;
   }
 }

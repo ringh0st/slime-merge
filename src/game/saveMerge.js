@@ -30,6 +30,17 @@ function combineTasks(a, b) {
   };
 }
 
+/**
+ * Freezes: the days covered joined, and the count held from the copy that has used the most (so a freeze spent on
+ * one device can't come back from the other's older copy), the higher count when both used the same.
+ */
+function combineFreezes(a, b) {
+  if (!a || !b) return a ?? b ?? null;
+  const days = union(a.days, b.days);
+  const held = a.days.length === b.days.length ? maxOf(a.held, b.held) : (a.days.length > b.days.length ? a : b).held;
+  return { held, days };
+}
+
 /** The same week's (or season's) log: the later one, or the further of two from the same period. */
 function combinePeriod(a, b, key, further) {
   if (!a || !b) return a ?? b ?? null;
@@ -68,7 +79,7 @@ export function combineSaves(mine = {}, theirs = {}) {
       paid: union(a.paid, b.paid),
       chestPaid: Boolean(a.chestPaid || b.chestPaid),
     })),
-    freezes: mine.freezes || theirs.freezes ? { held: maxOf(mine.freezes?.held, theirs.freezes?.held), days: union(mine.freezes?.days, theirs.freezes?.days) } : null,
+    freezes: combineFreezes(mine.freezes, theirs.freezes),
     twist: combinePeriod(mine.twist, theirs.twist, 'week', (a, b) => ({ week: a.week, best: maxOf(a.best, b.best), games: maxOf(a.games, b.games) })),
     shelf: pick('shelf'),
   };

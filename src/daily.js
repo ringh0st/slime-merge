@@ -64,7 +64,7 @@ export const freezeLog = (saved) => saved ?? { held: 0, days: [] };
 
 /**
  * Uses freezes for the days missed since the last daily jar, if they save a streak: { log, saved: streak kept (0 when
- * none were used), used }. Only the days before today: today can still be played.
+ * none were used), used }, or { lost: the streak that ended, missed } when there weren't enough freezes. Only the days before today: today can still be played.
  */
 export function spendFreezes(played, log, today = dayKey()) {
   const missed = [];
@@ -73,9 +73,11 @@ export function spendFreezes(played, log, today = dayKey()) {
     missed.push(day);
     day = dayBefore(day);
   }
-  if (!missed.length || missed.length > log.held) return { log, saved: 0, used: 0 };
+  if (!missed.length) return { log, saved: 0, used: 0 };
   const streak = dailyStreak(played, day, log.days);
   if (streak < FREEZE_FROM_STREAK) return { log, saved: 0, used: 0 };
+  // Not enough freezes for every missed day: the streak ends, and the player is told (play-test: it went silently).
+  if (missed.length > log.held) return { log, saved: 0, used: 0, lost: streak, missed: missed.length, endedOn: day };
   const cutoff = dayKey(new Date(Date.now() - 400 * DAY_MS));
   return { log: { held: log.held - missed.length, days: [...log.days.filter((d) => d >= cutoff), ...missed] }, saved: streak, used: missed.length };
 }

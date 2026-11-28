@@ -4,7 +4,10 @@ import { JAR_RANKS } from './goals.js';
 import { SEASON_STARS, addSeasonStars, gameStars, seasonAt, seasonLog, stepOf } from './season.js';
 import { WEEKLY_CHEST, weeklyAfterGame, weeklyLog } from './weekly.js';
 import { twistLog, weekKey } from './twist.js';
-import { addFreezes, freezeLog } from '../daily.js';
+import { MAX_FREEZES, addFreezes, freezeLog } from '../daily.js';
+
+/** What a freeze is worth when the player already holds as many as they can. */
+export const SPARE_FREEZE_GOO = 100;
 
 /**
  * @param saved { season, weekly, freezes, twist, owned } as stored
@@ -52,10 +55,15 @@ export function extrasAfterGame(saved, game, date = new Date()) {
     else if (!owned.includes(reward.id)) owned.push(reward.id);
   }
 
+  // Freezes past the most that can be held pay goo instead (play-test: they were announced and lost).
+  const held = freezeLog(saved.freezes).held;
+  const freezesKept = Math.min(freezesGained, MAX_FREEZES - held);
+  goo += (freezesGained - freezesKept) * SPARE_FREEZE_GOO;
+
   return {
     season: seasonNews.log,
     weekly: weekNews.log,
-    freezes: addFreezes(freezeLog(saved.freezes), freezesGained),
+    freezes: addFreezes(freezeLog(saved.freezes), freezesKept),
     twist,
     owned,
     goo,
@@ -67,7 +75,7 @@ export function extrasAfterGame(saved, game, date = new Date()) {
       weeklyGoo: weekNews.goo,
       chest: weekNews.chest,
       ranks,
-      freezesGained,
+      freezesGained: freezesKept,
       twistBest: game.isTwist && game.score > twistBefore.best ? twistBefore.best : null,
     },
   };

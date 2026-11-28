@@ -106,9 +106,15 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       {freezeNote && (
         <button className="freeze-note" onClick={onFreezeNote}>
           <FreezeIcon size={30} />
-          <span>
-            <b>{freezeNote.streak} days kept!</b> A streak freeze covered the {freezeNote.used === 1 ? 'day' : `${freezeNote.used} days`} you missed.
-          </span>
+          {freezeNote.lost ? (
+            <span>
+              <b>Your {freezeNote.lost}-day streak ended.</b> {freezeNote.missed} days were missed; a freeze covers one.
+            </span>
+          ) : (
+            <span>
+              <b>{freezeNote.streak} days kept!</b> A streak freeze covered the {freezeNote.used === 1 ? 'day' : `${freezeNote.used} days`} you missed.
+            </span>
+          )}
         </button>
       )}
 

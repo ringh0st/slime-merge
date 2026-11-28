@@ -204,3 +204,21 @@ From the second month-long play test ("a month in, everything was bought, every 
 - Run `supabase/slime_records.sql` again so the new hats show on the boards.
 
 - 1.10.1: a palette's picture (three slimes) overlaps a little and stays inside its shop tile (owner's screenshot: the slimes poked out of the tiles).
+
+## A calmer game-over card (1.10.2)
+
+The owner: the card scrolled, was narrow, had too much text and too many round buttons.
+
+- The card now sits over the whole screen, so it is wide and never scrolls, even on a short phone.
+- It shows the score with the biggest slime beside it, one quiet "New best" line and Play again.
+- What the game brought is a small grid of square tiles, each a picture and a number (words only in the labels, for screen readers and a long press). A new jar or a season prize can be tapped to go there.
+- Home, Top players and Challenge are plain links along the bottom.
+- The level bar, the next-jar bar and "Saved as" are no longer on the card; the level bar and next jar are still on the home page.
+- The Today / Week tabs and the shop's tabs are underlined words instead of pills, and "How to play" on a new player's home page is a link.
+
+Fixes from the third play test:
+- "Play a game in the X jar" now counts a daily jar or twist game played in that jar.
+- A twist game left open from an earlier week counts as a plain game, not as this week's twist.
+- A freeze earned while already holding 3 pays 100 goo instead of vanishing.
+- When a streak ends because more days were missed than there were freezes, the home page says so once.
+- Signing in on two devices can't bring back a freeze already used.

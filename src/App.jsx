@@ -7,25 +7,24 @@ import { sfx } from './game/audio.js';
 import Records from './components/Records.jsx';
 import Club from './components/Club.jsx';
 import DailyCard from './components/DailyCard.jsx';
-import NextUnlock from './components/NextUnlock.jsx';
 import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
 import Account from './components/Account.jsx';
 import { pushSave, useAccount } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
-import LevelBar from './components/LevelBar.jsx';
 import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop from './components/SlimeShop.jsx';
 import GooIcon from './components/GooIcon.jsx';
 import { ALL_TASKS_BONUS, tasksAfterGame, tasksToday } from './game/tasks.js';
 import { dailyGoo, lookById, ownedHats, weeklyShelf } from './game/shop.js';
 import { extrasAfterGame } from './game/afterGame.js';
-import { SEASON_STEPS, STEP_STARS, seasonAt, seasonLog } from './game/season.js';
+import { seasonAt, seasonLog } from './game/season.js';
 import { twistForWeek, twistLog, weekKey } from './game/twist.js';
 import { weeklyLog } from './game/weekly.js';
 import SeasonTrack from './components/SeasonTrack.jsx';
 import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
+import JarIcon from './components/JarIcon.jsx';
 import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
@@ -240,7 +239,6 @@ export default function App() {
   });
   const [challenge, setChallenge] = useState(null);
   const [challengeSent, setChallengeSent] = useState(false);
-  const [showsAllRewards, setShowsAllRewards] = useState(false);
   const challengeRef = useRef(null);
   const gameSeedRef = useRef(null);
   // The daily jar's day while it is being played (null in a normal game).
@@ -351,6 +349,11 @@ export default function App() {
   // Missed days of the daily jar since the last visit: freezes keep the streak going, if there are enough.
   useEffect(() => {
     const spent = spendFreezes(dailyPlayed, freezeLog(extras.freezes));
+    // Only told once per lost streak (the same missed days are found again on every visit).
+    if (spent.lost && store.get('slime.lostStreakTold', null) !== spent.endedOn) {
+      store.set('slime.lostStreakTold', spent.endedOn);
+      setFreezeNote({ lost: spent.lost, missed: spent.missed });
+    }
     if (!spent.used) return;
     saveExtras({ freezes: spent.log });
     setFreezeNote({ streak: spent.saved, used: spent.used });
@@ -600,8 +603,10 @@ export default function App() {
         const playedNow = day ? withDailyScore(dailyPlayedRef.current, day, finalScore) : dailyPlayedRef.current;
         // Jar stars count in normal games only (the daily jar and fights are the same Classic for everyone).
         const versus = challengeRef.current;
-        const isTwist = Boolean(twistRunRef.current);
-        const starJar = day || isFightingRef.current || versus || isTwist ? null : game.jar.id;
+        // A twist game left open from an earlier week counts as a plain game (round 3 of the play-test: it was
+        // scored as this week's twist); either way its jar's stars don't count (the jar played differently).
+        const isTwist = twistRunRef.current === weekKey();
+        const starJar = day || isFightingRef.current || versus || twistRunRef.current ? null : game.jar.id;
         // Days kept by a streak freeze count toward the streak too.
         const streakNow = day ? dailyStreak(playedNow, day, freezeLog(store.get('slime.freezes', null)).days) : 0;
         const nextLife = lifeAfterGame(lifeRef.current, finalScore, run, Boolean(day), streakNow, starJar, top);
@@ -643,7 +648,7 @@ export default function App() {
         let gooGained = 0;
         let tasksNews = { finished: [], allDone: false };
         if (!isFight) {
-          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points), { score: finalScore, top, run, jarId: starJar });
+          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points), { score: finalScore, top, run, jarId: isFight ? null : game.jar.id });
           store.set('slime.tasks', tasksNews.log);
           setTaskLog(tasksNews.log);
           gooGained += tasksNews.goo;
@@ -797,7 +802,6 @@ export default function App() {
       challengeRef.current = versus;
       setChallenge(versus);
       setChallengeSent(false);
-      setShowsAllRewards(false);
       // A fight is played in a short jar with small slimes, so both jars fit on the screen.
       gameRef.current.setShape(fightSeed ? FIGHT_SHAPE : undefined);
       gameRef.current.start(seed, { heats: !fightSeed });
@@ -1017,175 +1021,43 @@ export default function App() {
     store.set('slime.hat', id);
   };
   /**
-   * The game-over card's rewards, one row per kind (several jar stars, tasks or golden slimes share a row), the
-   * biggest first; the card shows three and folds the rest away (play-test: a first game listed 16 rows).
+   * The game-over card's rewards: a small grid of tiles, a picture and a number each (owner: the card scrolled,
+   * was narrow and had too much text). Biggest news first; a tile with somewhere to go is a button. Words are only in
+   * the labels, for screen readers and a long press.
    */
-  const rewardRows = [];
+  const rewardTiles = [];
   const longerNews = result?.longer;
-  if (result && !result.fight && longerNews) {
-    // A season look won is the biggest news: first.
-    for (const reward of longerNews.seasonRewards.filter((r) => r.id))
-      rewardRows.push({
-        key: `season-${reward.step}`,
-        body: (
-          <>
-            <LookArt look={reward} size={40} />
-            <span>
-              Season step {reward.step}! <b>{lookById(reward.id)?.name}</b> · {reward.kind === 'palette' ? 'in My looks' : 'yours to wear'}
-            </span>
-          </>
-        ),
-      });
-    for (const rank of longerNews.ranks)
-      rewardRows.push({
-        key: `rank-${rank.id}`,
-        body: (
-          <>
-            <span className={`rank-badge rank-${rank.id}`} aria-hidden="true">
-              ◆
-            </span>
-            <span>
-              {rank.name} jar! <b>{jarById(result.jar).name}</b>
-            </span>
-            <span className="task-goo">
-              <GooIcon /> +{rank.goo}
-            </span>
-          </>
-        ),
-      });
-  }
   if (result && !result.fight) {
+    const add = (tile) => rewardTiles.push(tile);
     for (const j of result.newJars ?? [])
-      rewardRows.push({
+      add({
         key: `jar-${j.id}`,
-        body: (
-          // A new jar is one tap from being played (play-test: it was only a line, so nobody tried it)
-          <button
-            className="new-jar-play"
-            onClick={() => {
-              pickJar(j.id);
-              start(null, null, j);
-            }}
-          >
-            <span className={`jar-mini tiny jar-${j.id}`} aria-hidden="true" />
-            <span>
-              New jar! <b>{j.name}</b>
-            </span>
-            <span className="chip fresh">Play it</span>
-          </button>
-        ),
+        art: <JarIcon />,
+        value: `${j.name.replace(/ jar$/, '')} ›`,
+        label: `New jar: ${j.name}. Play it`,
+        tone: 'fresh',
+        onClick: () => {
+          pickJar(j.id);
+          start(null, null, j);
+        },
       });
-    for (const id of result.newHats ?? [])
-      rewardRows.push({
-        key: `hat-${id}`,
-        body: (
-          <>
-            <SlimeIcon tier={4} hat={id} size={38} />
-            <span>
-              New hat! <b>{HATS[id]?.name ?? 'Find it in the Book'}</b> · wearing it
-            </span>
-          </>
-        ),
-      });
-    if (result.newStars?.length)
-      rewardRows.push({
-        key: 'stars',
-        body: (
-          <>
-            <span className="star-badge" aria-hidden="true">
-              {'★'.repeat(result.newStars.length)}
-            </span>
-            <span>
-              {result.newStars.length === 1 ? 'Jar star!' : `${result.newStars.length} jar stars!`} <b>{result.newStars.map((star) => star.text).join(' · ')}</b>
-            </span>
-          </>
-        ),
-      });
-    if (result.tasksDone?.length)
-      rewardRows.push({
-        key: 'tasks',
-        body: (
-          <>
-            <span className="star-badge task-check" aria-hidden="true">
-              ✓
-            </span>
-            <span>
-              {result.allTasks ? <b>All three tasks!</b> : result.tasksDone.length === 1 ? <>Task done! <b>{result.tasksDone[0].text}</b></> : <b>{result.tasksDone.length} tasks done!</b>}
-            </span>
-            <span className="task-goo">
-              <GooIcon /> +{result.tasksDone.reduce((sum, task) => sum + task.goo, 0) + (result.allTasks ? ALL_TASKS_BONUS : 0)}
-            </span>
-          </>
-        ),
-      });
-    if (result.newGoldens?.length)
-      rewardRows.push({
-        key: 'golden',
-        body: (
-          <>
-            <SlimeIcon tier={result.newGoldens.at(-1)} golden size={38} />
-            <span>
-              {result.newGoldens.length === 1 ? (
-                <>
-                  New golden slime! <b>Golden {TIERS[result.newGoldens[0]].name}</b>
-                </>
-              ) : (
-                <b>{result.newGoldens.length} new golden slimes!</b>
-              )}
-            </span>
-            <span className="task-goo">
-              <GooIcon /> +{result.newGoldens.length * GOLDEN_FIND_GOO}
-            </span>
-          </>
-        ),
-      });
-  }
-  if (result && !result.fight && longerNews) {
-    if (longerNews.weeklyDone.length)
-      rewardRows.push({
-        key: 'weekly',
-        body: (
-          <>
-            <span className="star-badge task-check" aria-hidden="true">
-              {longerNews.chest ? '🎁' : '✓'}
-            </span>
-            <span>{longerNews.chest ? <b>Week chest! All seven done</b> : longerNews.weeklyDone.length === 1 ? <>Week task! <b>{longerNews.weeklyDone[0]}</b></> : <b>{longerNews.weeklyDone.length} week tasks!</b>}</span>
-            <span className="task-goo">
-              <GooIcon /> +{longerNews.weeklyGoo}
-            </span>
-          </>
-        ),
-      });
-    const stepGoo = longerNews.seasonRewards.filter((r) => r.kind === 'goo').reduce((sum, r) => sum + r.n, 0);
-    if (stepGoo)
-      rewardRows.push({
-        key: 'season-goo',
-        body: (
-          <>
-            <span className="star-badge" aria-hidden="true">
-              ★
-            </span>
-            <span>
-              <b>Season step {longerNews.seasonStep}!</b>
-            </span>
-            <span className="task-goo">
-              <GooIcon /> +{stepGoo}
-            </span>
-          </>
-        ),
-      });
-    if (longerNews.freezesGained)
-      rewardRows.push({
-        key: 'freeze',
-        body: (
-          <>
-            <FreezeIcon size={34} />
-            <span>
-              <b>{longerNews.freezesGained === 1 ? 'A streak freeze!' : `${longerNews.freezesGained} streak freezes!`}</b> It keeps your streak if you miss a day
-            </span>
-          </>
-        ),
-      });
+    for (const reward of longerNews?.seasonRewards.filter((r) => r.id) ?? [])
+      add({ key: `season-${reward.step}`, art: <LookArt look={reward} size={34} />, value: 'New!', label: `Season step ${reward.step}: ${lookById(reward.id)?.name}`, tone: 'season', onClick: () => openCard('season', 'over') });
+    for (const id of result.newHats ?? []) add({ key: `hat-${id}`, art: <SlimeIcon tier={4} hat={id} size={34} />, value: 'New!', label: `New hat: ${HATS[id]?.name ?? ''}` });
+    for (const rank of longerNews?.ranks ?? []) add({ key: `rank-${rank.id}`, art: <span className={`rank-badge rank-${rank.id}`}>◆</span>, value: `+${rank.goo}`, goo: true, label: `${rank.name} rank in the ${jarById(result.jar).name}: ${rank.goo} goo` });
+    if (result.levelUp) add({ key: 'level', art: <span className="tile-lv">LV {result.levelUp.level}</span>, value: `+${result.levelUp.goo}`, goo: true, label: `Level up! Level ${result.levelUp.level}: ${result.levelUp.goo} goo` });
+    if (result.newStars?.length) add({ key: 'stars', art: <span className="tile-star">★</span>, value: `+${result.newStars.length}`, label: `Jar stars: ${result.newStars.map((star) => star.text).join(', ')}`, tone: 'gold' });
+    if (result.dailyBonus > 0) add({ key: 'daily', art: <span className="tile-emoji">🔥</span>, value: `+${result.dailyGoo}`, goo: true, label: `${result.streak} days in a row: ${result.dailyGoo} goo${result.allJarsOpen ? '' : ` and ${result.dailyBonus} jar points`}` });
+    if (longerNews?.seasonStars > 0) add({ key: 'season', art: <span className="tile-star season-star">★</span>, value: `+${longerNews.seasonStars}`, label: `${season.theme.name}: ${longerNews.seasonStars} season stars, step ${longerNews.seasonStep}`, tone: 'season', onClick: () => openCard('season', 'over') });
+    if (result.tasksDone?.length) {
+      const goo = result.tasksDone.reduce((sum, task) => sum + task.goo, 0) + (result.allTasks ? ALL_TASKS_BONUS : 0);
+      add({ key: 'tasks', art: <span className="tile-check">✓</span>, value: `+${goo}`, goo: true, label: `Tasks done: ${result.tasksDone.map((task) => task.text).join(', ')}. ${goo} goo` });
+    }
+    if (longerNews?.weeklyDone.length) add({ key: 'weekly', art: <span className="tile-emoji">{longerNews.chest ? '🎁' : '📅'}</span>, value: `+${longerNews.weeklyGoo}`, goo: true, label: `${longerNews.chest ? 'Week chest! ' : ''}Week tasks done: ${longerNews.weeklyDone.join(', ')}. ${longerNews.weeklyGoo} goo` });
+    const stepGoo = longerNews?.seasonRewards.filter((r) => r.kind === 'goo').reduce((sum, r) => sum + r.n, 0) ?? 0;
+    if (stepGoo) add({ key: 'season-goo', art: <span className="tile-star season-star">★</span>, value: `+${stepGoo}`, goo: true, label: `Season step ${longerNews.seasonStep}: ${stepGoo} goo`, tone: 'season' });
+    if (result.newGoldens?.length) add({ key: 'golden', art: <SlimeIcon tier={result.newGoldens.at(-1)} golden size={30} />, value: `+${result.newGoldens.length * GOLDEN_FIND_GOO}`, goo: true, label: `${result.newGoldens.length} new golden slimes: ${result.newGoldens.length * GOLDEN_FIND_GOO} goo` });
+    if (longerNews?.freezesGained) add({ key: 'freeze', art: <FreezeIcon size={28} />, value: `+${longerNews.freezesGained}`, label: `${longerNews.freezesGained} streak freeze` });
   }
   const joinClub = (code) => {
     sfx.click();
@@ -1202,6 +1074,91 @@ export default function App() {
   return (
     <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
+      {/* The game-over card sits over the whole screen (outside the jar, which moves), so it can be wide */}
+      {phase === 'over' && (
+        <div className="overlay over-overlay">
+          <div className="card small over-card">
+            <p className="eyebrow">{result.daily ? 'Daily jar' : result.twist ? twistForWeek(result.twist).twist.name : 'Overflow!'}</p>
+            {/* The score with the biggest slime made beside it */}
+            <div className="over-score">
+              <SlimeIcon tier={result.top} size={50} />
+              <div className="final">{result.score.toLocaleString()}</div>
+            </div>
+            <p className={`over-best ${result.newBest ? 'is-new' : ''}`}>
+              {result.newBest ? (result.daily ? '✦ Best daily jar' : result.twist ? '✦ Best this week' : '✦ New best') : `${result.daily ? 'Best daily' : result.twist ? 'Best this week' : 'Best'} ${result.bestBefore.toLocaleString()}`}
+            </p>
+            {result.versus && (
+              <p className={`versus-result ${result.score > result.versus.score ? 'won' : ''}`}>
+                {result.score > result.versus.score ? (
+                  <>
+                    🏆 You beat <b>{result.versus.name}</b>!
+                  </>
+                ) : (
+                  <>
+                    <b>{result.versus.name}</b> wins by {(result.versus.score - result.score).toLocaleString()}
+                  </>
+                )}
+              </p>
+            )}
+            <button className="btn" onClick={() => (result.versus && result.score <= result.versus.score ? start(null, null, null, result.versus) : playAgain())}>
+              {result.daily ? 'Play Classic' : result.versus && result.score <= result.versus.score ? 'Try again' : 'Play again'}
+            </button>
+            {/* What this game brought: a small grid of tiles */}
+            {rewardTiles.length > 0 && (
+              <ul className="over-rewards">
+                {rewardTiles.map((tile) => {
+                  const body = (
+                    <>
+                      <span className="tile-art" aria-hidden="true">
+                        {tile.art}
+                      </span>
+                      <b aria-hidden="true">
+                        {tile.goo && <GooIcon />}
+                        {tile.value}
+                      </b>
+                    </>
+                  );
+                  return (
+                    <li key={tile.key} className={tile.tone ?? ''}>
+                      {tile.onClick ? (
+                        <button onClick={tile.onClick} aria-label={tile.label} title={tile.label}>
+                          {body}
+                        </button>
+                      ) : (
+                        <span role="img" aria-label={tile.label} title={tile.label}>
+                          {body}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+            {result.score > 0 && !saved && !result.twist && (!playerName || autoSave === 'failed') && (
+              <SaveScore
+                score={result.score}
+                initialName={playerName}
+                extras={{ club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar }}
+                onSaved={(name) => {
+                  // Typed here the first time (or after a failed save): from now on it saves by itself.
+                  savedResult.current = result;
+                  rename(name);
+                  setSaved(true);
+                  setAutoSave(null);
+                }}
+              />
+            )}
+            {/* Plain links under the card: home, the board, and a challenge link */}
+            <nav className="over-links" aria-label="More">
+              <button onClick={() => setPhase('home')}>Home</button>
+              <button onClick={() => (result.daily ? openCard('daily', 'over') : openRecords('over'))}>{result.daily ? 'Today’s board' : club ? 'Club' : 'Top players'}</button>
+              {!result.daily && !result.fight && !result.twist && result.score > 0 && result.seed && (
+                <button onClick={() => sendChallenge(result)}>{challengeSent ? 'Link copied!' : result.versus ? 'Send it back' : 'Challenge'}</button>
+              )}
+            </nav>
+          </div>
+        </div>
+      )}
       {isHowToOpen && !isSplashUp && (
         <div className="howto-overlay">
           <HowToPlay
@@ -1455,123 +1412,6 @@ export default function App() {
             </div>
           )}
 
-          {phase === 'over' && (
-            <div className="overlay">
-              <div className="card small">
-                <p className="eyebrow">{result.daily ? 'Daily jar' : result.twist ? twistForWeek(result.twist).twist.name : 'Overflow!'}</p>
-                <div className="final">{result.score}</div>
-                {result.newBest ? (
-                  <p className="badge">{result.daily ? 'Best daily jar ✦' : result.twist ? 'Best this week ✦' : 'New best ✦'}</p>
-                ) : (
-                  <p className="sub">
-                    {result.daily ? 'Best daily' : result.twist ? 'Best this week' : 'Best'} {result.bestBefore.toLocaleString()}
-                  </p>
-                )}
-                <div className="biggest">
-                  <SlimeIcon tier={result.top} size={52} />
-                  <span>
-                    Biggest slime
-                    <b>{TIERS[result.top].name}</b>
-                  </span>
-                </div>
-                {result.versus && (
-                  <p className={`versus-result ${result.score > result.versus.score ? 'won' : ''}`}>
-                    {result.score > result.versus.score ? (
-                      <>
-                        🏆 You beat <b>{result.versus.name}</b> by {(result.score - result.versus.score).toLocaleString()}!
-                      </>
-                    ) : (
-                      <>
-                        <b>{result.versus.name}</b> wins by {(result.versus.score - result.score).toLocaleString()}. Try again?
-                      </>
-                    )}
-                  </p>
-                )}
-                {/* Play again comes right after the result, above the unlocks, so it's never below the edge on a small phone */}
-                <button className="btn" onClick={() => (result.versus && result.score <= result.versus.score ? start(null, null, null, result.versus) : playAgain())}>
-                  {result.daily ? 'Play Classic' : result.versus && result.score <= result.versus.score ? 'Try again' : 'Play again'}
-                </button>
-                {result.dailyBonus > 0 && (
-                  <p className="daily-bonus">
-                    🔥 {result.streak} {result.streak === 1 ? 'day' : 'days'} · {!result.allJarsOpen && <><b>+{result.dailyBonus}</b> jar points · </>}<b>+{result.dailyGoo}</b> goo
-                    <small>
-                      Come back tomorrow for +
-                      {result.allJarsOpen ? `${dailyGoo(result.streak + 1) + dailyGooForJarPoints(result.streak + 1)} goo` : `${dailyBonus(result.streak + 1)} jar points`}
-                    </small>
-                  </p>
-                )}
-                {!result.fight && <LevelBar points={life.points} gained={result.score} />}
-                {/* Season stars from this game, and the step reached */}
-                {result.longer?.seasonStars > 0 && (
-                  <button className="season-gain" style={{ '--season': season.theme.color }} onClick={() => openCard('season', 'over')}>
-                    <b>★ +{result.longer.seasonStars}</b>
-                    <span>
-                      {season.theme.name} · step {Math.min(result.longer.seasonStep, SEASON_STEPS)}
-                    </span>
-                    <span className="season-bar" aria-hidden="true">
-                      <i style={{ width: `${((seasonNow.stars % STEP_STARS) / STEP_STARS) * 100}%` }} />
-                    </span>
-                  </button>
-                )}
-                {result.levelUp && (
-                  <p className="level-up">
-                    Level up! <b>Level {result.levelUp.level}</b> · <GooIcon /> +{result.levelUp.goo}
-                  </p>
-                )}
-                {rewardRows.length > 0 && (
-                  <ul className="unlocked">
-                    {(showsAllRewards ? rewardRows : rewardRows.slice(0, 3)).map((row) => (
-                      <li key={row.key}>{row.body}</li>
-                    ))}
-                    {rewardRows.length > 3 && !showsAllRewards && (
-                      <li className="more-rewards">
-                        <button onClick={() => setShowsAllRewards(true)}>+{rewardRows.length - 3} more</button>
-                      </li>
-                    )}
-                  </ul>
-                )}
-                <NextUnlock life={life} gained={result.score} />
-                {playerName && result.score > 0 && !result.twist && autoSave !== 'failed' && (
-                  <p className="sub saved-as" role="status">
-                    {saved ? (
-                      <>
-                        Saved as <b>{playerName}</b> ✓
-                      </>
-                    ) : (
-                      'Saving…'
-                    )}
-                  </p>
-                )}
-                {result.score > 0 && !saved && !result.twist && (!playerName || autoSave === 'failed') && (
-                  <SaveScore
-                    score={result.score}
-                    initialName={playerName}
-                    extras={{ club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar }}
-                    onSaved={(name) => {
-                      // Typed here the first time (or after a failed save): from now on it saves by itself.
-                      savedResult.current = result;
-                      rename(name);
-                      setSaved(true);
-                      setAutoSave(null);
-                    }}
-                  />
-                )}
-                {!result.daily && !result.fight && !result.twist && result.score > 0 && result.seed && (
-                  <button className="btn alt" onClick={() => sendChallenge(result)}>
-                    {challengeSent ? 'Link copied!' : result.versus ? `Send it back to ${result.versus.name}` : 'Challenge a friend'}
-                  </button>
-                )}
-                <div className="menu-actions">
-                  <button className="btn ghost" onClick={() => (result.daily ? openCard('daily', 'over') : openRecords('over'))}>
-                    {result.daily ? 'Today’s board' : club ? 'Club' : 'Top players'}
-                  </button>
-                  <button className="btn ghost" onClick={() => setPhase('home')}>
-                    Home
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
 
         </div>
       </main>
