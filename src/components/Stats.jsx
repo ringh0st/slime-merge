@@ -6,9 +6,10 @@ import { dayLabel } from '../daily.js';
 /**
  * The owner's view of how many people play (open the game with ?stats at the end of its address): totals, and one
  * row per day for the last 30 days. Counts only, nothing personal. It opens only with the owner's password, which
- * the server checks (supabase/slime_records.sql, slime_owner).
+ * the server checks (supabase/slime_records.sql, slime_owner). Once open it also has the owner's testing tools.
  */
-export default function Stats({ onClose }) {
+export default function Stats({ onClose, onTestGoo }) {
+  const [gooAdded, setGooAdded] = useState(0);
   // The owner's password is typed once and kept on this device.
   const [password, setPassword] = useState(() => store.get('slime.ownerKey', ''));
   const [typed, setTyped] = useState('');
@@ -119,6 +120,20 @@ export default function Stats({ onClose }) {
           </tbody>
         </table>
       )}
+      {/* For the owner's own testing, on this device only (and the signed-in account, which keeps the higher goo) */}
+      <div className="owner-tools">
+        <h3 className="shop-head">Testing</h3>
+        <button
+          className="btn small"
+          onClick={() => {
+            onTestGoo(1000);
+            setGooAdded((n) => n + 1000);
+          }}
+        >
+          +1,000 goo
+        </button>
+        {gooAdded > 0 && <small role="status">Added {gooAdded.toLocaleString()} goo ✓</small>}
+      </div>
       <button className="btn ghost" onClick={onClose}>
         Back
       </button>

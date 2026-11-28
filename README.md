@@ -232,3 +232,4 @@ The owner asked for "something slimy" on Play (`SlimyButton`): the button breath
 - 1.10.7: no colored band down the season card's side (owner).
 - 1.10.8: goo is a gold coin with a slime drop stamped on it and a drip off its edge (`GooIcon`), instead of the green drop (owner); goo amounts are in the coin's gold.
 - 1.10.9: buying something with too little goo no longer does nothing: the button looks paler and shakes, and a card says how many more coins are needed, shows a bar of how close you are, and has "Play to earn" (owner).
+- 1.10.10: the owner's admin page (`?stats`, after the password) has a Testing button that adds 1,000 goo on that device (and the signed-in account).

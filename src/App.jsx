@@ -1559,7 +1559,16 @@ export default function App() {
           )}
           {phase === 'stats' && (
             <div className="sheet">
-              <Stats onClose={() => setPhase('home')} />
+              <Stats
+                onClose={() => setPhase('home')}
+                onTestGoo={(n) => {
+                  setGoo((g) => {
+                    store.set('slime.goo', g + n);
+                    return g + n;
+                  });
+                  setTimeout(() => pushSave(accountRef.current?.id), 300);
+                }}
+              />
             </div>
           )}
           {phase === 'install' && (

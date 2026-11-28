@@ -4940,3 +4940,12 @@ a.icon-btn {
     background: #2a2140;
   }
 }
+.owner-tools {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  margin: 14px 0 6px;
+}
+.owner-tools small {
+  color: var(--muted);
+}
