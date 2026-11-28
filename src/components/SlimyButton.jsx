@@ -51,10 +51,12 @@ export default function SlimyButton({ children, onClick, className = '' }) {
           <span className="slimy-inside frost" aria-hidden="true">
             <i className="frost-glint" />
           </span>
-          {/* a lumpy cap of snow along the top */}
-          <svg className="snow-cap" viewBox="0 0 100 12" preserveAspectRatio="none" aria-hidden="true">
-            <path d="M0 9 C4 2 9 3 13 6 C17 1 24 1 28 5 C32 2 38 0 43 5 C48 1 55 2 58 6 C62 1 70 1 73 5 C78 2 84 2 88 6 C92 2 97 3 100 8 L100 12 L0 12 Z" />
-          </svg>
+          {/* snow lying on top, cut to the button's own rounded shape so it never sticks out past it (owner) */}
+          <span className="snow-wrap" aria-hidden="true">
+            <svg className="snow-cap" viewBox="0 0 100 14" preserveAspectRatio="none">
+              <path d="M0 0 H100 V8 C96 12 92 9 88 11 C84 14 78 9 73 11 C69 13 63 9 58 11 C54 14 47 9 43 11 C38 13 33 9 28 11 C24 14 17 9 13 11 C9 13 4 9 0 11 Z" />
+            </svg>
+          </span>
           {ICICLES.map((ice, i) => (
             <span key={i} className="icicle" style={{ left: `${ice.left}%`, height: ice.long, width: ice.wide, animationDelay: `${(i * 0.7) % 4}s` }} aria-hidden="true" />
           ))}
