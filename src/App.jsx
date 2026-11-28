@@ -8,6 +8,8 @@ import Records from './components/Records.jsx';
 import Club from './components/Club.jsx';
 import DailyCard from './components/DailyCard.jsx';
 import NextUnlock from './components/NextUnlock.jsx';
+import Account from './components/Account.jsx';
+import { pushSave, useAccount } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
 import LevelBar from './components/LevelBar.jsx';
 import { gooForLevels, levelFor } from './game/level.js';
@@ -78,7 +80,7 @@ const FROZEN_NOTE = 'Frozen: merge beside it to break the ice.';
 const NEWS_VERSION = 3;
 
 /** The screens that cover the jar. */
-const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'records', 'daily', 'fight', 'install', 'stats'];
+const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'account', 'records', 'daily', 'fight', 'install', 'stats'];
 
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
@@ -193,6 +195,12 @@ export default function App() {
   const [owned, setOwned] = useState(() => store.get('slime.owned', []));
   const [worn, setWorn] = useState(wornLook);
   const [taskLog, setTaskLog] = useState(() => store.get('slime.tasks', null));
+  // A Rinimini Games account (optional): the progress is saved to it after every game.
+  const account = useAccount();
+  const accountRef = useRef(null);
+  useEffect(() => {
+    accountRef.current = account.user;
+  }, [account.user]);
   // A friend's challenge from the address (played from the home page), and the one being played now.
   const [invite, setInvite] = useState(() => {
     const found = challengeFromLink();
@@ -599,6 +607,8 @@ export default function App() {
         setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, streak: day ? dailyStreak(playedNow, day) : 0, daily: day, fight: isFight, jar: game.jar.id });
         setSaved(false);
         setAutoSave(null);
+        // Signed in: the account's copy follows right after the phone's (a moment later, once it is all written).
+        setTimeout(() => pushSave(accountRef.current?.id), 500);
         // A game left from the pause card goes where the player asked, not to the game-over card.
         if (isFight) {
           // The fight page shows who won; my overflow tells the other player they did.
@@ -1352,6 +1362,7 @@ export default function App() {
               onContinue={continueRun}
               tasks={tasksToday(taskLog, dayKey(), life.points)}
               invite={invite}
+              account={isNative ? null : account}
               onInvite={() => {
                 const versus = invite;
                 setInvite(null);
@@ -1473,6 +1484,11 @@ export default function App() {
               />
             </div>
           )}
+          {phase === 'account' && (
+            <div className="sheet">
+              <Account user={account.user} onClose={closeCard} />
+            </div>
+          )}
           {phase === 'shop' && (
             <div className="sheet">
               <SlimeShop
@@ -1491,6 +1507,7 @@ export default function App() {
                   // Bought means worn, right away.
                   wearLook(item.kind === 'palette' ? { palette: item.id } : { face: item.id });
                   setWorn(wornLook());
+                  pushSave(account.user?.id);
                 }}
                 onWear={(item) => {
                   sfx.click();

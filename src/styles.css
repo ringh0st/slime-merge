@@ -1546,6 +1546,34 @@ h2 {
   margin-left: auto;
 }
 
+.account-chip {
+  padding: 5px 14px;
+  border: 1px dashed color-mix(in oklab, var(--accent) 55%, transparent);
+  border-radius: 999px;
+  background: var(--glass);
+  color: var(--accent-deep);
+  font: 600 13px 'DM Sans', system-ui, sans-serif;
+  cursor: pointer;
+}
+.account-chip.on {
+  border-style: solid;
+  border-color: color-mix(in oklab, #2fbf8f 60%, transparent);
+  color: #23866a;
+}
+.card.account {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+.btn.sign-in {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
 /* Challenges: the invite on the home page, the score to beat in the jar, and how it ended */
 .invite {
   display: grid;
@@ -1680,6 +1708,7 @@ h2 {
 .task-text {
   flex: 1;
   min-width: 0;
+  text-align: left;
 }
 .task-goo {
   display: inline-flex;

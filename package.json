@@ -1,7 +1,7 @@
 {
   "name": "slime-merge",
   "private": true,
-  "version": "1.7.1",
+  "version": "1.8.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
@@ -17,6 +17,7 @@
     "@fontsource/dm-sans": "^5.3.0",
     "@fontsource/fredoka": "^5.3.0",
     "@supabase/realtime-js": "^2.119.2",
+    "@supabase/supabase-js": "^2.119.2",
     "matter-js": "^0.20.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"

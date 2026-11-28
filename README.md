@@ -169,3 +169,9 @@ From a play-test of a month of play (round 1: the goals ran out after about 65 g
 - **Best per jar** (`jarBest`): the HUD and "New best" judge each jar on its own.
 - New hats are worn at once; a new jar on the game-over card is one tap from being played; old lines (heat, new slime) don't carry into the next game; the daily card doesn't ask for a streak hat already won.
 - The server's hat list has the new hats: **run `supabase/slime_records.sql` again** so they show on the boards.
+
+## Rinimini Games accounts (1.8.0)
+
+One sign-in for all of Rinimini's games (owner's call; the same Supabase project and Google/Apple sign-in as Lumipals). Optional: guests play as before. `src/account.js` (`useAccount`, `signIn`, `syncSave`, `pushSave`), `Account.jsx`, a chip under the nickname on the home page. Signed in, the phone's progress (`SAVE_KEYS` in `src/game/saveMerge.js`: life, best, goo, shop looks, hats, stars, golden slimes, daily days, tasks, level, name) is combined with the account's copy (`combineSaves`: the higher of each count, sets joined, goo never summed) and saved after every game and purchase to `slime_saves` (`supabase/slime_accounts.sql`, one row per player, row-level security). A Lumipals nickname becomes the name here too. Not in the store apps yet (their sign-in needs the app's own return link).
+
+Setup (once): run `supabase/slime_accounts.sql`; in Supabase, Authentication → URL Configuration → Redirect URLs, add `https://slime.lumipals.app/**`.

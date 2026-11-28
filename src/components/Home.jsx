@@ -20,7 +20,7 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, club, discovered, dailyPlayed, passedBy, target, name, onName, stamp, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, open }) {
+export default function Home({ best, life, jar, hat, club, discovered, dailyPlayed, passedBy, target, name, onName, stamp, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, account, open }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
   const openJars = JARS.filter((j) => isJarOpen(j, life.points)).length;
@@ -34,6 +34,12 @@ export default function Home({ best, life, jar, hat, club, discovered, dailyPlay
       <h1>Slime Merge</h1>
       <p className="tag">Drop. Match. Merge. Don’t overflow.</p>
       <Nickname name={name} onChange={onName} />
+      {/* The Rinimini Games account (not in the store apps yet: their sign-in needs the app's own return link) */}
+      {account?.isReady && (
+        <button className={`account-chip ${account.user ? 'on' : ''}`} onClick={() => open('account')}>
+          {account.user ? '✓ Saved to your Rinimini Games account' : 'Sign in to save your progress'}
+        </button>
+      )}
 
       {life.games === 0 && best === 0 && !savedRun && (
         <ul className="howto">

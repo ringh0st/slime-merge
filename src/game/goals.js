@@ -36,7 +36,7 @@ export const JAR_STARS = [
 /** Which of a jar's stars are earned: [true, false, …] in JAR_STARS order. */
 export const jarStarsOf = (life, jarId) => JAR_STARS.map((star) => star.test(life.jarBest?.[jarId] ?? 0, life.jarTop?.[jarId] ?? -1));
 
-const countJarStars = (jarBest, jarTop) =>
+export const countJarStars = (jarBest, jarTop) =>
   Object.keys({ ...jarBest, ...jarTop }).reduce((sum, id) => sum + JAR_STARS.filter((star) => star.test(jarBest[id] ?? 0, jarTop[id] ?? -1)).length, 0);
 
 export const GOALS = [
