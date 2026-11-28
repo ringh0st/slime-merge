@@ -10,7 +10,7 @@ import DailyCard from './components/DailyCard.jsx';
 import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
 import JarsSwitch from './components/JarsSwitch.jsx';
-import Account from './components/Account.jsx';
+import MePage from './components/MePage.jsx';
 import { pushSave, useAccount, whenSynced } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
 import { gooForLevels, levelFor } from './game/level.js';
@@ -148,6 +148,27 @@ const Icon = {
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M11 5 6 9H3v6h3l5 4z" />
       <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
+    </svg>
+  ),
+  music: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 18V5l11-2v13" />
+      <circle cx="6.5" cy="18" r="2.5" />
+      <circle cx="17.5" cy="16" r="2.5" />
+    </svg>
+  ),
+  musicOff: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9 18V5l11-2v13" opacity="0.45" />
+      <circle cx="6.5" cy="18" r="2.5" opacity="0.45" />
+      <circle cx="17.5" cy="16" r="2.5" opacity="0.45" />
+      <path d="M3 3l18 18" />
+    </svg>
+  ),
+  me: (
+    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <circle cx="12" cy="8.5" r="4" />
+      <path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6" />
     </svg>
   ),
   mute: (
@@ -316,7 +337,6 @@ export default function App() {
   };
   const [sfxOn, setSfxOn] = useState(() => store.get('slime.sfx', !store.get('slime.muted', false)));
   const [musicOn, setMusicOn] = useState(() => store.get('slime.music', !store.get('slime.muted', false)));
-  const [isSoundOpen, setIsSoundOpen] = useState(false);
   const [result, setResult] = useState({ score: 0, top: 4, newBest: false });
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState(fitJar);
@@ -1027,7 +1047,7 @@ export default function App() {
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
-  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top', account: 'top' }[phase] ?? null);
+  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
@@ -1257,7 +1277,7 @@ export default function App() {
       </div>
 
       <header className="topbar">
-        <div className={`brand ${phase === 'home' ? '' : 'in-game'}`}>
+        <div className={`brand ${phase === 'home' ? 'on-home' : 'in-game'}`}>
           <SlimeIcon tier={3} size={34} />
           <span className="brand-name">
             slime<b>merge</b>
@@ -1290,32 +1310,29 @@ export default function App() {
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Light mode' : 'Night mode'}>
             {theme === 'dark' ? Icon.sun : Icon.moon}
           </button>
-          <button className="icon-btn" onClick={() => setIsSoundOpen((open) => !open)} aria-label="Sound" aria-expanded={isSoundOpen}>
-            {sfxOn || musicOn ? Icon.sound : Icon.mute}
+          {/* Music and sound effects, each its own button (owner) */}
+          <button className={`icon-btn ${musicOn ? '' : 'is-off'}`} onClick={() => setMusicOn((on) => !on)} aria-label="Music" aria-pressed={musicOn} title={musicOn ? 'Music on' : 'Music off'}>
+            {musicOn ? Icon.music : Icon.musicOff}
           </button>
-          {isSoundOpen && (
-            <>
-              <button className="scrim" aria-label="Close" onClick={() => setIsSoundOpen(false)} />
-              <div className="sound-menu" role="group" aria-label="Sound">
-                <label>
-                  <span>Music</span>
-                  <input type="checkbox" role="switch" checked={musicOn} onChange={(event) => setMusicOn(event.target.checked)} />
-                </label>
-                <label>
-                  <span>Sound effects</span>
-                  <input
-                    type="checkbox"
-                    role="switch"
-                    checked={sfxOn}
-                    onChange={(event) => {
-                      setSfxOn(event.target.checked);
-                      sfx.setSfx(event.target.checked);
-                      sfx.click();
-                    }}
-                  />
-                </label>
-              </div>
-            </>
+          <button
+            className={`icon-btn ${sfxOn ? '' : 'is-off'}`}
+            onClick={() => {
+              const on = !sfxOn;
+              setSfxOn(on);
+              sfx.setSfx(on);
+              sfx.click();
+            }}
+            aria-label="Sound effects"
+            aria-pressed={sfxOn}
+            title={sfxOn ? 'Sound effects on' : 'Sound effects off'}
+          >
+            {sfxOn ? Icon.sound : Icon.mute}
+          </button>
+          {/* The player's own page: nickname and sign-in (not in a game) */}
+          {phase !== 'play' && phase !== 'paused' && phase !== 'account' && (
+            <button className="icon-btn" onClick={() => openCard('account', phase)} aria-label="Me: nickname and sign-in">
+              {Icon.me}
+            </button>
           )}
         </div>
       </header>
@@ -1483,7 +1500,6 @@ export default function App() {
               passedBy={passedBy}
               target={club ? nextToBeat(clubRows, playerName) : null}
               name={playerName}
-              onName={pickName}
               isNameTaken={isNameTaken}
               onPlay={() => start(null)}
               savedRun={savedRun}
@@ -1500,7 +1516,6 @@ export default function App() {
               freezeNote={freezeNote}
               onFreezeNote={() => setFreezeNote(null)}
               invite={invite}
-              account={isNative ? null : account}
               onInvite={() => {
                 const versus = invite;
                 setInvite(null);
@@ -1553,13 +1568,13 @@ export default function App() {
 
           {phase === 'records' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account')} />}
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account', phase)} />}
               <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={pickName} onClose={tabBack} />
             </div>
           )}
           {phase === 'club' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account')} />}
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account', phase)} />}
               <Club club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onJoin={joinClub} onLeave={leaveClub} onClose={tabBack} />
             </div>
           )}
@@ -1635,7 +1650,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <Account user={account.user} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={isNative ? null : account} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (

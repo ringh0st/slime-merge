@@ -15,12 +15,12 @@ const TROPHY = (
   </svg>
 );
 
-/** The tabs: Play (home), Jars (with the Book), Shop, Arena, Top. */
+/** The tabs, Play in the middle (owner): Arena, Jars (with the Book), Play (home), Shop, Top. */
 const TABS = [
-  { id: 'play', label: 'Play', art: <SlimeIcon tier={3} size={30} /> },
-  { id: 'jars', label: 'Jars', art: JAR },
-  { id: 'shop', label: 'Shop', art: <GooIcon /> },
   { id: 'arena', label: 'Arena', art: SWORDS },
+  { id: 'jars', label: 'Jars', art: JAR },
+  { id: 'play', label: 'Play', art: <SlimeIcon tier={3} size={30} /> },
+  { id: 'shop', label: 'Shop', art: <GooIcon /> },
   { id: 'top', label: 'Top', art: TROPHY },
 ];
 

@@ -361,3 +361,7 @@ Also from the fourth play test (month 1: 6.5/10):
   - A new player's expected score is 1,500.
 - Run slime_records.sql again.
 - 1.16.1: the bottom bar is Play · Jars · Shop · Arena · Top (owner): the Arena has its own tab, and the Slime book moved into the Jars tab, with two tabs at the top (Jars | Book, `JarsSwitch`). The bar steps aside while an arena match is on.
+- 1.16.2 (owner):
+  - The bottom bar has Play in the middle: Arena · Jars · Play · Shop · Top.
+  - A person button at the top opens the player's own page (`MePage`): their slime, the nickname, level, games and best, and the Rinimini Games sign-in. The nickname and sign-in chips left the home page; a taken name still shows a pink chip there that opens the page.
+  - Music and sound effects are two buttons of their own in the top row, dimmed when off.
