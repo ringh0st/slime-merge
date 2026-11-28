@@ -1,22 +1,21 @@
 import { levelFor } from '../game/level.js';
 
-/** The player's level, a bar to the next one, and (on the game-over card) the XP this game added growing in. */
-export default function LevelBar({ points, gained = 0 }) {
+/**
+ * The player's level as one slim bar from this level's number to the next (owner: the badge, bar and "84/120"
+ * looked bolted together). The XP numbers are only in the label, for screen readers.
+ */
+export default function LevelBar({ points }) {
   const { level, have, need } = levelFor(points);
-  const before = Math.max(0, have - Math.floor(gained / 100));
   return (
-    <div className="level-bar" role="img" aria-label={`Level ${level}: ${have} of ${need} XP`}>
-      <span className="level-badge">
-        <small>LV</small>
+    <div className="level-bar" role="img" aria-label={`Level ${level}: ${have} of ${need} XP to level ${level + 1}`}>
+      <span className="level-num">
+        <small>LEVEL</small>
         {level}
       </span>
-      <span className="next-unlock-bar" aria-hidden="true">
-        <i className="was" style={{ width: `${(before / need) * 100}%` }} />
-        <i className="now" style={{ width: `${(have / need) * 100}%` }} />
+      <span className="level-track" aria-hidden="true">
+        <i style={{ width: `${Math.max(4, (have / need) * 100)}%` }} />
       </span>
-      <small className="level-xp">
-        {have}/{need}
-      </small>
+      <span className="level-num next">{level + 1}</span>
     </div>
   );
 }

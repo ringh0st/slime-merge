@@ -228,3 +228,4 @@ Fixes from the third play test:
 The owner asked for "something slimy" on Play (`SlimyButton`): the button breathes and wobbles like jelly, three drips hang from its bottom edge and let drops fall, and bubbles rise inside it (the eyes it had first were taken off: the owner didn't like them). A press squishes it flat, and it boings back for a moment before the game starts. With reduced motion it stays still.
 
 - 1.10.5: Play is a slimy soda (owner: "like the button is a soda with colorful bubbles"): colorful fizz in the slimes' colors rises inside it and small bubbles float up out of the top and pop.
+- 1.10.6: on the home page the level is one slim bar from this level's number to the next (no badge or "84/120"), and the season card is a short path of the next five steps with their prizes, a ring round the next one filling with stars, and the days left (no big "STEP 0" box).

@@ -4712,3 +4712,123 @@ a.icon-btn {
     display: none;
   }
 }
+
+/* The level: one slim bar from this level's number to the next */
+.level-bar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  max-width: 420px;
+  padding: 0 4px;
+}
+.level-num {
+  display: grid;
+  justify-items: center;
+  min-width: 30px;
+  color: var(--ink);
+  font: 700 22px/1 'Fredoka', system-ui, sans-serif;
+}
+.level-num small {
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+.level-num.next {
+  align-self: flex-end;
+  color: var(--muted);
+  font-size: 17px;
+}
+.level-track {
+  position: relative;
+  flex: 1;
+  align-self: flex-end;
+  height: 8px;
+  margin-bottom: 4px;
+  border-radius: 4px;
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+  overflow: hidden;
+}
+.level-track i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, var(--accent), var(--accent-2));
+}
+
+/* The season card: a short path of the next steps and their prizes */
+.season-card {
+  gap: 10px;
+  padding: 12px 14px 10px;
+  border-radius: 16px;
+  background: var(--glass-strong);
+  box-shadow:
+    inset 4px 0 0 var(--season),
+    0 6px 18px -12px var(--shadow);
+}
+.season-card:active {
+  transform: translateY(2px);
+}
+.season-head b {
+  font-size: 18px;
+}
+.season-head small {
+  color: var(--muted);
+  font: 600 14px 'Fredoka', system-ui, sans-serif;
+}
+.season-path {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: end;
+}
+.season-line {
+  position: absolute;
+  left: 10%;
+  right: 10%;
+  bottom: 8px;
+  height: 3px;
+  border-radius: 2px;
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+}
+.season-node {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+}
+.node-prize {
+  display: grid;
+  place-items: center;
+  height: 44px;
+}
+.season-node small {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  color: var(--muted);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--muted) 30%, transparent);
+  font: 700 10.5px/1 'Fredoka', system-ui, sans-serif;
+}
+.season-node.next .node-prize {
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background:
+    radial-gradient(closest-side, var(--glass-strong) 82%, transparent 84%),
+    conic-gradient(var(--season) var(--p, 0deg), color-mix(in oklab, var(--muted) 22%, transparent) 0);
+}
+.season-node.next small {
+  color: #2b2141;
+  background: var(--season);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--season) 35%, transparent);
+}
+.season-node.look .node-prize {
+  filter: drop-shadow(0 3px 4px color-mix(in oklab, var(--season) 60%, transparent));
+}
+.season-node .look-art.goo {
+  font-size: 13px;
+}
