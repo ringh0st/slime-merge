@@ -1043,6 +1043,26 @@ export default function App() {
     });
     return () => gameRef.current?.setPaused(false);
   }, [phase === 'arena']); // eslint-disable-line react-hooks/exhaustive-deps
+  // Each time the phone turns (portrait ↔ landscape), a count that redraws the tab bar: on iPhone a bar fixed to the
+  // screen could keep its old touch area after turning back (owner: the bar's buttons stopped working).
+  const [turns, setTurns] = useState(0);
+  useEffect(() => {
+    let wasWide = window.innerWidth > window.innerHeight;
+    const onTurn = () => {
+      const isWide = window.innerWidth > window.innerHeight;
+      if (isWide === wasWide) return;
+      wasWide = isWide;
+      setTurns((n) => n + 1);
+      // A tiny scroll makes Safari lay the fixed parts out again.
+      window.scrollTo(window.scrollX, window.scrollY);
+    };
+    window.addEventListener('resize', onTurn);
+    window.addEventListener('orientationchange', onTurn);
+    return () => {
+      window.removeEventListener('resize', onTurn);
+      window.removeEventListener('orientationchange', onTurn);
+    };
+  }, []);
   // The winter look (winter.js), decided once per visit.
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
@@ -1718,7 +1738,8 @@ export default function App() {
           )}
         </div>
       )}
-      {tab && <TabBar tab={tab} dots={tabDots} onTab={openTab} />}
+      {/* Drawn afresh after the phone turns (`turns`), so its taps land where it shows (iPhone) */}
+      {tab && <TabBar key={turns} tab={tab} dots={tabDots} onTab={openTab} />}
     </div>
   );
 }

@@ -365,3 +365,4 @@ Also from the fourth play test (month 1: 6.5/10):
   - The bottom bar has Play in the middle: Arena · Jars · Play · Shop · Top.
   - A person button at the top opens the player's own page (`MePage`): their slime, the nickname, level, games and best, and the Rinimini Games sign-in. The nickname and sign-in chips left the home page; a taken name still shows a pink chip there that opens the page.
   - Music and sound effects are two buttons of their own in the top row, dimmed when off.
+- 1.16.3 (owner: after turning the phone on its side and back, the bottom bar's buttons stopped working): the bar is centred with margins instead of a transform, it is drawn afresh each time the phone turns (`turns` in App.jsx), and the page no longer grows its text when turned (`text-size-adjust`). An iPhone could keep a fixed, transformed bar's old touch area after turning.
