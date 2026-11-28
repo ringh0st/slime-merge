@@ -38,10 +38,14 @@ export function nameKey() {
   return key;
 }
 
-/** Claims a nickname for this player: true when it's theirs, false when someone else has it. */
-export async function claimName(name) {
+/**
+ * Claims a nickname for this player: true when it's theirs, false when someone else has it. `adopt`: the game
+ * claiming the name this device has already been playing under (a name on the boards from before names had owners
+ * is then this player's); picking a new name never takes one that's on the boards.
+ */
+export async function claimName(name, adopt = false) {
   try {
-    return (await call('slime_claim_name', { p_name: tidyName(name), p_key: nameKey() })).ok;
+    return (await call('slime_claim_name', { p_name: tidyName(name), p_key: nameKey(), p_adopt: adopt })).ok;
   } catch (error) {
     // A database without names yet (slime_records.sql not run again) lets any name through, as before.
     if (isOldServer(error)) return true;

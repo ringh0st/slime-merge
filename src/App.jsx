@@ -351,7 +351,7 @@ export default function App() {
     if (!account.isReady || !playerName) return;
     // A name the game picked that turns out to be taken is swapped for another, quietly (a few tries).
     const claimOwn = async (name, tries = 3) => {
-      if (await claimName(name)) return true;
+      if (await claimName(name, tries === 3)) return true;
       if (!store.get('slime.nameAuto', false) || tries === 0) return false;
       const next = randomNickname();
       if (!(await claimName(next))) return claimOwn(next, tries - 1);
@@ -370,8 +370,9 @@ export default function App() {
       const isMine = playerName && playerName !== name ? await renameTo(playerName, name) : await claimName(name);
       if (!isMine) return 'That name is taken. Pick another one.';
       setBoardStamp((n) => n + 1);
-    } catch {
-      /* offline: the next saved score checks it */
+    } catch (error) {
+      // Offline (or the server said no): the name can't be checked, so it isn't changed.
+      return error.message;
     }
     store.set('slime.nameAuto', false);
     rename(name);

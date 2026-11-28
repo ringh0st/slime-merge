@@ -294,3 +294,14 @@ Owner: names must be unique and never rude or political ("like nazis or free pal
 - **Friendly:** the blocked lists in `src/nameRules.js` cover swearing and sexual words, slurs and hate, violence and terror, and politics, wars and causes on any side (Nazi, Free Palestine, Israel, Ukraine, Trump, ISIS…). They also block pretending to run the game ("Admin", "Official").
 - **How it's checked:** word parts are matched anywhere in the name, after lowercasing and reading look-alike digits as letters ("N4zi"). Short words are matched only as whole words ("TrumpFan" is blocked, "Trumpet Star", "Peacock", "SkillMaster" and "Crisis Cat" are fine).
 - **Where it's checked:** the server runs the same lists (`_slime_check_name` in `supabase/slime_records.sql`). `npm test` checks the examples and that the game's and the server's lists match. Run slime_records.sql again for this.
+
+## Renaming can't take someone's place (1.13.4)
+
+Owner's bug: renaming to a name already on the Top board took that name, and that player vanished from the list (their scores and hers merged under one name). Now:
+
+- **A name on the boards is someone's** even before its owner has played since names got owners. Picking it or renaming to it is refused; only the game claiming the name its own device has been playing under takes it (`p_adopt` in `slime_claim_name`, `_slime_claim`).
+- **Every score remembers who made it** (`slime_scores.owner_hash`), so a rename moves only the player's own scores. The old ones from before names had owners move too, when the old name is theirs.
+- **Changing only capitals or spaces** moves the player's scores to the new spelling.
+- **Offline,** a new name can't be checked, so it isn't changed.
+- **Testing:** twelve cases (renaming onto a board name, picking it, saving under it with or without a key, the real owner adopting it, renaming a name that isn't yours) were checked on a test database.
+- **Setup:** run slime_records.sql again.

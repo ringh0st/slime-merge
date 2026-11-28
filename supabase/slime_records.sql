@@ -16,6 +16,9 @@ alter table public.slime_scores add column if not exists top smallint;
 alter table public.slime_scores add column if not exists hat text;
 -- The jar the score was made in (its id in src/game/jars.js), shown beside the name on the boards.
 alter table public.slime_scores add column if not exists jar text;
+-- Who made the score (the owner's hash, slime_names): a rename moves only the player's own scores. Empty for scores
+-- saved before names had owners.
+alter table public.slime_scores add column if not exists owner_hash text;
 create index if not exists slime_scores_created_at on public.slime_scores (created_at);
 create index if not exists slime_scores_score on public.slime_scores (score desc);
 create index if not exists slime_scores_club on public.slime_scores (club) where club is not null;
@@ -99,8 +102,12 @@ $$;
 /**
  * Claims a name for an owner: 'ok' (now or already theirs) or 'taken' (someone else's). An owner can hold up to 10
  * names; past that the oldest is let go, so nobody can keep many names.
+ * A name nobody owns yet but that is already on the boards (scores from before names had owners) is someone's:
+ * only `p_adopt` (the game claiming the name its own device has been playing under) takes it, never picking or
+ * renaming to it (owner's bug: renaming to a name on the board took that player's place).
  */
-create or replace function public._slime_claim(p_name text, p_owner text)
+drop function if exists public._slime_claim(text, text);
+create or replace function public._slime_claim(p_name text, p_owner text, p_adopt boolean default false)
 returns text
 language plpgsql
 security definer
@@ -114,6 +121,9 @@ begin
   if v_holder is not null then
     return case when v_holder = p_owner then 'ok' else 'taken' end;
   end if;
+  if not p_adopt and exists (select 1 from public.slime_scores where public._slime_name_key(name) = v_key) then
+    return 'taken';
+  end if;
   insert into public.slime_names (name_key, owner_hash) values (v_key, p_owner) on conflict (name_key) do nothing;
   if not found then
     return 'taken';
@@ -125,8 +135,12 @@ begin
 end;
 $$;
 
-/** Picking a nickname: { ok: true } when it's this player's now, { ok: false } when someone else has it. */
-create or replace function public.slime_claim_name(p_name text, p_key text)
+/**
+ * Picking a nickname: { ok: true } when it's this player's now, { ok: false } when someone else has it.
+ * `p_adopt`: the game opening claims the name this device has been playing under (see _slime_claim).
+ */
+drop function if exists public.slime_claim_name(text, text);
+create or replace function public.slime_claim_name(p_name text, p_key text, p_adopt boolean default false)
 returns jsonb
 language plpgsql
 security definer
@@ -138,7 +152,7 @@ begin
   if v_owner is null then
     raise exception using message = 'Update the game to pick a name.';
   end if;
-  return jsonb_build_object('ok', public._slime_claim(p_name, v_owner) = 'ok');
+  return jsonb_build_object('ok', public._slime_claim(p_name, v_owner, p_adopt) = 'ok');
 end;
 $$;
 
@@ -184,8 +198,10 @@ $$;
 
 /**
  * Changing a nickname (owner: the old name stayed on the boards beside the new one, as if there were two players):
- * the new name is claimed, every score under the old name moves to it, and the old name is let go. Only the old
- * name's owner can move its scores. { ok: true }, or { ok: false } when somebody else has the new name.
+ * the new name is claimed (never one already on the boards), the player's scores under the old name move to it, and
+ * the old name is let go. Only the old name's owner moves anything, and only their own scores: the ones saved with
+ * their key, and the old ones from before names had owners (the name was theirs, so those were too).
+ * { ok: true }, or { ok: false } when the new name is somebody else's.
  */
 create or replace function public.slime_rename(p_old text, p_new text, p_key text)
 returns jsonb
@@ -197,21 +213,28 @@ declare
   v_owner text := public._slime_owner(p_key);
   v_new text := regexp_replace(btrim(coalesce(p_new, '')), '\s+', ' ', 'g');
   v_old_key text := public._slime_name_key(p_old);
+  v_owns_old boolean;
 begin
   if v_owner is null then
     raise exception using message = 'Update the game to change your name.';
   end if;
   perform public._slime_check_name(v_new);
+  -- The old name must be this player's for anything to move (a name only spelled differently is the same name).
+  v_owns_old := exists (select 1 from public.slime_names where name_key = v_old_key and owner_hash = v_owner);
+  if v_old_key = public._slime_name_key(v_new) then
+    if v_owns_old then
+      update public.slime_scores set name = v_new, owner_hash = v_owner
+      where public._slime_name_key(name) = v_old_key and (owner_hash = v_owner or owner_hash is null);
+    end if;
+    return jsonb_build_object('ok', v_owns_old);
+  end if;
   if public._slime_claim(v_new, v_owner) = 'taken' then
     return jsonb_build_object('ok', false);
   end if;
-  -- The old name's scores follow only when the old name is this player's.
-  if v_old_key <> public._slime_name_key(v_new) and exists (select 1 from public.slime_names where name_key = v_old_key and owner_hash = v_owner) then
-    update public.slime_scores set name = v_new where public._slime_name_key(name) = v_old_key;
+  if v_owns_old then
+    update public.slime_scores set name = v_new, owner_hash = v_owner
+    where public._slime_name_key(name) = v_old_key and (owner_hash = v_owner or owner_hash is null);
     delete from public.slime_names where name_key = v_old_key;
-  elsif v_old_key = public._slime_name_key(v_new) then
-    -- Only the spelling changed (capitals, spaces): the scores take the new spelling.
-    update public.slime_scores set name = v_new where public._slime_name_key(name) = v_old_key;
   end if;
   return jsonb_build_object('ok', true);
 end;
@@ -259,7 +282,7 @@ begin
      or (select count(*) from public.slime_scores where created_at > now() - interval '1 minute') >= 60 then
     return jsonb_build_object('saved', false, 'name', v_name);
   end if;
-  insert into public.slime_scores (name, score, club, daily, top, hat, jar) values (v_name, p_score, v_club, v_daily, v_top, v_hat, v_jar);
+  insert into public.slime_scores (name, score, club, daily, top, hat, jar, owner_hash) values (v_name, p_score, v_club, v_daily, v_top, v_hat, v_jar, v_owner);
   return jsonb_build_object('saved', true, 'name', v_name);
 end;
 $$;
@@ -427,13 +450,13 @@ grant execute on function public.slime_club_winner(text) to anon, authenticated;
 revoke all on function public.slime_save_score(text, integer, text, date, integer, text, text, text) from public;
 revoke all on function public._slime_owner(text) from public;
 revoke all on function public._slime_name_key(text) from public;
-revoke all on function public._slime_claim(text, text) from public;
-revoke all on function public.slime_claim_name(text, text) from public;
+revoke all on function public._slime_claim(text, text, boolean) from public;
+revoke all on function public.slime_claim_name(text, text, boolean) from public;
 revoke all on function public.slime_move_names(text, text) from public;
 revoke all on function public._slime_check_name(text) from public;
 revoke all on function public.slime_rename(text, text, text) from public;
 grant execute on function public.slime_rename(text, text, text) to anon, authenticated;
-grant execute on function public.slime_claim_name(text, text) to anon, authenticated;
+grant execute on function public.slime_claim_name(text, text, boolean) to anon, authenticated;
 grant execute on function public.slime_move_names(text, text) to anon, authenticated;
 revoke all on function public.slime_records(text, text) from public;
 revoke all on function public.slime_daily(date, text) from public;
