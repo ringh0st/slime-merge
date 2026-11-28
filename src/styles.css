@@ -5310,3 +5310,38 @@ a.icon-btn {
   min-width: 0;
   width: 44px;
 }
+
+/* The Snow jar: a frosty winter jar with snow on its rim */
+.jar.jar-snow,
+.jar-mini.jar-snow {
+  background:
+    radial-gradient(2px 2px at 16% 18%, #fff 50%, transparent 51%), radial-gradient(2.5px 2.5px at 70% 10%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 48% 36%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 28% 58%, #fff 50%, transparent 51%),
+    radial-gradient(2.5px 2.5px at 82% 50%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 60% 74%, #fff 50%, transparent 51%),
+    linear-gradient(180deg, rgba(188, 226, 255, 0.55), rgba(228, 243, 255, 0.75));
+}
+:root[data-theme='dark'] .jar.jar-snow,
+:root[data-theme='dark'] .jar-mini.jar-snow {
+  background:
+    radial-gradient(2px 2px at 16% 18%, #fff 50%, transparent 51%), radial-gradient(2.5px 2.5px at 70% 10%, #fff 50%, transparent 51%),
+    radial-gradient(2px 2px at 48% 36%, #fff 50%, transparent 51%), radial-gradient(2px 2px at 28% 58%, #fff 50%, transparent 51%),
+    linear-gradient(180deg, #1d3557, #2c4a72);
+}
+.jar.jar-snow::after,
+.jar-mini.jar-snow::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: -6px;
+  height: 14px;
+  border-radius: 10px 10px 50% 50%;
+  background:
+    radial-gradient(10px 8px at 12% 80%, #fff 60%, transparent 62%), radial-gradient(14px 9px at 34% 70%, #fff 60%, transparent 62%),
+    radial-gradient(12px 8px at 58% 78%, #fff 60%, transparent 62%), radial-gradient(14px 9px at 82% 70%, #fff 60%, transparent 62%),
+    linear-gradient(#fff, #fff) top / 100% 50% no-repeat;
+  pointer-events: none;
+}
+.jar-mini.jar-snow {
+  position: relative;
+}

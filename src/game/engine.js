@@ -68,6 +68,9 @@ const WALL_T = 100;
 // The arcade jars. Maze: glowing dots to eat (big ones are worth more). Bricks: a row to smash, which comes back.
 // Paddle: a bat that slides from side to side and knocks pieces away.
 const DOTS = { cols: 6, rows: 7, top: 170, r: 5, points: 5, bigPoints: 25, backAfter: 10000 };
+// The snow jar: snowflakes drift down through the jar; a slime that touches one catches it for points, more for
+// each one caught soon after the last (a chain). Now and then the jar gives a snow-globe shake and a flurry falls.
+const SNOW = { every: 1900, most: 7, r: 9, fall: 0.035, points: 15, chainStep: 5, chainMs: 3000, globeEvery: 26000, flurry: 6 };
 const BRICKS = { count: 6, y: 300, h: 22, gap: 4, points: 20, backEvery: 8, colors: ['#ff5d73', '#ff9f43', '#ffd93d', '#6bcb77', '#4d96ff', '#b983ff'] };
 // Line jar: a row that is filled from wall to wall clears. Alien jar: a squad marches under the line; land on one
 // to squash it.
@@ -102,6 +105,7 @@ export class Game {
     this.inset = 0;
     this.pulls = [];
     this.dots = [];
+    this.flakes = [];
     this.bricks = [];
     this.paddle = null;
     this.paddleDir = 1;
@@ -514,6 +518,8 @@ export class Game {
     this.charge = 0;
     this.nextBubble = 2500;
     this.dots = this.jar.hasDots ? this.freshDots() : [];
+    this.flakes = [];
+    this.snow = { nextAt: 600, globeAt: SNOW.globeEvery, chain: 0, lastCatch: -1e9 };
     this.rows = [];
     this.lastRowDrop = -ROWS.every;
     this.rowFlash = null;
@@ -635,6 +641,49 @@ export class Game {
       }
       sfx.dot(dot.isBig);
     }
+  }
+
+  /** The snow jar: flakes drift down with a sway; slimes catch them; a snow-globe shake now and then. */
+  snowfall(list, dt) {
+    const snow = this.snow;
+    const add = (y = -SNOW.r) => this.flakes.push({ x: 24 + Math.random() * (W - 48), y, phase: Math.random() * 6.28, spin: Math.random() * 6.28, fall: SNOW.fall * (0.8 + Math.random() * 0.5) });
+    if (this.simTime >= snow.nextAt && this.flakes.length < SNOW.most) {
+      add();
+      snow.nextAt = this.simTime + SNOW.every * (0.7 + Math.random() * 0.6);
+    }
+    // A snow-globe shake: everything jiggles a little and a flurry swirls in.
+    if (this.mode === 'play' && !this.over && this.simTime >= snow.globeAt) {
+      snow.globeAt = this.simTime + SNOW.globeEvery;
+      for (const b of this.bodies()) {
+        Body.setVelocity(b, { x: b.velocity.x + (Math.random() - 0.5) * 6, y: b.velocity.y - (1.5 + Math.random() * 2) * this.fall });
+        b.plugin.jv += 1.5;
+      }
+      for (let i = 0; i < SNOW.flurry; i++) add(-SNOW.r - Math.random() * 120);
+      this.text(W / 2, this.dangerY + 60, 'Snow globe!', '#9ed8f5', 1);
+      sfx.shake();
+    }
+    for (const flake of this.flakes) {
+      flake.y += flake.fall * dt * this.fall;
+      flake.x += Math.sin(this.simTime * 0.0016 + flake.phase) * 0.025 * dt;
+      flake.spin += dt * 0.0012;
+    }
+    // Caught by a slime it touches (the slime waiting at the top doesn't count).
+    this.flakes = this.flakes.filter((flake) => {
+      const catcher = list.find((b) => Math.hypot(b.position.x - flake.x, b.position.y - flake.y) < b.plugin.r + SNOW.r);
+      if (catcher) {
+        if (this.mode === 'play' && !this.over) {
+          snow.chain = this.simTime - snow.lastCatch < SNOW.chainMs ? snow.chain + 1 : 0;
+          snow.lastCatch = this.simTime;
+          const points = SNOW.points + SNOW.chainStep * Math.min(snow.chain, 6);
+          this.addScore(points);
+          this.text(flake.x, flake.y, `❄ +${points}`, '#5fb8ff', snow.chain > 1 ? 1 : 0.8);
+          this.ring(flake.x, flake.y, 14, '#bfe9ff');
+          sfx.dot(snow.chain > 1);
+        }
+        return false;
+      }
+      return flake.y < this.h + SNOW.r && flake.y > -400;
+    });
   }
 
   helperState() {
@@ -1085,6 +1134,7 @@ export class Game {
       }
     }
     if (this.jar.hasDots) this.eatDots(list);
+    if (this.jar.hasSnow) this.snowfall(list, dt);
     if (this.jar.hasAliens) this.march(dt);
     if (this.jar.hasRows && this.mode === 'play') this.checkRows(list);
     if (this.rowFlash && (this.rowFlash.life -= dt / 350) <= 0) this.rowFlash = null;
@@ -1217,6 +1267,37 @@ export class Game {
 
   /** What stands in a jar: the gumball jar's pegs, the hourglass jar's waist, the windy jar's gusts. */
   drawFittings(ctx, now) {
+    if (this.jar.hasSnow) {
+      // Snow piled on the floor of the jar, and the flakes.
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
+      ctx.beginPath();
+      ctx.moveTo(0, this.h);
+      for (let x = 0; x <= W; x += 20) ctx.lineTo(x, this.h - 7 - 4 * Math.sin(x * 0.05 + 1));
+      ctx.lineTo(W, this.h);
+      ctx.fill();
+      for (const flake of this.flakes) {
+        ctx.save();
+        ctx.translate(flake.x, flake.y);
+        ctx.rotate(flake.spin);
+        ctx.strokeStyle = '#ffffff';
+        ctx.shadowColor = 'rgba(95, 184, 255, 0.9)';
+        ctx.shadowBlur = 6;
+        ctx.lineWidth = 2.2;
+        ctx.lineCap = 'round';
+        for (let arm = 0; arm < 6; arm++) {
+          ctx.rotate(Math.PI / 3);
+          ctx.beginPath();
+          ctx.moveTo(0, 0);
+          ctx.lineTo(0, -SNOW.r);
+          ctx.moveTo(0, -SNOW.r * 0.55);
+          ctx.lineTo(SNOW.r * 0.3, -SNOW.r * 0.8);
+          ctx.moveTo(0, -SNOW.r * 0.55);
+          ctx.lineTo(-SNOW.r * 0.3, -SNOW.r * 0.8);
+          ctx.stroke();
+        }
+        ctx.restore();
+      }
+    }
     if (this.jar.hasDots) {
       for (const dot of this.dots) {
         if (dot.backAt) continue;

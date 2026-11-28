@@ -113,6 +113,9 @@ export const JARS = [
     friction: 0.3,
     hasWaist: true,
   },
+  // Winter: an icy floor everything slides on, snowflakes drifting down to catch for points (a chain of catches is
+  // worth more), and now and then a snow-globe shake with a flurry.
+  { id: 'snow', sound: { pitch: 1.15, wet: 0.4 }, name: 'Snow jar', blurb: 'Icy floor, catch the snowflakes', unlockAt: 45000, gravity: 1.0, air: 0.014, bounce: 0.12, friction: 0.04, hasSnow: true },
   // Two slimes of the same kind that are close pull toward each other.
   { id: 'magnet', sound: { pitch: 1.12, wet: 0.35 }, name: 'Magnet jar', blurb: 'Twins pull together', unlockAt: 50000, gravity: 1.0, air: 0.014, bounce: 0.1, friction: 0.25, hasMagnet: true },
   // A wall down the middle makes two rooms; slimes only meet over the top of it.

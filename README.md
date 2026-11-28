@@ -318,3 +318,13 @@ Owner's bug: renaming to a name already on the Top board took that name, and tha
 - **APP_STORE.md:** the App Privacy answers are corrected (gameplay content, a random user ID, anonymous usage counts, all not linked to identity and not used for tracking), and the age rating and category advice is updated (not the Kids category).
 - **Tested end to end:** 22 checks in two browsers against the real SQL on a test database (renaming to a board name, capitals, a suggestion, back to the old name, playing after, another player trying the name, an unfriendly name, a direct call, a reload), plus reporting.
 - **Setup:** run slime_records.sql again.
+
+## The Snow jar (1.15.0)
+
+The owner asked for a Snow jar ("be creative"). It opens at 45,000 points, between the Hourglass and the Magnet (`hasSnow`, `SNOW` and `snowfall` in engine.js):
+
+- **Icy floor:** everything slides.
+- **Snowflakes** drift down through the jar with a sway. A slime that touches one catches it: ❄ +15, and +5 more for each one caught within 3 seconds of the last, up to +45.
+- **Snow globe:** every 26 seconds the jar gives a shake. Everything jiggles a little and a flurry of flakes swirls in.
+- **Looks:** snow piles on the floor of the jar, and the jar is frosty blue with snow on its rim.
+- It is not one of the daily jars (`DAILY_JARS` keeps the first seventeen, so days already picked don't change).

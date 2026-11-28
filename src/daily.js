@@ -5,7 +5,10 @@ import { randomFrom } from './game/random.js';
 
 const DAY_MS = 86400000;
 
-const jarIndexFor = (day) => Math.floor(randomFrom(`jar-${day}`)() * JARS.length);
+// The jars the daily jar is picked from: the first seventeen, so a jar added later doesn't change the days already
+// picked (the Snow jar isn't a daily jar).
+const DAILY_JARS = JARS.filter((jar) => jar.id !== 'snow');
+const jarIndexFor = (day) => Math.floor(randomFrom(`jar-${day}`)() * DAILY_JARS.length);
 
 /**
  * Today's daily jar: a different jar every day (play-test: an always-Classic daily jar had nothing new), the same for
@@ -14,7 +17,7 @@ const jarIndexFor = (day) => Math.floor(randomFrom(`jar-${day}`)() * JARS.length
 export function jarForDay(day) {
   const yesterday = dayKey(new Date(new Date(`${day}T00:00:00Z`).getTime() - DAY_MS));
   const index = jarIndexFor(day);
-  return JARS[index === jarIndexFor(yesterday) ? (index + 1) % JARS.length : index];
+  return DAILY_JARS[index === jarIndexFor(yesterday) ? (index + 1) % DAILY_JARS.length : index];
 }
 
 export const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
