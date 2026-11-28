@@ -2423,8 +2423,14 @@ button.chip {
 /* A small note that also shows on phones (the plain .hint is for keyboards only). */
 .hint.always {
   display: block;
-  margin: 0;
+  margin: 0 auto;
   max-width: 300px;
+  text-align: center;
+  justify-self: center;
+}
+/* A board with nothing on it yet (or a note) doesn't keep a tall empty space */
+.record-list:has(> p.sub) {
+  min-height: 0;
 }
 
 /* ---------- Add to Home Screen ---------- */

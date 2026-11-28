@@ -376,3 +376,4 @@ Also from the fourth play test (month 1: 6.5/10):
   - Turning the phone on its side and back still left the bottom bar dead on her iPhone. Now the page is pinned to the screen (`body` fixed), so it can't be left scrolled; after a turn the game sets it straight four times as the turn settles (no scroll, no leftover zoom) and redraws the bar.
   - The report flags are gone from the boards: tapping another player's name offers "Report ✕".
   - The owner page (`?stats`) has "Open every jar" for testing on that device (`slime.allJars`); points and progress stay as they are.
+- 1.17.2 (owner): the small notes under a card (`.hint.always`, like the Arena's "3 points a win…") are centered, and a board with nothing on it yet no longer keeps a tall empty space.
