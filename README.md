@@ -153,3 +153,19 @@ From a play-test about whether players return (a careful player never overflowed
 - **What's next** (`NextUnlock`, `nextJarProgress` in jars.js): a bar to the next jar on the home page and the game-over card, where this game's part grows in; once every jar is open, the hat goal closest to done.
 - **The daily jar pays** (`dailyBonus` in daily.js): jar points every day, 300 and 100 more for each day in a row up to 700; the daily card says today's and tomorrow's.
 - Restart on the pause card asks once; outside a game the Next spot is empty; the "Score 5,000" hat goal is now 4,000 (games are shorter); "What's new" tells returning players (`NEWS_VERSION` 2).
+
+## A reason to play every day, for months (1.7.0)
+
+From a play-test of a month of play (round 1: the goals ran out after about 65 games):
+
+- **Line jar fixed** (`ROWS` in engine.js): rows clear harder as the heat rises, at most once every 8 drops, and each clear drops 2 rocks; a careful player's game used to never end. Every jar now ends after about 135–220 careful drops.
+- **Daily jar in a different jar every day** (`jarForDay` in daily.js, seeded by the day, never the same two days running, locked jars too as a taste).
+- **Daily tasks and goo** (`src/game/tasks.js`, `TodayTasks`): three tasks a day (score, make a slime, crack rocks, combo, games, rainbows, play a jar), 30/30/40 goo and 50 more for all three; the daily jar pays goo too (`dailyGoo`).
+- **Slime shop** (`src/game/shop.js`, `SlimeShop`, `src/looks.js`): palettes that repaint every slime (`paintTiers`) and face extras (`FACE_ART` in draw.js), bought with goo, worn at once; only for show.
+- **Player level** (`src/game/level.js`, `LevelBar`): endless; 100 points = 1 XP, level n needs 50 + 10n XP; every level up pays 40 goo (150 every fifth).
+- **Six stars per jar** (`JAR_STARS`: + score 4,500, make a King, score 6,000; 102 in all) and six new hats (Bunny ears, Cap, Tiara at 54/72/90 stars; Pirate hat and Golden crown for 14 and 30 days of the daily jar).
+- **Golden slimes** (`GOLDEN_CHANCE` in engine.js): about one drop in 250; golden merges are worth double and pass the gold on; ten to collect in the Slime book, 30 goo for each first find.
+- **Challenge a friend** (`src/challenge.js`): every game has a seed; the game-over card shares a link (`#c=seed~jar~score~name`); the friend plays the same slimes in the same jar with the score to beat in the jar, then can send it back. No server.
+- **Best per jar** (`jarBest`): the HUD and "New best" judge each jar on its own.
+- New hats are worn at once; a new jar on the game-over card is one tap from being played; old lines (heat, new slime) don't carry into the next game; the daily card doesn't ask for a streak hat already won.
+- The server's hat list has the new hats: **run `supabase/slime_records.sql` again** so they show on the boards.

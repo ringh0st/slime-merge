@@ -12,6 +12,13 @@ export const TIERS = [
   { name: 'King', r: 104, color: '#FF6585' },
 ];
 
+/** Repaint every slime with a palette from the shop (ten colors, Drip to King); everything reads TIERS[t].color. */
+export function paintTiers(colors) {
+  colors.forEach((color, i) => {
+    TIERS[i].color = color;
+  });
+}
+
 // A rock: can't merge, only cracks when a merge happens right next to it.
 export const ROCK = { name: 'Rock', r: 24, color: '#A3A9B8' };
 
@@ -34,4 +41,4 @@ const SPECIALS = { [ROCK_TIER]: ROCK, [RAINBOW_TIER]: RAINBOW, [BOMB_TIER]: BOMB
 export const tierInfo = (t) => (t < 0 ? SPECIALS[t] : TIERS[t]);
 
 /** What a piece is called on the Next panel (a frozen slime says so). */
-export const pieceName = (piece) => (piece.frozen ? `Frozen ${TIERS[piece.tier].name}` : tierInfo(piece.tier).name);
+export const pieceName = (piece) => (piece.frozen ? `Frozen ${TIERS[piece.tier].name}` : piece.golden ? `Golden ${TIERS[piece.tier].name}` : tierInfo(piece.tier).name);

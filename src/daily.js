@@ -1,6 +1,21 @@
 // The daily jar: one jar a day, the same pieces for everyone, one try. A day is a UTC day, so it is the same jar
 // all over the world.
+import { JARS } from './game/jars.js';
+import { randomFrom } from './game/random.js';
+
 const DAY_MS = 86400000;
+
+const jarIndexFor = (day) => Math.floor(randomFrom(`jar-${day}`)() * JARS.length);
+
+/**
+ * Today's daily jar: a different jar every day (play-test: an always-Classic daily jar had nothing new), the same for
+ * everyone, never the same two days running; a jar not yet earned can come up too, as a taste of it.
+ */
+export function jarForDay(day) {
+  const yesterday = dayKey(new Date(new Date(`${day}T00:00:00Z`).getTime() - DAY_MS));
+  const index = jarIndexFor(day);
+  return JARS[index === jarIndexFor(yesterday) ? (index + 1) % JARS.length : index];
+}
 
 export const dayKey = (date = new Date()) => date.toISOString().slice(0, 10);
 

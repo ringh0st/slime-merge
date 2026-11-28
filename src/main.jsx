@@ -11,10 +11,13 @@ import './styles.css';
 import App from './App.jsx';
 import { isNative, setupNative } from './native.js';
 import { applyTheme, currentTheme } from './theme.js';
+import { wearLook } from './looks.js';
 import { loadNewerVersion } from './update.js';
 
 // Before the first paint, so a night-mode player never sees a flash of light.
 applyTheme(currentTheme());
+// The slime look bought in the shop (palette and face extra), before anything is drawn.
+wearLook();
 setupNative();
 
 createRoot(document.getElementById('root')).render(

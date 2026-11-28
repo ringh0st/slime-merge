@@ -23,6 +23,11 @@ const SPECIAL_CHANCE = 0.14;
 /** In a first game, specials and rocks wait this many drops longer. */
 const GENTLE_DELAY = 8;
 const BOMB_FUSE_MS = 900;
+/**
+ * A golden slime now and then (play-test: rare finds keep long play exciting): about one drop in 250. Merges with a
+ * golden slime are worth double and the gold passes on to the slime they make; every tier made golden is collected.
+ */
+const GOLDEN_CHANCE = 1 / 250;
 const BOMB_REACH = 72;
 /** The jar of a fight: shorter, with smaller slimes, so two jars fit on one screen (see setShape). */
 export const FIGHT_SHAPE = { height: 290, scale: 0.62 };
@@ -59,7 +64,9 @@ const DOTS = { cols: 6, rows: 7, top: 170, r: 5, points: 5, bigPoints: 25, backA
 const BRICKS = { count: 6, y: 300, h: 22, gap: 4, points: 20, backEvery: 8, colors: ['#ff5d73', '#ff9f43', '#ffd93d', '#6bcb77', '#4d96ff', '#b983ff'] };
 // Line jar: a row that is filled from wall to wall clears. Alien jar: a squad marches under the line; land on one
 // to squash it.
-const ROWS = { first: 30, step: 60, count: 6, need: 0.86, hold: 500, reach: 34, points: 10, bonus: 100 };
+// Rows clear harder as the heat rises (more cover, held longer), at most once every `every` drops, and each clear
+// drops `rocks` rocks: before, a careful player cleared rows forever and a game never ended (play-test).
+const ROWS = { first: 30, step: 60, count: 6, need: 0.86, hold: 500, reach: 34, points: 10, bonus: 100, every: 8, rocks: 2 };
 const ALIENS = { count: 5, w: 34, h: 24, gap: 26, side: 10, y: 190, drop: 14, maxSteps: 7, speed: 0.045, points: 15, bonus: 150, backAfter: 3500 };
 const ALIEN_COLORS = ['#6bff8a', '#4dd4ff', '#ff7ad9', '#ffd93d', '#b983ff'];
 // A little pixel critter of our own (11 by 8), with two leg poses for its march.
@@ -94,6 +101,7 @@ export class Game {
     this.aliens = [];
     this.squad = { x: 0, dir: 1, steps: 0, backAt: 0 };
     this.rows = [];
+    this.lastRowDrop = -ROWS.every;
     this.rowFlash = null;
     this.fierce = false;
     this.gentle = false;
@@ -283,10 +291,12 @@ export class Game {
       }
       const row = (this.rows[i] ??= { y, cover: 0, since: 0 });
       row.y = y;
-      row.cover = Math.min(1, filled / W / ROWS.need);
+      const h = this.heat();
+      row.cover = Math.min(1, filled / W / Math.min(0.96, ROWS.need + 0.02 * h));
       if (row.cover < 1) row.since = 0;
       else if (!row.since) row.since = this.simTime;
-      else if (this.simTime - row.since >= ROWS.hold) {
+      else if (this.simTime - row.since >= ROWS.hold + 150 * h && this.drops - this.lastRowDrop >= ROWS.every) {
+        this.lastRowDrop = this.drops;
         row.since = 0;
         this.clearRow(y, list);
         return;
@@ -310,6 +320,11 @@ export class Game {
     this.addScore(points);
     sfx.line();
     this.cb.onBoom?.();
+    // Rocks from the cleared row's dust (the game's own random, so a daily jar stays the same for everyone).
+    for (let i = 0; i < ROWS.rocks; i++) {
+      const rock = this.spawn(ROCK_TIER, 40 + this.rng() * (W - 80), this.isUpsideDown ? this.h + 20 + i * 40 : -20 - i * 40, { x: 0, y: 2 * this.fall });
+      rock.plugin.jv = -1;
+    }
   }
 
   /** A brick takes a knock; the second one breaks it. */
@@ -432,7 +447,8 @@ export class Game {
       if (pick < 0.7 - 0.05 * h) return { tier: BOMB_TIER };
       return { tier: this.pickTier(), frozen: true };
     }
-    return { tier: this.pickTier() };
+    const tier = this.pickTier();
+    return this.rng() < GOLDEN_CHANCE ? { tier, golden: true } : { tier };
   }
 
   bodies() {
@@ -475,6 +491,7 @@ export class Game {
     this.nextBubble = 2500;
     this.dots = this.jar.hasDots ? this.freshDots() : [];
     this.rows = [];
+    this.lastRowDrop = -ROWS.every;
     this.rowFlash = null;
     if (this.jar.hasAliens) {
       if (this.aliens.length) Composite.remove(this.world, this.aliens);
@@ -517,7 +534,7 @@ export class Game {
       rngCalls: this.rngCalls,
       bodies: this.bodies()
         .filter((b) => !b.plugin.merging)
-        .map((b) => [b.plugin.tier, Math.round(b.position.x), Math.round(b.position.y), b.plugin.frozen ? 1 : 0]),
+        .map((b) => [b.plugin.tier, Math.round(b.position.x), Math.round(b.position.y), b.plugin.frozen ? 1 : 0, b.plugin.golden ? 1 : 0]),
     };
   }
 
@@ -539,8 +556,9 @@ export class Game {
       hadSpecial: saved.hadSpecial,
       run: { ...saved.run },
     });
-    for (const [tier, x, y, frozen] of saved.bodies) {
+    for (const [tier, x, y, frozen, golden] of saved.bodies) {
       const b = this.spawn(tier, x, y, null, Boolean(frozen));
+      if (golden) b.plugin.golden = true;
       // Pieces already lying in the jar: no "just born" grace before they count against the line.
       b.plugin.born = -1e9;
       // A bomb that was waiting to go off starts its fuse again.
@@ -722,6 +740,10 @@ export class Game {
     }
     this.pendingDrop = false;
     const b = this.spawn(this.current.tier, this.clampAim(), this.dropY, { x: 0, y: this.fall }, Boolean(this.current.frozen));
+    if (this.current.golden) {
+      b.plugin.golden = true;
+      this.run.goldens = [...new Set([...(this.run.goldens ?? []), this.current.tier])];
+    }
     b.plugin.jv = -1.4; // stretch as it falls
     this.drops++;
     this.canDrop = false;
@@ -805,6 +827,7 @@ export class Game {
       Composite.remove(this.world, a);
       Composite.remove(this.world, b);
       const color = TIERS[t].color;
+      const golden = Boolean(a.plugin.golden || b.plugin.golden);
       let gained;
       if (t === TIERS.length - 1) {
         // Two kings: a royal explosion and they vanish.
@@ -820,6 +843,14 @@ export class Game {
         // The new slime hops a little, away from the pile.
         const nb = this.spawn(nt, x, y, { x: vx * 0.5, y: (Math.min(vy * this.fall, 0) - 1.5) * this.fall });
         nb.plugin.j = -0.2;
+        if (golden) {
+          nb.plugin.golden = true;
+          this.burst(x, y, '#FFD045', 16, this.radius(nt));
+          if (play) {
+            this.run.goldens = [...new Set([...(this.run.goldens ?? []), nt])];
+            this.cb.onGolden?.(nt);
+          }
+        }
         this.burst(x, y, color, 10 + t * 2, this.radius(t));
         this.ring(x, y, this.radius(nt), TIERS[nt].color);
         gained = POINTS[nt];
@@ -835,7 +866,7 @@ export class Game {
         this.combo = this.simTime - this.lastMerge < COMBO_MS ? this.combo + 1 : 1;
         this.lastMerge = this.simTime;
         this.run.maxCombo = Math.max(this.run.maxCombo, this.combo);
-        const pts = Math.round(gained * (1 + (this.combo - 1) * 0.5));
+        const pts = Math.round(gained * (golden ? 2 : 1) * (1 + (this.combo - 1) * 0.5));
         this.text(x, y, `+${pts}`, color, this.combo);
         this.addScore(pts);
         this.cb.onMerge?.(Math.min(t + 1, TIERS.length - 1), this.combo);
@@ -1362,6 +1393,7 @@ export class Game {
         px: k,
         lookY: this.fall,
         frozen: this.current.frozen,
+        golden: this.current.golden,
         hat: this.hat,
         fierce: this.fierce,
       });
@@ -1387,6 +1419,7 @@ export class Game {
         worried: p.dead || (lvl > 0.15 && (this.dangerY - b.position.y) * this.fall > -140 * this.rScale),
         px: k,
         frozen: p.frozen,
+        golden: p.golden,
         hat: this.hat,
         fierce: this.fierce,
         // A lit fuse flashes faster and faster.

@@ -7,8 +7,10 @@ import { TIERS } from '../game/tiers.js';
 import { JARS, isJarOpen, jarById } from '../game/jars.js';
 import { unlockedHats } from '../game/goals.js';
 import { HAT_IDS } from '../game/goals.js';
-import { dailyStreak, dayKey, weekOf } from '../daily.js';
+import { dailyStreak, dayKey, jarForDay, weekOf } from '../daily.js';
 import NextUnlock from './NextUnlock.jsx';
+import TodayTasks from './TodayTasks.jsx';
+import LevelBar from './LevelBar.jsx';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -18,7 +20,7 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, club, discovered, dailyPlayed, passedBy, target, name, onName, stamp, onPlay, savedRun, onContinue, open }) {
+export default function Home({ best, life, jar, hat, club, discovered, dailyPlayed, passedBy, target, name, onName, stamp, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, open }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
   const openJars = JARS.filter((j) => isJarOpen(j, life.points)).length;
@@ -48,6 +50,24 @@ export default function Home({ best, life, jar, hat, club, discovered, dailyPlay
             Stay under the line, or it’s game over.
           </li>
         </ul>
+      )}
+
+      {/* A friend's challenge link: their score, their jar, the same slimes */}
+      {invite && (
+        <div className="invite" role="region" aria-label="A challenge">
+          <b>{invite.name} challenges you!</b>
+          <span>
+            {invite.score.toLocaleString()} points in the {jarById(invite.jarId).name}, with the same slimes. Can you beat it?
+          </span>
+          <div className="invite-actions">
+            <button className="btn" onClick={onInvite}>
+              Play the challenge
+            </button>
+            <button className="chip-btn" onClick={onDismissInvite}>
+              Not now
+            </button>
+          </div>
+        </div>
       )}
 
       {passedBy.length > 0 && (
@@ -88,7 +108,9 @@ export default function Home({ best, life, jar, hat, club, discovered, dailyPlay
         </>
       )}
 
+      {life.games > 0 && <LevelBar points={life.points} />}
       {life.games > 0 && <NextUnlock life={life} />}
+      {life.games > 0 && <TodayTasks log={tasks} goo={goo} onShop={() => open('shop')} />}
 
       {target && (
         <p className="target">
@@ -113,7 +135,9 @@ export default function Home({ best, life, jar, hat, club, discovered, dailyPlay
           </b>
           <span className={`chip ${todayScore == null ? 'fresh' : ''}`}>{todayScore == null ? 'Play today’s' : `Done · ${todayScore.toLocaleString()}`}</span>
         </span>
-        <small>One jar a day, the same slimes for everyone. One try: who scores most?</small>
+        <small>
+          Today: <b>{jarForDay(today).name}</b> · the same slimes for everyone, one try
+        </small>
         <span className="week" aria-hidden="true">
           {weekOf().map((day, i) => (
             <span key={day} className={`${dailyPlayed[day] != null ? 'done' : ''} ${day === today ? 'today' : ''}`}>

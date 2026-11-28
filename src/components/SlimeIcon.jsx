@@ -1,9 +1,14 @@
 import { useEffect, useRef } from 'react';
 import { drawSlime } from '../game/draw.js';
+import { useLookVersion } from '../looks.js';
 
-/** A slime (or a special piece) as a small picture. `hat` and `frozen` dress it as in the jar. */
-export default function SlimeIcon({ tier, size = 40, className = '', hat = null, frozen = false }) {
+/**
+ * A slime (or a special piece) as a small picture. `hat` and `frozen` dress it as in the jar; `color` and `face` show
+ * a shop look instead of the one worn (previews).
+ */
+export default function SlimeIcon({ tier, size = 40, className = '', hat = null, frozen = false, golden = false, color, face }) {
   const ref = useRef(null);
+  const look = useLookVersion();
   useEffect(() => {
     const c = ref.current;
     const dpr = window.devicePixelRatio || 1;
@@ -21,7 +26,10 @@ export default function SlimeIcon({ tier, size = 40, className = '', hat = null,
       px: dpr * 0.6,
       seed: (tier + 2) * 1.3,
       lookY: 0.2,
+      color,
+      face,
+      golden,
     });
-  }, [tier, size, hat, frozen]);
+  }, [tier, size, hat, frozen, golden, color, face, look]);
   return <canvas ref={ref} className={`slime-icon ${className}`} style={{ width: size, height: size }} aria-hidden="true" />;
 }

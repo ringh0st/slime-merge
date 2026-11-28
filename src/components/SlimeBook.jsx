@@ -30,6 +30,22 @@ export default function SlimeBook({ discovered, life, hat, onHat, onClose }) {
         ))}
       </ul>
 
+      {/* Golden slimes: rare finds, one golden version of each slime to collect */}
+      <p className="eyebrow">
+        Golden slimes · {(life.goldens ?? []).length} / {TIERS.length}
+      </p>
+      <ul className="book-grid golden">
+        {TIERS.map((tier, i) => {
+          const found = (life.goldens ?? []).includes(i);
+          return (
+            <li key={tier.name} className={found ? 'on' : ''}>
+              <SlimeIcon tier={i} size={42} golden={found} />
+              <small>{found ? tier.name : '?'}</small>
+            </li>
+          );
+        })}
+      </ul>
+
       <p className="eyebrow">Special pieces</p>
       <ul className="special-list">
         {SPECIALS.map((special) => (

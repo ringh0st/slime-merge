@@ -227,6 +227,173 @@ const HAT_ART = {
       ctx.fill();
     }
   },
+  bunny(ctx, r) {
+    for (const sx of [-1, 1]) {
+      ctx.save();
+      ctx.translate(sx * r * 0.32, -r * 0.88);
+      ctx.rotate(sx * 0.18);
+      ctx.fillStyle = '#FFF4F8';
+      ctx.strokeStyle = '#E8B8CC';
+      ctx.lineWidth = Math.max(1, r * 0.04);
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.42, r * 0.17, r * 0.46, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.fillStyle = '#FFB3CF';
+      ctx.beginPath();
+      ctx.ellipse(0, -r * 0.42, r * 0.08, r * 0.32, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+  },
+  cap(ctx, r) {
+    ctx.fillStyle = '#FF6B6B';
+    ctx.beginPath();
+    ctx.arc(0, -r * 0.7, r * 0.56, Math.PI, 0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = '#D94F4F';
+    ctx.beginPath();
+    ctx.ellipse(r * 0.5, -r * 0.72, r * 0.5, r * 0.12, -0.1, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.25, r * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  },
+  tiara(ctx, r) {
+    ctx.fillStyle = '#E8ECF7';
+    ctx.strokeStyle = '#A9B3D1';
+    ctx.lineWidth = Math.max(1, r * 0.04);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.86);
+    ctx.lineTo(-r * 0.36, -r * 1.12);
+    ctx.lineTo(-r * 0.18, -r * 0.96);
+    ctx.lineTo(0, -r * 1.3);
+    ctx.lineTo(r * 0.18, -r * 0.96);
+    ctx.lineTo(r * 0.36, -r * 1.12);
+    ctx.lineTo(r * 0.5, -r * 0.86);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = '#FF7AA8';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.06, r * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  },
+  pirate(ctx, r) {
+    ctx.fillStyle = '#2A1D3A';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.75, -r * 0.82);
+    ctx.quadraticCurveTo(-r * 0.4, -r * 1.05, -r * 0.3, -r * 1.35);
+    ctx.quadraticCurveTo(0, -r * 1.15, r * 0.3, -r * 1.35);
+    ctx.quadraticCurveTo(r * 0.4, -r * 1.05, r * 0.75, -r * 0.82);
+    ctx.quadraticCurveTo(0, -r * 0.7, -r * 0.75, -r * 0.82);
+    ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.02, r * 0.1, 0, Math.PI * 2);
+    ctx.fill();
+  },
+  goldcrown(ctx, r) {
+    ctx.fillStyle = '#FFC531';
+    ctx.strokeStyle = '#D69A12';
+    ctx.lineWidth = Math.max(1, r * 0.05);
+    ctx.lineJoin = 'round';
+    ctx.shadowColor = 'rgba(255,200,60,0.8)';
+    ctx.shadowBlur = r * 0.3;
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.5, -r * 0.8);
+    ctx.lineTo(-r * 0.55, -r * 1.3);
+    ctx.lineTo(-r * 0.25, -r * 1.05);
+    ctx.lineTo(0, -r * 1.45);
+    ctx.lineTo(r * 0.25, -r * 1.05);
+    ctx.lineTo(r * 0.55, -r * 1.3);
+    ctx.lineTo(r * 0.5, -r * 0.8);
+    ctx.closePath();
+    ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.stroke();
+    ctx.fillStyle = '#5FB8FF';
+    ctx.beginPath();
+    ctx.arc(0, -r * 1.0, r * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  },
+};
+
+/** A face extra from the shop, worn by every slime (setFaceExtra); null for none. */
+let faceExtra = null;
+export const setFaceExtra = (id) => {
+  faceExtra = id;
+};
+
+/** The face extras, drawn on the face (ex: eye spacing, er: eye size, fy: eye line). */
+const FACE_ART = {
+  freckles(ctx, ex, er, fy) {
+    ctx.fillStyle = 'rgba(140,70,40,0.62)';
+    for (const sx of [-1, 1])
+      for (const [dx, dy] of [[0, 0], [0.6, 0.35], [-0.5, 0.45]]) {
+        ctx.beginPath();
+        ctx.arc(sx * (ex + er * (1.25 + dx * 0.6)), fy + er * (1.2 + dy), er * 0.2, 0, Math.PI * 2);
+        ctx.fill();
+      }
+  },
+  lashes(ctx, ex, er, fy, ink) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(0.8, er * 0.22);
+    for (const sx of [-1, 1])
+      for (const a of [-0.5, 0, 0.5]) {
+        const x0 = sx * ex + sx * er * 0.55 + Math.sin(a) * er * 0.4;
+        ctx.beginPath();
+        ctx.moveTo(x0, fy - er * 1.05);
+        ctx.lineTo(x0 + sx * er * 0.35, fy - er * 1.55);
+        ctx.stroke();
+      }
+  },
+  whiskers(ctx, ex, er, fy, ink) {
+    ctx.strokeStyle = ink;
+    ctx.lineWidth = Math.max(0.8, er * 0.16);
+    for (const sx of [-1, 1])
+      for (const dy of [-0.25, 0.25]) {
+        ctx.beginPath();
+        ctx.moveTo(sx * (ex + er * 0.9), fy + er * (1.3 + dy));
+        ctx.lineTo(sx * (ex + er * 2.6), fy + er * (1.1 + dy * 2.2));
+        ctx.stroke();
+      }
+  },
+  fangs(ctx, ex, er, fy) {
+    ctx.fillStyle = '#fff';
+    for (const sx of [-1, 1]) {
+      ctx.beginPath();
+      ctx.moveTo(sx * er * 0.15, fy + er * 1.3);
+      ctx.lineTo(sx * er * 0.55, fy + er * 1.3);
+      ctx.lineTo(sx * er * 0.35, fy + er * 1.85);
+      ctx.closePath();
+      ctx.fill();
+    }
+  },
+  sparkle(ctx, ex, er, fy) {
+    ctx.fillStyle = '#fff';
+    for (const sx of [-1, 1]) {
+      const cx = sx * ex + er * 0.25;
+      const cy = fy + er * 0.3;
+      const s = er * 0.75;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy - s);
+      ctx.quadraticCurveTo(cx, cy, cx + s, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy + s);
+      ctx.quadraticCurveTo(cx, cy, cx - s, cy);
+      ctx.quadraticCurveTo(cx, cy, cx, cy - s);
+      ctx.fill();
+    }
+  },
+  tongue(ctx, ex, er, fy) {
+    ctx.fillStyle = '#FF7A9C';
+    ctx.beginPath();
+    ctx.ellipse(er * 0.2, fy + er * 1.75, er * 0.38, er * 0.5, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  },
 };
 
 /** Hats sit on slimes big enough to carry one. */
@@ -278,7 +445,8 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
   const rock = tier === -1;
   const rainbow = tier === -2;
   const bomb = tier === -3;
-  const s = shades(tierInfo(tier).color);
+  // A shop preview can show another palette or face extra (opts.color, opts.face) than the one worn.
+  const s = shades(opts.golden && tier >= 0 ? '#FFC93C' : (opts.color ?? tierInfo(tier).color));
 
   ctx.save();
   ctx.globalAlpha = alpha;
@@ -345,6 +513,33 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
     ctx.beginPath();
     ctx.arc(-r * 0.08, -r * 0.66, r * 0.055, 0, Math.PI * 2);
     ctx.fill();
+  }
+
+  // A golden slime glints: a soft gold ring and a little star that turns.
+  if (opts.golden && tier >= 0) {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(255,235,150,0.85)';
+    ctx.lineWidth = Math.max(1.5, r * 0.07);
+    ctx.shadowColor = 'rgba(255,200,40,0.9)';
+    ctx.shadowBlur = r * 0.4 * px;
+    ctx.beginPath();
+    ctx.arc(0, 0, r * 1.02, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+    const a = t * 0.002;
+    ctx.save();
+    ctx.translate(r * 0.55, -r * 0.55);
+    ctx.rotate(a);
+    ctx.fillStyle = '#fff';
+    const st = r * 0.22;
+    ctx.beginPath();
+    ctx.moveTo(0, -st);
+    ctx.quadraticCurveTo(0, 0, st, 0);
+    ctx.quadraticCurveTo(0, 0, 0, st);
+    ctx.quadraticCurveTo(0, 0, -st, 0);
+    ctx.quadraticCurveTo(0, 0, 0, -st);
+    ctx.fill();
+    ctx.restore();
   }
 
   // Face
@@ -428,6 +623,14 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
     ctx.beginPath();
     ctx.arc(0, fy + er * 0.8, er * 0.7, 0.15 * Math.PI, 0.85 * Math.PI);
     ctx.stroke();
+  }
+
+  // The face extra from the shop, on every slime big enough to show it (not on rocks, bombs or in a fight).
+  const face = opts.face === undefined ? faceExtra : opts.face;
+  if (face && FACE_ART[face] && tier >= 0 && !fierce && !worried && r >= 14) {
+    ctx.save();
+    FACE_ART[face](ctx, ex, er, fy, ink);
+    ctx.restore();
   }
 
   // The King always wears its crown; other slimes wear the player's hat when they are big enough for it.

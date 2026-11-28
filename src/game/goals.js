@@ -15,6 +15,8 @@ export const EMPTY_LIFE = {
   jarBest: {},
   jarTop: {},
   jarStars: 0,
+  // Every tier made golden at least once (golden slimes, engine.js).
+  goldens: [],
 };
 
 /**
@@ -25,6 +27,10 @@ export const JAR_STARS = [
   { id: 'score1', text: 'Score 1,000', test: (best) => best >= 1000 },
   { id: 'mochi', text: 'Make a Mochi', test: (_best, top) => top >= 8 },
   { id: 'score3', text: 'Score 3,000', test: (best) => best >= 3000 },
+  // The harder three (round 2 of the play-test: a month in, every goal was done).
+  { id: 'score45', text: 'Score 4,500', test: (best) => best >= 4500 },
+  { id: 'king', text: 'Make a King', test: (_best, top) => top >= 9 },
+  { id: 'score6', text: 'Score 6,000', test: (best) => best >= 6000 },
 ];
 
 /** Which of a jar's stars are earned: [true, false, …] in JAR_STARS order. */
@@ -47,6 +53,12 @@ export const GOALS = [
   { id: 'stars6', text: 'Earn 6 jar stars', stat: 'jarStars', need: 6, hat: 'star' },
   { id: 'stars18', text: 'Earn 18 jar stars', stat: 'jarStars', need: 18, hat: 'sprout' },
   { id: 'stars36', text: 'Earn 36 jar stars', stat: 'jarStars', need: 36, hat: 'wizard' },
+  { id: 'stars54', text: 'Earn 54 jar stars', stat: 'jarStars', need: 54, hat: 'bunny' },
+  { id: 'stars72', text: 'Earn 72 jar stars', stat: 'jarStars', need: 72, hat: 'cap' },
+  { id: 'stars90', text: 'Earn 90 jar stars', stat: 'jarStars', need: 90, hat: 'tiara' },
+  // The daily jar's longer streaks.
+  { id: 'streak14', text: 'Daily jar 14 days in a row', stat: 'bestStreak', need: 14, hat: 'pirate' },
+  { id: 'streak30', text: 'Daily jar 30 days in a row', stat: 'bestStreak', need: 30, hat: 'goldcrown' },
 ];
 
 export const HATS = {
@@ -61,6 +73,11 @@ export const HATS = {
   star: { name: 'Star clip' },
   sprout: { name: 'Sprout' },
   wizard: { name: 'Wizard hat' },
+  bunny: { name: 'Bunny ears' },
+  cap: { name: 'Cap' },
+  tiara: { name: 'Tiara' },
+  pirate: { name: 'Pirate hat' },
+  goldcrown: { name: 'Golden crown' },
 };
 
 export const HAT_IDS = Object.keys(HATS);
@@ -96,5 +113,6 @@ export function lifeAfterGame(life, score, run, isDaily, streak = 0, jarId = nul
     jarBest,
     jarTop,
     jarStars: countJarStars(jarBest, jarTop),
+    goldens: [...new Set([...(life.goldens ?? []), ...(run.goldens ?? [])])].sort((a, b) => a - b),
   };
 }

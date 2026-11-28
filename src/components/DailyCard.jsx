@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import RecordList from './RecordList.jsx';
 import { loadDaily } from '../records.js';
-import { dailyBonus, dailyStreak, dayKey, dayLabel, weekOf } from '../daily.js';
+import { dailyBonus, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -10,7 +10,7 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * @param played { [day]: score } for the days played on this device
  * @param isOpen today's jar was started and left open: it can be continued
  */
-export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, onClose }) {
+export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = false, bestStreak = 0, onClose }) {
   const today = dayKey();
   const week = weekOf();
   const myScore = played[today];
@@ -20,7 +20,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
   const [copied, setCopied] = useState(false);
 
   const share = async () => {
-    const text = `Slime Merge daily jar, ${dayLabel(today)}: ${myScore.toLocaleString()} points. Can you beat it?\n${window.location.href.split('#')[0]}`;
+    const text = `Slime Merge daily jar (${jarForDay(today).name}), ${dayLabel(today)}: ${myScore.toLocaleString()} points. Can you beat it?\n${window.location.href.split('#')[0]}`;
     try {
       if (navigator.share) await navigator.share({ text });
       else {
@@ -35,10 +35,19 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
   return (
     <div className="card daily">
       <h2>Daily jar</h2>
-      <p className="sub">The same slimes for everyone. One try a day.</p>
+      <p className="today-jar">
+        <span className={`jar-mini tiny jar-${jarForDay(today).id}`} aria-hidden="true" />
+        <span>
+          Today: <b>{jarForDay(today).name}</b>
+        </span>
+      </p>
+      <p className="sub">A new jar every day, the same slimes for everyone. One try.</p>
       <p className="streak">
         <b>{streak}</b> {streak === 1 ? 'day' : 'days'} in a row
-        <small>{streak < 3 ? `${3 - streak} more for the Beanie` : streak < 7 ? `${7 - streak} more for the Halo` : 'Both streak hats are yours!'}</small>
+        {/* What's still to earn: a hat already won (best streak) isn't asked for again */}
+        <small>
+          {bestStreak < 3 && streak < 3 ? `${3 - streak} more for the Beanie` : bestStreak < 7 && streak < 7 ? `${7 - streak} more for the Halo` : 'Both streak hats are yours!'}
+        </small>
       </p>
       <ol className="week" aria-label="This week">
         {week.map((day, i) => (
