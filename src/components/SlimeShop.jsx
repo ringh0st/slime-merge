@@ -57,9 +57,12 @@ export default function SlimeShop({ goo, owned, worn, onBuy, onWear, onClose }) 
           </ul>
         </section>
       ))}
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      {/* Opened from the tab bar there is no Back: the bar is the way around */}
+      {onClose && (
+        <button className="btn ghost" onClick={onClose}>
+          Back
+        </button>
+      )}
     </div>
   );
 }

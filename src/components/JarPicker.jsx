@@ -97,9 +97,12 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
           );
         })}
       </ul>
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      {/* Opened from the tab bar there is no Back: the bar is the way around */}
+      {onClose && (
+        <button className="btn ghost" onClick={onClose}>
+          Back
+        </button>
+      )}
     </div>
   );
 }

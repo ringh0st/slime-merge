@@ -8,6 +8,8 @@ import Records from './components/Records.jsx';
 import Club from './components/Club.jsx';
 import DailyCard from './components/DailyCard.jsx';
 import NextUnlock from './components/NextUnlock.jsx';
+import TabBar from './components/TabBar.jsx';
+import TopSwitch from './components/TopSwitch.jsx';
 import Account from './components/Account.jsx';
 import { pushSave, useAccount } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
@@ -15,7 +17,7 @@ import LevelBar from './components/LevelBar.jsx';
 import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop, { GooIcon } from './components/SlimeShop.jsx';
 import { ALL_TASKS_BONUS, tasksAfterGame, tasksToday } from './game/tasks.js';
-import { dailyGoo } from './game/shop.js';
+import { SHOP_ITEMS, dailyGoo } from './game/shop.js';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
 import SlimeBook from './components/SlimeBook.jsx';
@@ -274,6 +276,10 @@ export default function App() {
   };
   // Where a card (records, club, daily…) goes back to.
   const [cardFrom, setCardFrom] = useState('home');
+  // What the player has seen on the Book and Jars tabs, for their dots (a player from before starts with none new).
+  const [seen, setSeen] = useState(
+    () => store.get('slime.seenTabs', null) ?? { book: unlockedHats(life).length + (life.goldens ?? []).length, jars: JARS.filter((j) => isJarOpen(j, life.points)).length },
+  );
   const openCard = (card, from = 'home') => {
     sfx.click();
     setCardFrom(from);
@@ -896,6 +902,31 @@ export default function App() {
     setPhase('home');
   };
   const isPage = PAGES.includes(phase);
+  // The tab bar on the pages (not in a game, a fight, the first "What's new" or the owner's page).
+  const tab = { home: 'play', daily: 'play', jars: 'jars', shop: 'shop', book: 'book', records: 'top', club: 'top', account: 'top' }[phase] ?? null;
+  const openTab = (id) => {
+    if (id === tab && phase !== 'daily' && phase !== 'account') return;
+    sfx.click();
+    haptic('light');
+    setCardFrom('home');
+    setPhase({ play: 'home', jars: 'jars', shop: 'shop', book: 'book', top: club ? 'club' : 'records' }[id]);
+  };
+  // A page reached from a tab has no Back; reached from a game-over card it goes back there.
+  const tabBack = cardFrom === 'home' ? null : closeCard;
+  // Dots: something new waits on a tab (seen counts kept on the device, cleared by visiting the tab).
+  const openJarCount = JARS.filter((j) => isJarOpen(j, life.points)).length;
+  const hatCount = unlockedHats(life).length + (life.goldens ?? []).length;
+  const tabDots = {
+    shop: SHOP_ITEMS.some((item) => !owned.includes(item.id) && goo >= item.price),
+    book: hatCount > seen.book,
+    jars: openJarCount > seen.jars,
+  };
+  useEffect(() => {
+    const now = phase === 'book' ? { ...seen, book: hatCount } : phase === 'jars' ? { ...seen, jars: openJarCount } : null;
+    if (!now || (now.book === seen.book && now.jars === seen.jars)) return;
+    setSeen(now);
+    store.set('slime.seenTabs', now);
+  }, [phase, hatCount, openJarCount]); // eslint-disable-line react-hooks/exhaustive-deps
   const pickJar = (id) => {
     sfx.click();
     setJarId(id);
@@ -919,7 +950,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''}`}>
+    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       <div className="backdrop" aria-hidden="true">
         <span className="orb o1" />
@@ -943,7 +974,8 @@ export default function App() {
             </a>
           )}
           {/* Home is always one tap away (the home page itself doesn't need it). */}
-          {phase !== 'home' && phase !== 'news' && (
+          {/* On a tab page the bar's Play tab is the way home, so no Home button up here */}
+          {phase !== 'home' && phase !== 'news' && !tab && (
             <button className="icon-btn" onClick={goHome} aria-label="Home">
               {Icon.home}
             </button>
@@ -1349,14 +1381,11 @@ export default function App() {
               life={life}
               jar={jar}
               hat={wornHat}
-              club={club}
-              discovered={discovered}
               dailyPlayed={dailyPlayed}
               passedBy={passedBy}
               target={club ? nextToBeat(clubRows, playerName) : null}
               name={playerName}
               onName={rename}
-              stamp={`${saved}|${boardStamp}`}
               onPlay={() => start(null)}
               savedRun={savedRun}
               onContinue={continueRun}
@@ -1432,12 +1461,14 @@ export default function App() {
 
           {phase === 'records' && (
             <div className="sheet">
-              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={rename} onClose={closeCard} />
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account')} />}
+              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={rename} onClose={tabBack} />
             </div>
           )}
           {phase === 'club' && (
             <div className="sheet">
-              <Club club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onJoin={joinClub} onLeave={leaveClub} onClose={closeCard} />
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account')} />}
+              <Club club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onJoin={joinClub} onLeave={leaveClub} onClose={tabBack} />
             </div>
           )}
           {phase === 'daily' && (
@@ -1480,7 +1511,7 @@ export default function App() {
                   pickJar(id);
                   closeCard();
                 }}
-                onClose={closeCard}
+                onClose={tabBack}
               />
             </div>
           )}
@@ -1514,17 +1545,18 @@ export default function App() {
                   wearLook(item.kind === 'palette' ? { palette: item.id } : { face: item.id });
                   setWorn(wornLook());
                 }}
-                onClose={closeCard}
+                onClose={tabBack}
               />
             </div>
           )}
           {phase === 'book' && (
             <div className="sheet">
-              <SlimeBook discovered={discovered} life={life} hat={wornHat} onHat={pickHat} onClose={closeCard} />
+              <SlimeBook discovered={discovered} life={life} hat={wornHat} onHat={pickHat} onClose={tabBack} />
             </div>
           )}
         </div>
       )}
+      {tab && <TabBar tab={tab} dots={tabDots} onTab={openTab} />}
     </div>
   );
 }

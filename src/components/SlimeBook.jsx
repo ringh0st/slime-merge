@@ -83,9 +83,12 @@ export default function SlimeBook({ discovered, life, hat, onHat, onClose }) {
           </li>
         ))}
       </ul>
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      {/* Opened from the tab bar there is no Back: the bar is the way around */}
+      {onClose && (
+        <button className="btn ghost" onClick={onClose}>
+          Back
+        </button>
+      )}
     </div>
   );
 }

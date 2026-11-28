@@ -24,9 +24,12 @@ export default function Records({ mine, stamp, onName, onClose }) {
         ))}
       </div>
       <RecordList load={() => loadRecords(period)} watch={`${period}|${stamp}`} mine={mine} />
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      {/* Opened from the tab bar there is no Back: the bar is the way around */}
+      {onClose && (
+        <button className="btn ghost" onClick={onClose}>
+          Back
+        </button>
+      )}
     </div>
   );
 }

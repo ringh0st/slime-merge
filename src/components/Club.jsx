@@ -73,9 +73,12 @@ export default function Club({ club, mine, stamp, onJoin, onLeave, onClose }) {
             </p>
           )}
         </form>
-        <button className="btn ghost" onClick={onClose}>
-          Back
-        </button>
+        {/* Opened from the tab bar there is no Back: the bar is the way around */}
+        {onClose && (
+          <button className="btn ghost" onClick={onClose}>
+            Back
+          </button>
+        )}
       </div>
     );
   }
@@ -107,9 +110,12 @@ export default function Club({ club, mine, stamp, onJoin, onLeave, onClose }) {
         empty="Nobody yet. Play a game and save your score!"
       />
       <div className="menu-actions">
-        <button className="btn ghost" onClick={onClose}>
-          Back
-        </button>
+        {/* Opened from the tab bar there is no Back: the bar is the way around */}
+        {onClose && (
+          <button className="btn ghost" onClick={onClose}>
+            Back
+          </button>
+        )}
         <button className="btn ghost quiet" onClick={onLeave}>
           Leave club
         </button>

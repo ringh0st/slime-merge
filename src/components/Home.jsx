@@ -1,12 +1,8 @@
 import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
-import RecordList from './RecordList.jsx';
-import { loadRecords } from '../records.js';
 import { isInstalled } from '../install.js';
 import { TIERS } from '../game/tiers.js';
-import { JARS, isJarOpen, jarById } from '../game/jars.js';
-import { unlockedHats } from '../game/goals.js';
-import { HAT_IDS } from '../game/goals.js';
+import { jarById } from '../game/jars.js';
 import { dailyStreak, dayKey, jarForDay, weekOf } from '../daily.js';
 import NextUnlock from './NextUnlock.jsx';
 import TodayTasks from './TodayTasks.jsx';
@@ -20,10 +16,9 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, club, discovered, dailyPlayed, passedBy, target, name, onName, stamp, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, account, open }) {
+export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onName, onPlay, savedRun, onContinue, tasks, goo, invite, onInvite, onDismissInvite, account, open }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
-  const openJars = JARS.filter((j) => isJarOpen(j, life.points)).length;
   return (
     <div className="home">
       <div className="hero-slimes">
@@ -153,46 +148,6 @@ export default function Home({ best, life, jar, hat, club, discovered, dailyPlay
         </span>
       </button>
 
-      <div className="home-doors">
-        <button onClick={() => open('jars')}>
-          <span className={`jar-mini jar-${jar.id}`} aria-hidden="true">
-            <SlimeIcon tier={3} size={24} />
-            <SlimeIcon tier={6} size={32} />
-          </span>
-          <b>Jars</b>
-          <small>
-            {openJars} of {JARS.length} open
-          </small>
-        </button>
-        <button onClick={() => open('club')}>
-          <span className="door-art" aria-hidden="true">
-            <SlimeIcon tier={9} size={40} />
-            <SlimeIcon tier={6} size={34} hat="bow" />
-          </span>
-          <b>Jar club</b>
-          <small>{club ?? 'Play with family'}</small>
-        </button>
-        <button onClick={() => open('book')}>
-          <span className="door-art" aria-hidden="true">
-            <SlimeIcon tier={4} size={40} hat={hat ?? 'top'} />
-          </span>
-          <b>Slime book</b>
-          <small>
-            {Math.min(discovered + 1, TIERS.length)}/{TIERS.length} slimes
-            <br />
-            {unlockedHats(life).length}/{HAT_IDS.length} hats
-          </small>
-        </button>
-      </div>
-      <section className="home-top" aria-labelledby="top-players">
-        <div className="home-daily-head">
-          <b id="top-players">Top players</b>
-          <button className="chip" onClick={() => open('records')}>
-            See all
-          </button>
-        </div>
-        <RecordList load={() => loadRecords('all')} watch={stamp} mine={name || null} limit={3} />
-      </section>
       {!isInstalled() && (
         <button className="install-chip" onClick={() => open('install')}>
           <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
