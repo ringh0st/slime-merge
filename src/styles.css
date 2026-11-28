@@ -3845,8 +3845,11 @@ a.icon-btn {
 .look-art.palette {
   gap: 0;
 }
-.look-art.palette .slime-icon + .slime-icon {
-  margin-left: -6px;
+.look-art.palette {
+  max-width: 100%;
+}
+.shop-grid li {
+  overflow: hidden;
 }
 .look-art.goo {
   align-items: center;

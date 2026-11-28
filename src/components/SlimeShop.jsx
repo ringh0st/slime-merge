@@ -50,7 +50,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             {shelf.map(lookById).map((item) => (
               <li key={item.id} className={owned.includes(item.id) ? 'on' : ''}>
                 <span className="shop-art">
-                  <LookArt look={item} size={item.kind === 'palette' ? 68 : 84} />
+                  <LookArt look={item} size={84} />
                 </span>
                 <b>{item.name}</b>
                 {owned.includes(item.id) ? (

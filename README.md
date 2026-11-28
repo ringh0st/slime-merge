@@ -202,3 +202,5 @@ From the second month-long play test ("a month in, everything was bought, every 
 - Bigger text across the game, and nothing runs off a 320-pixel phone.
 - The Admin link is gone from the home page (`?stats` still opens it).
 - Run `supabase/slime_records.sql` again so the new hats show on the boards.
+
+- 1.10.1: a palette's picture (three slimes) overlaps a little and stays inside its shop tile (owner's screenshot: the slimes poked out of the tiles).

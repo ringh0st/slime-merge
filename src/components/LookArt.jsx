@@ -11,8 +11,11 @@ export default function LookArt({ look, size = 64 }) {
   if (look.kind === 'palette')
     return (
       <span className="look-art palette" aria-hidden="true">
-        {[2, 5, 8].map((tier) => (
-          <SlimeIcon key={tier} tier={tier} size={tier === 5 ? size * 0.62 : size * 0.45} color={PALETTES[look.id]?.[tier]} face={null} />
+        {/* Three slimes that overlap a little, so the picture stays about `size` wide and never pokes out of a tile */}
+        {[2, 5, 8].map((tier, i) => (
+          <span key={tier} style={{ marginLeft: i ? -size * 0.12 : 0 }}>
+            <SlimeIcon tier={tier} size={tier === 5 ? size * 0.58 : size * 0.42} color={PALETTES[look.id]?.[tier]} face={null} />
+          </span>
         ))}
       </span>
     );
