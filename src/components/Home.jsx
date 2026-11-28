@@ -9,6 +9,7 @@ import LevelBar from './LevelBar.jsx';
 import SeasonCard from './SeasonCard.jsx';
 import TwistCard from './TwistCard.jsx';
 import FreezeIcon from './FreezeIcon.jsx';
+import SlimyButton from './SlimyButton.jsx';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -75,25 +76,25 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
           means the player wants that jar, so then Play comes first and the old game is the small button. */}
       {savedRun && (savedRun.day || savedRun.twist || savedRun.jarId === jar.id) ? (
         <>
-          <button className="btn play-big" onClick={onContinue}>
+          <SlimyButton onClick={onContinue}>
             Continue
             <small>
               {savedRun.day ? 'Daily jar' : savedRun.twist ? 'Weekly twist' : jarById(savedRun.jarId).name} · {savedRun.score.toLocaleString()} points
             </small>
-          </button>
+          </SlimyButton>
           <button className="chip-btn" onClick={onPlay}>
             Start a new game
           </button>
         </>
       ) : (
         <>
-          <button className="btn play-big" onClick={onPlay}>
+          <SlimyButton onClick={onPlay}>
             Play
             <small>
               {jar.name}
               {best > 0 ? ` · Best ${best.toLocaleString()}` : ''}
             </small>
-          </button>
+          </SlimyButton>
           {savedRun && (
             <button className="chip-btn" onClick={onContinue}>
               Continue your {jarById(savedRun.jarId).name} game · {savedRun.score.toLocaleString()}

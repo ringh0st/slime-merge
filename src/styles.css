@@ -4483,3 +4483,248 @@ a.icon-btn {
     font-size: 14.5px;
   }
 }
+
+/* The Play button as a living slime (SlimyButton) */
+.btn.slimy {
+  position: relative;
+  isolation: isolate;
+  overflow: visible;
+  margin-bottom: 14px;
+  animation: slimyBreathe 3.4s ease-in-out infinite;
+  transition: scale 0.12s ease;
+}
+@keyframes slimyBreathe {
+  0%,
+  100% {
+    scale: 1 1;
+    border-radius: 26px;
+  }
+  30% {
+    scale: 1.018 0.975;
+    border-radius: 30px 24px 32px 22px / 24px 30px 22px 30px;
+  }
+  52% {
+    scale: 0.988 1.02;
+    border-radius: 22px 32px 24px 30px / 30px 22px 30px 24px;
+  }
+  72% {
+    scale: 1.006 0.994;
+    border-radius: 27px;
+  }
+}
+/* A press squishes it flat; letting go boings it back past round and settles */
+.btn.slimy:active {
+  animation: none;
+  scale: 1.06 0.88;
+}
+.btn.slimy.boing-0,
+.btn.slimy.boing-1 {
+  animation: slimyBoing 0.55s cubic-bezier(0.3, 1.6, 0.5, 1) both, slimyBreathe 3.4s ease-in-out 0.55s infinite;
+}
+.btn.slimy.boing-1 {
+  animation-name: slimyBoing2, slimyBreathe;
+}
+@keyframes slimyBoing {
+  0% {
+    scale: 1.06 0.88;
+  }
+  40% {
+    scale: 0.95 1.08;
+  }
+  70% {
+    scale: 1.02 0.97;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+@keyframes slimyBoing2 {
+  0% {
+    scale: 1.06 0.88;
+  }
+  40% {
+    scale: 0.95 1.08;
+  }
+  70% {
+    scale: 1.02 0.97;
+  }
+  100% {
+    scale: 1 1;
+  }
+}
+/* Bubbles rise inside the jelly */
+.slimy-inside {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.slimy-bubble {
+  position: absolute;
+  bottom: -14px;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.35);
+  box-shadow: inset -1px -1px 0 rgba(255, 255, 255, 0.4);
+  animation: slimyBubble 4.2s ease-in infinite;
+}
+.slimy-bubble.b0 { left: 12%; animation-delay: 0s; }
+.slimy-bubble.b1 { left: 30%; width: 6px; height: 6px; animation-delay: 1.4s; animation-duration: 3.6s; }
+.slimy-bubble.b2 { left: 58%; width: 11px; height: 11px; animation-delay: 2.3s; animation-duration: 5s; }
+.slimy-bubble.b3 { left: 74%; width: 5px; height: 5px; animation-delay: 0.7s; animation-duration: 3.2s; }
+.slimy-bubble.b4 { left: 44%; width: 7px; height: 7px; animation-delay: 3.1s; animation-duration: 4.4s; }
+@keyframes slimyBubble {
+  0% {
+    transform: translate(0, 0);
+    opacity: 0;
+  }
+  15% {
+    opacity: 1;
+  }
+  50% {
+    transform: translate(4px, -50px);
+  }
+  100% {
+    transform: translate(-3px, -110px);
+    opacity: 0;
+  }
+}
+/* Drips hang from the bottom edge, stretch, and let a drop fall */
+.slimy-drip {
+  position: absolute;
+  top: calc(100% - 4px);
+  z-index: -2;
+  width: 14px;
+  height: 8px;
+  border-radius: 0 0 8px 8px;
+  background: var(--jelly-low, var(--accent-deep));
+  transform-origin: top center;
+  animation: slimyDrip 3.6s ease-in-out infinite;
+}
+.slimy-drip::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  width: 11px;
+  height: 11px;
+  margin-left: -5.5px;
+  border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%;
+  background: inherit;
+  animation: slimyDrop 3.6s ease-in infinite;
+  animation-delay: inherit;
+}
+.slimy-drip.d0 { left: 16%; animation-delay: 0.2s; }
+.slimy-drip.d1 { left: 63%; width: 18px; animation-delay: 1.5s; animation-duration: 4.4s; }
+.slimy-drip.d2 { left: 84%; width: 10px; animation-delay: 2.7s; animation-duration: 3.9s; }
+.slimy-drip.d1::after { animation-duration: 4.4s; }
+.slimy-drip.d2::after { animation-duration: 3.9s; }
+@keyframes slimyDrip {
+  0%,
+  100% {
+    height: 6px;
+  }
+  55% {
+    height: 20px;
+  }
+  62% {
+    height: 24px;
+  }
+  70% {
+    height: 9px;
+  }
+}
+@keyframes slimyDrop {
+  0%,
+  60% {
+    transform: translateY(0) scale(1);
+    opacity: 1;
+  }
+  64% {
+    transform: translateY(4px) scale(0.9, 1.1);
+    opacity: 1;
+  }
+  85% {
+    transform: translateY(30px) scale(0.8);
+    opacity: 0.6;
+  }
+  86%,
+  100% {
+    transform: translateY(30px) scale(0);
+    opacity: 0;
+  }
+}
+/* A pair of eyes that look around and blink */
+.slimy-eyes {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  display: flex;
+  gap: 5px;
+  margin-top: -9px;
+  pointer-events: none;
+  animation: slimyBlink 4.6s infinite;
+}
+.slimy-eyes i {
+  position: relative;
+  width: 13px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.12);
+}
+.slimy-eyes i::after {
+  content: '';
+  position: absolute;
+  top: 6px;
+  left: 3px;
+  width: 7px;
+  height: 8px;
+  border-radius: 50%;
+  background: #2b2141;
+  animation: slimyLook 6s ease-in-out infinite;
+}
+@keyframes slimyBlink {
+  0%,
+  44%,
+  48%,
+  100% {
+    transform: scaleY(1);
+  }
+  46% {
+    transform: scaleY(0.1);
+  }
+}
+@keyframes slimyLook {
+  0%,
+  20%,
+  100% {
+    transform: translate(0, 0);
+  }
+  28%,
+  45% {
+    transform: translate(-3px, 1px);
+  }
+  55%,
+  75% {
+    transform: translate(3px, -2px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .btn.slimy,
+  .btn.slimy.boing-0,
+  .btn.slimy.boing-1,
+  .slimy-bubble,
+  .slimy-drip,
+  .slimy-drip::after,
+  .slimy-eyes,
+  .slimy-eyes i::after {
+    animation: none;
+  }
+  .slimy-bubble {
+    display: none;
+  }
+}
