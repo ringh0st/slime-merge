@@ -4949,3 +4949,62 @@ a.icon-btn {
 .owner-tools small {
   color: var(--muted);
 }
+
+/* Goo for real money */
+.goo-packs {
+  margin-top: 14px;
+}
+.goo-packs ul {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.goo-packs li {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 12px 4px 10px;
+  border-radius: 14px;
+  background: color-mix(in oklab, #ffd45e 16%, var(--glass));
+  box-shadow: inset 0 0 0 1px color-mix(in oklab, #f5b92e 35%, transparent);
+}
+.pack-art {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  height: 44px;
+}
+.pack-art svg + svg {
+  margin-left: -12px;
+}
+.goo-packs b {
+  font: 700 18px 'Fredoka', system-ui, sans-serif;
+  color: #b5770f;
+}
+.pack-tag {
+  position: absolute;
+  top: -8px;
+  padding: 1px 7px;
+  border-radius: 6px;
+  color: #fff;
+  background: var(--accent-2);
+  font: 600 11.5px 'Fredoka', system-ui, sans-serif;
+}
+.goo-packs .btn {
+  width: 100%;
+  min-width: 0;
+  padding: 8px 4px;
+}
+.parent-note {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.thanks-card h2 {
+  margin: 0;
+}

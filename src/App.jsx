@@ -25,6 +25,7 @@ import SeasonTrack from './components/SeasonTrack.jsx';
 import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
 import JarIcon from './components/JarIcon.jsx';
+import { buyGoo, collectBoughtGoo } from './purchases.js';
 import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
@@ -227,6 +228,12 @@ export default function App() {
   const twistRunRef = useRef(null);
   // A Rinimini Games account (optional): the progress is saved to it after every game.
   const account = useAccount();
+  // Coming back from the checkout page (?checkout=thanks or =cancel): the thanks card waits for the goo to arrive.
+  const [checkout, setCheckout] = useState(() => {
+    const value = new URLSearchParams(window.location.search).get('checkout');
+    if (value) window.history.replaceState(null, '', `${window.location.pathname}${window.location.hash}`);
+    return value === 'thanks' ? { status: 'waiting' } : null;
+  });
   const accountRef = useRef(null);
   useEffect(() => {
     accountRef.current = account.user;
@@ -237,6 +244,34 @@ export default function App() {
     if (found) window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return found;
   });
+  // Goo bought with real money (purchases.js): collected when signed in, and while the thanks card waits for it.
+  useEffect(() => {
+    const userId = account.user?.id;
+    if (!userId) {
+      // Back from paying but not signed in on this page: the goo waits on the account.
+      if (account.isReady && checkout?.status === 'waiting') setCheckout({ status: 'late' });
+      return undefined;
+    }
+    const addGoo = (n) =>
+      setGoo((g) => {
+        store.set('slime.goo', Math.max(0, g + n));
+        return Math.max(0, g + n);
+      });
+    let tries = 0;
+    let timer = 0;
+    const look = () =>
+      collectBoughtGoo(userId, addGoo).then((change) => {
+        if (change > 0) {
+          setCheckout({ status: 'arrived', goo: change });
+          sfx.discover();
+          haptic('success');
+          setTimeout(() => pushSave(userId), 300);
+        } else if (checkout?.status === 'waiting' && tries++ < 15) timer = setTimeout(look, 2000);
+        else if (checkout?.status === 'waiting') setCheckout({ status: 'late' });
+      });
+    look();
+    return () => clearTimeout(timer);
+  }, [account.user?.id, account.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const [challenge, setChallenge] = useState(null);
   const [challengeSent, setChallengeSent] = useState(false);
   const challengeRef = useRef(null);
@@ -1074,6 +1109,40 @@ export default function App() {
   return (
     <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
+      {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
+      {checkout && (
+        <div className="overlay over-overlay">
+          <div className="card small thanks-card" role="status">
+            <GooIcon size={56} />
+            {checkout.status === 'arrived' ? (
+              <>
+                <h2>+{checkout.goo.toLocaleString()} goo!</h2>
+                <p className="sub">Thank you! Spend it in the shop.</p>
+              </>
+            ) : checkout.status === 'late' ? (
+              <>
+                <h2>Thank you!</h2>
+                <p className="sub">Your goo is on its way. It shows up in the shop in a minute or two.</p>
+              </>
+            ) : (
+              <>
+                <h2>Thank you!</h2>
+                <p className="sub">Your goo is on its way…</p>
+              </>
+            )}
+            <button
+              className="btn"
+              onClick={() => {
+                setCheckout(null);
+                setCardFrom('home');
+                setPhase('shop');
+              }}
+            >
+              To the shop
+            </button>
+          </div>
+        </div>
+      )}
       {/* The game-over card sits over the whole screen (outside the jar, which moves), so it can be wide */}
       {phase === 'over' && (
         <div className="overlay over-overlay">
@@ -1609,6 +1678,10 @@ export default function App() {
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
                 onEarn={() => start(null)}
+                canBuyGoo={!isNative}
+                isSignedIn={Boolean(account.user)}
+                onSignIn={() => openCard('account', 'shop')}
+                onBuyGoo={buyGoo}
                 onBuyFreeze={() => {
                   const held = freezeLog(extras.freezes).held;
                   if (goo < FREEZE_PRICE || held >= MAX_FREEZES) return;

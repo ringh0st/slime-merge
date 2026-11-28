@@ -6,6 +6,7 @@ import SlimeIcon from './SlimeIcon.jsx';
 import { lookById } from '../game/shop.js';
 import { HATS } from '../game/goals.js';
 import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
+import { GOO_PACKS } from '../purchases.js';
 
 const KIND_NAMES = { palette: 'Colors', hat: 'Hats', face: 'Faces' };
 
@@ -19,7 +20,9 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
  * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
  * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, onClose }) {
+export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, isSignedIn = false, onSignIn, onBuyGoo, onClose }) {
+  // A goo pack being opened at the checkout, and what went wrong if it couldn't be.
+  const [paying, setPaying] = useState({ id: null, problem: null });
   const [isMine, setIsMine] = useState(false);
   // Something tapped that costs more than the goo held: { name, price, key } (owner: a grey button said nothing).
   const [short, setShort] = useState(null);
@@ -94,6 +97,46 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               <GooIcon /> {FREEZE_PRICE}
             </button>
           </div>
+          {/* Goo for real money (website only, signed in): three packs, a parent's note */}
+          {canBuyGoo && (
+            <section className="goo-packs" aria-labelledby="goo-packs">
+              <h3 className="shop-head" id="goo-packs">
+                More goo
+              </h3>
+              <ul>
+                {GOO_PACKS.map((pack, i) => (
+                  <li key={pack.id}>
+                    <span className="pack-art" aria-hidden="true">
+                      {Array.from({ length: i + 1 }, (_, n) => (
+                        <GooIcon key={n} size={30 + i * 4} />
+                      ))}
+                    </span>
+                    <b>{pack.goo.toLocaleString()}</b>
+                    {pack.tag && <small className="pack-tag">{pack.tag}</small>}
+                    <button
+                      className="btn small"
+                      disabled={paying.id != null}
+                      aria-label={`${pack.goo.toLocaleString()} goo for ${pack.price}`}
+                      onClick={async () => {
+                        if (!isSignedIn) return onSignIn();
+                        setPaying({ id: pack.id, problem: null });
+                        const problem = await onBuyGoo(pack.id);
+                        if (problem) setPaying({ id: null, problem });
+                      }}
+                    >
+                      {paying.id === pack.id ? '…' : pack.price}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              {paying.problem && (
+                <p className="problem" role="alert">
+                  {paying.problem}
+                </p>
+              )}
+              <small className="parent-note">{isSignedIn ? 'Ask a grown-up before buying. Goo is only for looks.' : 'Sign in to buy goo. Ask a grown-up first.'}</small>
+            </section>
+          )}
         </>
       ) : (
         Object.entries(mine).map(([kind, items]) => (

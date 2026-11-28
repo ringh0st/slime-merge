@@ -3,7 +3,7 @@
 import { countJarStars } from './goals.js';
 
 /** The progress kept in an account: localStorage keys (without the `slime.` prefix). */
-export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news', 'season', 'weekly', 'freezes', 'twist', 'shelf'];
+export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news', 'season', 'weekly', 'freezes', 'twist', 'shelf', 'gooBoughtSeen'];
 
 const maxOf = (a, b) => Math.max(Number(a) || 0, Number(b) || 0);
 const union = (a, b) => [...new Set([...(a ?? []), ...(b ?? [])])];
@@ -82,6 +82,8 @@ export function combineSaves(mine = {}, theirs = {}) {
     freezes: combineFreezes(mine.freezes, theirs.freezes),
     twist: combinePeriod(mine.twist, theirs.twist, 'week', (a, b) => ({ week: a.week, best: maxOf(a.best, b.best), games: maxOf(a.games, b.games) })),
     shelf: pick('shelf'),
+    // Goo bought already added (purchases.js): the higher, as the goo itself is the higher of the two.
+    gooBoughtSeen: maxOf(mine.gooBoughtSeen, theirs.gooBoughtSeen),
   };
 }
 

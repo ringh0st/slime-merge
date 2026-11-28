@@ -233,3 +233,12 @@ The owner asked for "something slimy" on Play (`SlimyButton`): the button breath
 - 1.10.8: goo is a gold coin with a slime drop stamped on it and a drip off its edge (`GooIcon`), instead of the green drop (owner); goo amounts are in the coin's gold.
 - 1.10.9: buying something with too little goo no longer does nothing: the button looks paler and shakes, and a card says how many more coins are needed, shows a bar of how close you are, and has "Play to earn" (owner).
 - 1.10.10: the owner's admin page (`?stats`, after the password) has a Testing button that adds 1,000 goo on that device (and the signed-in account).
+
+## Goo for real money (1.11.0)
+
+The owner asked for goo packs like Lumipals' diamonds: €0.99 for 1,000 goo, €4.99 for 6,000 and €9.99 for 13,000 (`src/purchases.js`, "More goo" in the shop). They go through the same checkout and payment webhooks as the Lumipals diamonds (the prism repository: `create-checkout`, `supabase/slime_goo.sql`, and the "Slime Merge goo" section of PAYMENTS.md for the setup). Goo is only for looks.
+
+- **Who can buy:** a signed-in player on the website. The store apps don't show the packs, because selling there needs the stores' own in-app purchases.
+- **Where the goo is kept:** the server keeps each player's goo bought as a running total, and only the payment webhook can raise it. The game adds whatever it hasn't seen yet (`slime.gooBoughtSeen`), so a purchase arrives once on every device, and a refund is taken back.
+- **After paying:** coming back from the checkout shows a thank-you card that waits for the goo to arrive.
+- **Before buying:** a note asks children to ask a grown-up first.
