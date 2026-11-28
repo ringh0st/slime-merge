@@ -4843,3 +4843,100 @@ a.icon-btn {
     color: #f5c84a;
   }
 }
+
+/* Buying with too little goo: the button looks paler, shakes when tapped, and a card says how much more */
+.btn.is-short {
+  filter: saturate(0.45);
+  opacity: 0.8;
+}
+.btn.is-short:focus-visible,
+.btn.is-short:active {
+  animation: shortShake 0.4s ease;
+}
+@keyframes shortShake {
+  20% { translate: -4px 0; }
+  40% { translate: 4px 0; }
+  60% { translate: -3px 0; }
+  80% { translate: 2px 0; }
+}
+.short-goo {
+  position: fixed;
+  left: 50%;
+  bottom: calc(96px + env(safe-area-inset-bottom));
+  z-index: 50;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: min(calc(100% - 32px), 340px);
+  padding: 16px 16px 14px;
+  border-radius: 18px;
+  background: #fffaff;
+  box-shadow: 0 18px 40px -12px var(--shadow), inset 0 0 0 1px var(--line);
+  translate: -50% 0;
+  animation: shortIn 0.3s cubic-bezier(0.3, 1.4, 0.5, 1) both;
+}
+@keyframes shortIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+}
+.short-close {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--muted);
+  background: none;
+  font-size: 16px;
+}
+.short-need {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font: 600 20px 'Fredoka', system-ui, sans-serif;
+}
+.short-need b {
+  font-size: 26px;
+  color: #b5770f;
+}
+.short-bar {
+  position: relative;
+  width: 100%;
+  height: 10px;
+  border-radius: 5px;
+  background: color-mix(in oklab, var(--muted) 20%, transparent);
+  overflow: hidden;
+}
+.short-bar i {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #ffe58a, #f5b92e);
+}
+.short-goo small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.short-goo .btn {
+  width: 100%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .short-goo,
+  .btn.is-short:active {
+    animation: none;
+  }
+}
+/* The not-enough card is solid, so the shelf behind it doesn't show through */
+:root[data-theme='dark'] .short-goo {
+  background: #2a2140;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .short-goo {
+    background: #2a2140;
+  }
+}

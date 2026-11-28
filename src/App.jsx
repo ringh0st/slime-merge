@@ -1599,6 +1599,7 @@ export default function App() {
                 hats={myHats}
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
+                onEarn={() => start(null)}
                 onBuyFreeze={() => {
                   const held = freezeLog(extras.freezes).held;
                   if (goo < FREEZE_PRICE || held >= MAX_FREEZES) return;

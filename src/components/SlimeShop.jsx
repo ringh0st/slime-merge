@@ -19,8 +19,17 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
  * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
  * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onClose }) {
+export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, onClose }) {
   const [isMine, setIsMine] = useState(false);
+  // Something tapped that costs more than the goo held: { name, price, key } (owner: a grey button said nothing).
+  const [short, setShort] = useState(null);
+  /** Buys, or (short of goo) shakes the button and says how much more is needed. */
+  const tryBuy = (name, price, buy) => {
+    if (goo >= price) {
+      setShort(null);
+      buy();
+    } else setShort({ name, price, key: Date.now() });
+  };
   const days = daysToMonday();
   const isWorn = (item) => (item.kind === 'palette' ? worn.palette === item.id : item.kind === 'face' ? worn.face === item.id : hat === item.id);
   const mine = {
@@ -62,7 +71,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                     </button>
                   )
                 ) : (
-                  <button className="btn small" disabled={goo < item.price} onClick={() => onBuy(item)} aria-label={`Buy ${item.name} for ${item.price} goo`}>
+                  <button className={`btn small ${goo < item.price ? 'is-short' : ''}`} onClick={() => tryBuy(item.name, item.price, () => onBuy(item))} aria-label={`Buy ${item.name} for ${item.price} goo`}>
                     <GooIcon /> {item.price.toLocaleString()}
                   </button>
                 )}
@@ -76,7 +85,12 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               <b>Streak freeze</b>
               <small>Keeps your daily streak if you miss a day · you have {freezes}/{MAX_FREEZES}</small>
             </span>
-            <button className="btn small" disabled={goo < FREEZE_PRICE || freezes >= MAX_FREEZES} onClick={onBuyFreeze} aria-label={`Buy a streak freeze for ${FREEZE_PRICE} goo`}>
+            <button
+              className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
+              disabled={freezes >= MAX_FREEZES}
+              onClick={() => tryBuy('A streak freeze', FREEZE_PRICE, onBuyFreeze)}
+              aria-label={`Buy a streak freeze for ${FREEZE_PRICE} goo`}
+            >
               <GooIcon /> {FREEZE_PRICE}
             </button>
           </div>
@@ -97,6 +111,26 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             </ul>
           </section>
         ))
+      )}
+      {/* Not enough goo: how much more, how close, and a way to earn it */}
+      {short && (
+        <div className="short-goo" role="alertdialog" aria-label={`Not enough goo for ${short.name}`} key={short.key}>
+          <button className="short-close" onClick={() => setShort(null)} aria-label="Close">
+            ✕
+          </button>
+          <p className="short-need">
+            <GooIcon size={26} /> <b>{(short.price - goo).toLocaleString()}</b> more
+          </p>
+          <span className="short-bar" aria-hidden="true">
+            <i style={{ width: `${Math.min(100, (goo / short.price) * 100)}%` }} />
+          </span>
+          <small>
+            {goo.toLocaleString()} / {short.price.toLocaleString()} for {short.name}
+          </small>
+          <button className="btn small" onClick={onEarn}>
+            Play to earn
+          </button>
+        </div>
       )}
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
       {onClose && (

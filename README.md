@@ -231,3 +231,4 @@ The owner asked for "something slimy" on Play (`SlimyButton`): the button breath
 - 1.10.6: on the home page the level is one slim bar from this level's number to the next (no badge or "84/120"), and the season card is a short path of the next five steps with their prizes, a ring round the next one filling with stars, and the days left (no big "STEP 0" box).
 - 1.10.7: no colored band down the season card's side (owner).
 - 1.10.8: goo is a gold coin with a slime drop stamped on it and a drip off its edge (`GooIcon`), instead of the green drop (owner); goo amounts are in the coin's gold.
+- 1.10.9: buying something with too little goo no longer does nothing: the button looks paler and shakes, and a card says how many more coins are needed, shows a bar of how close you are, and has "Play to earn" (owner).
