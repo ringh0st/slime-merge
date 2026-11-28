@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { COUNTDOWN_MS, EMOTES, SETTLE_MS, SILENCE_MS, TURNS, TURN_MS, findMatch, joinMatch, newArenaCode, outcomeOf } from './arena.js';
+import { ANSWER_MS, CONNECT_MS, COUNTDOWN_MS, EMOTES, SETTLE_MS, SILENCE_MS, TURNS, TURN_MS, findMatch, joinMatch, newArenaCode, outcomeOf } from './arena.js';
 
 const IDLE = {
   status: 'idle',
@@ -53,7 +53,8 @@ export function useArena(me, jar) {
   }, []);
 
   const send = (message) => link.current?.send(message);
-  const hello = () => send({ t: 'hello', id: live.current.id, name: who.current.name || 'Player', hat: who.current.hat });
+  // `waiting`: I haven't been told to start yet (so the host sends the start again if it was lost).
+  const hello = () => send({ t: 'hello', id: live.current.id, name: who.current.name || 'Player', hat: who.current.hat, waiting: live.current.status === 'waiting' });
   const ownerOf = (turn) => (turn % 2 === 0 ? live.current.first : live.current.first === live.current.id ? live.current.foe?.id : live.current.id);
 
   /** A turn begins (`state`: the jar handed over, null for the very first turn). */
@@ -96,13 +97,8 @@ export function useArena(me, jar) {
       if (s.foe && s.foe.id !== m.id) return;
       set({ foe: { id: m.id, name: m.name, hat: m.hat } });
       if (isNew) hello();
-      if (s.isHost && isNew && s.status === 'waiting') {
-        const seed = `arena-${s.code}-${Date.now()}`;
-        const first = Math.random() < 0.5 ? s.id : m.id;
-        send({ t: 'start', seed, first });
-        start(seed, first, COUNTDOWN_MS);
-      }
-    } else if (m.t === 'start' && !s.isHost) start(m.seed, m.first, COUNTDOWN_MS);
+      if (s.isHost) hostStart(m.waiting);
+    } else if (m.t === 'start' && !s.isHost && (s.status === 'waiting' || s.status === 'connecting')) start(m.seed, m.first, m.in ?? COUNTDOWN_MS);
     else if (m.t === 'live' && s.status === 'playing' && !s.isMine) foeJar.current = m.jar ?? null;
     else if (m.t === 'handoff' && s.status === 'playing' && !s.isMine && m.n === s.turn) {
       // Their turn is over: its points are theirs, and the jar they left is where my turn starts.
@@ -118,12 +114,30 @@ export function useArena(me, jar) {
     }
   };
 
+  /**
+   * The host starts the match once it's connected and has heard the other player, in whichever order those come
+   * (a hello heard a moment before the channel said it was open used to leave both on "Found a player!" for ever).
+   * A player still waiting after the start was sent gets it again, with the time left to the start.
+   */
+  const hostStart = (foeWaiting) => {
+    const s = live.current;
+    if (!s.foe) return;
+    if (s.status === 'waiting') {
+      const seed = `arena-${s.code}-${Date.now()}`;
+      const first = Math.random() < 0.5 ? s.id : s.foe.id;
+      s.started = { seed, first };
+      send({ t: 'start', seed, first, in: COUNTDOWN_MS });
+      start(seed, first, COUNTDOWN_MS);
+    } else if (foeWaiting && s.status === 'countdown' && s.started) send({ t: 'start', ...s.started, in: Math.max(0, s.startAt - Date.now()) });
+  };
+
   const rematch = () => {
     const s = live.current;
     const seed = `arena-${s.code}-${Date.now()}`;
     // Whoever went second last time goes first now.
     const first = s.first === s.id ? s.foe.id : s.id;
-    send({ t: 'start', seed, first });
+    s.started = { seed, first };
+    send({ t: 'start', seed, first, in: COUNTDOWN_MS });
     start(seed, first, COUNTDOWN_MS);
   };
 
@@ -134,8 +148,11 @@ export function useArena(me, jar) {
     lobby.current = null;
   };
 
-  const connect = (code, isHost) => {
+  const connect = (code, isHost, partner = null) => {
     link.current?.leave();
+    // `partner`: the quick match's other player, passed over next time if they never answer.
+    live.current.connectAt = Date.now();
+    live.current.partner = partner;
     set({ status: 'connecting', code, isHost, foe: null, problem: null });
     link.current = joinMatch(code, onMessage, (status) => {
       if (status === 'failed') {
@@ -144,18 +161,38 @@ export function useArena(me, jar) {
       } else if (live.current.status === 'connecting') {
         set({ status: 'waiting' });
         live.current.heard = Date.now();
+        live.current.connectAt = Date.now();
         hello();
+        if (live.current.isHost) hostStart(false);
       }
     });
   };
 
   // The clock: the countdown, my turn's 10 seconds and its settling, my jar sent live, a silent other player.
   useEffect(() => {
-    if (arena.status !== 'waiting' && arena.status !== 'countdown' && arena.status !== 'playing') return undefined;
+    if (arena.status !== 'connecting' && arena.status !== 'waiting' && arena.status !== 'countdown' && arena.status !== 'playing') return undefined;
     const timer = setInterval(() => {
       const s = live.current;
       const now = Date.now();
-      if (s.status === 'waiting' && !s.foe && now - (s.helloAt ?? 0) > 700) {
+      // Joining that takes too long ends with a clear word instead of "Joining…" for ever.
+      if (s.status === 'connecting' && now - s.connectAt > CONNECT_MS) {
+        leaveQuietly();
+        set({ ...IDLE, match: s.match, problem: 'Couldn’t reach the arena. Check your internet and try again.' });
+        return;
+      }
+      if (s.status === 'waiting' && !s.foe && now - s.connectAt > ANSWER_MS) {
+        if (s.partner) {
+          // A quick match whose other player never answered: look again, passing them over.
+          s.skip = [...(s.skip ?? []), s.partner];
+          findAgain();
+        } else if (!s.isHost) {
+          leaveQuietly();
+          set({ ...IDLE, match: s.match, problem: 'Nobody is waiting with that code. Check it with your friend and try again.' });
+        }
+        return;
+      }
+      // Saying hello until the match starts (not only until the other player is heard: their start may be lost).
+      if (s.status === 'waiting' && (!s.foe || !s.isHost) && now - (s.helloAt ?? 0) > 700) {
         s.helloAt = now;
         hello();
       }
@@ -196,6 +233,22 @@ export function useArena(me, jar) {
     return () => clearInterval(timer);
   }, [arena.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  /** Waits in the quick-match lobby (again), passing over players who didn't answer (`skip`). */
+  function findAgain() {
+    leaveQuietly();
+    set({ ...IDLE, status: 'finding', match: live.current.match });
+    lobby.current = findMatch(
+      { id: live.current.id },
+      ({ code, isHost, partner }) => {
+        lobby.current?.leave();
+        lobby.current = null;
+        connect(code, isHost, partner);
+      },
+      (status) => status === 'failed' && set({ ...IDLE, problem: 'Couldn’t reach the arena. Check your internet and try again.' }),
+      live.current.skip ?? [],
+    );
+  }
+
   useEffect(() => leaveQuietly, []);
 
   return {
@@ -204,17 +257,8 @@ export function useArena(me, jar) {
     me: live.current.id,
     /** Quick match: wait for anyone else looking, then play them. */
     quick() {
-      leaveQuietly();
-      set({ ...IDLE, status: 'finding', match: live.current.match });
-      lobby.current = findMatch(
-        { id: live.current.id },
-        ({ code, isHost }) => {
-          lobby.current?.leave();
-          lobby.current = null;
-          connect(code, isHost);
-        },
-        (status) => status === 'failed' && set({ ...IDLE, problem: 'Couldn’t reach the arena. Check your internet and try again.' }),
-      );
+      live.current.skip = [];
+      findAgain();
     },
     /** Play a friend: open a match with a code to share. */
     host: () => connect(newArenaCode(), true),

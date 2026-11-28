@@ -377,3 +377,7 @@ Also from the fourth play test (month 1: 6.5/10):
   - The report flags are gone from the boards: tapping another player's name offers "Report ✕".
   - The owner page (`?stats`) has "Open every jar" for testing on that device (`slime.allJars`); points and progress stay as they are.
 - 1.17.2 (owner): the small notes under a card (`.hint.always`, like the Arena's "3 points a win…") are centered, and a board with nothing on it yet no longer keeps a tall empty space.
+- 1.17.3 (owner: joining an Arena game stayed on "Joining…" and nothing happened):
+  - A race: when the host heard the other player's hello a moment before its own channel said it was open, it never started the match, and both waited for ever. The host now starts once it is both open and has heard the other player, in either order (`hostStart`), and a player still waiting keeps saying hello, so a start that got lost is sent again with the time left.
+  - Joining has time limits with a clear word instead of waiting for ever: no connection in 10 s ("Couldn't reach the arena"), a code nobody is waiting on in 12 s ("Nobody is waiting with that code"), and a quick-match player who never answers (a tab left in the background) is passed over and the search goes on (`skip` in `findMatch`).
+  - The screen says what is happening: Connecting…, Joining… (a code) or Found a player!

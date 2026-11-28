@@ -272,7 +272,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
 
       {(arena.status === 'connecting' || arena.status === 'waiting') && (
         <div className="card arena-home">
-          <h2>{arena.isHost && arena.code?.length === 5 ? 'Your code' : 'Joining…'}</h2>
+          <h2>{arena.isHost && arena.code?.length === 5 ? 'Your code' : arena.status === 'connecting' ? 'Connecting…' : arena.code?.length === 5 ? 'Joining…' : 'Found a player!'}</h2>
           {arena.isHost && arena.code?.length === 5 && (
             <>
               <div className="club-code">{arena.code}</div>

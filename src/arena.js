@@ -25,6 +25,9 @@ export const TURNS = ROUNDS * 2;
 export const COUNTDOWN_MS = 3000;
 /** Without a sign of life for this long, the other player is taken to have left. */
 export const SILENCE_MS = 12000;
+/** How long joining may take: reaching the server, and then hearing the other player (owner: stuck on "Joining…"). */
+export const CONNECT_MS = 10000;
+export const ANSWER_MS = 12000;
 /** What a won match pays, and the arena points for a win and a draw. */
 export const WIN_GOO = 30;
 export const ARENA_POINTS = { win: 3, draw: 1, lose: 0 };
@@ -78,17 +81,17 @@ export function joinMatch(code, onMessage, onStatus) {
  * order they came (first with second, third with fourth…); each pair's match code comes from their two ids, so both
  * find it without a word. @returns {{ leave() }}; `onPair({ code, isHost })` once paired.
  */
-export function findMatch(me, onPair, onStatus) {
+export function findMatch(me, onPair, onStatus, skip = []) {
   if (isLocal()) {
     // Two local tabs: the first to look waits, the second pairs with it.
     const tabs = new BroadcastChannel('slime-arena-lobby');
     let paired = false;
     tabs.onmessage = (event) => {
-      if (paired || event.data.id === me.id) return;
+      if (paired || event.data.id === me.id || skip.includes(event.data.id)) return;
       paired = true;
       const [a, b] = [me.id, event.data.id].sort();
       if (event.data.t === 'looking') tabs.postMessage({ t: 'looking', id: me.id });
-      onPair({ code: `${a}-${b}`, isHost: me.id === a });
+      onPair({ code: `${a}-${b}`, isHost: me.id === a, partner: event.data.id });
     };
     setTimeout(() => {
       onStatus('open');
@@ -101,7 +104,9 @@ export function findMatch(me, onPair, onStatus) {
   let paired = false;
   channel.on('presence', { event: 'sync' }, () => {
     if (paired) return;
+    // Players who didn't answer before (`skip`: a tab left open in the background, say) are passed over.
     const waiting = Object.entries(channel.presenceState())
+      .filter(([id]) => !skip.includes(id))
       .map(([id, metas]) => ({ id, at: metas[0]?.at ?? 0 }))
       .sort((p, q) => p.at - q.at || (p.id < q.id ? -1 : 1));
     const mine = waiting.findIndex((p) => p.id === me.id);
@@ -109,7 +114,7 @@ export function findMatch(me, onPair, onStatus) {
     if (!partner) return;
     paired = true;
     const [a, b] = [me.id, partner.id].sort();
-    onPair({ code: `${a}-${b}`, isHost: me.id === a });
+    onPair({ code: `${a}-${b}`, isHost: me.id === a, partner: partner.id });
   });
   channel.subscribe((status) => {
     if (status === 'SUBSCRIBED') {
