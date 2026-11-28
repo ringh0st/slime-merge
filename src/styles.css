@@ -1733,7 +1733,7 @@ h2 {
   gap: 2px;
   font-weight: 700;
   font-size: 14.5px;
-  color: #23866a;
+  color: #b5770f;
 }
 .task-bonus {
   color: var(--muted);
@@ -3854,7 +3854,7 @@ a.icon-btn {
 .look-art.goo {
   align-items: center;
   gap: 2px;
-  color: #23866a;
+  color: #b5770f;
   font: 700 15px 'Fredoka', system-ui, sans-serif;
 }
 
@@ -4831,4 +4831,15 @@ a.icon-btn {
 }
 .season-node .look-art.goo {
   font-size: 13px;
+}
+/* Goo amounts read in the coin's warm gold; in night mode a lighter gold */
+:root[data-theme='dark'] .task-goo,
+:root[data-theme='dark'] .look-art.goo {
+  color: #f5c84a;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) .task-goo,
+  :root:not([data-theme='light']) .look-art.goo {
+    color: #f5c84a;
+  }
 }
