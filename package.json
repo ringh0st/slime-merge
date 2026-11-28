@@ -1,12 +1,13 @@
 {
   "name": "slime-merge",
   "private": true,
-  "version": "1.13.2",
+  "version": "1.13.3",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
+    "test": "node --test src/*.test.js",
     "preview": "vite preview"
   },
   "dependencies": {

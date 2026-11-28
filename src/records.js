@@ -2,6 +2,7 @@
 // The address and key below are public by design; the database only allows the two functions used here
 // (supabase/slime_records.sql).
 import { store } from './storage.js';
+import { isBlockedName } from './nameRules.js';
 
 export const SERVER_URL = 'https://wapxwfpgrijxaclsbwkq.supabase.co';
 const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
@@ -18,6 +19,7 @@ export function nameProblem(name) {
   const tidy = tidyName(name);
   if (tidy.length < 2 || tidy.length > 16) return 'Names are 2 to 16 characters.';
   if (!/^[\p{L}\p{N} ]+$/u.test(tidy)) return 'Letters, numbers and spaces only.';
+  if (isBlockedName(tidy)) return 'Let’s pick a friendlier name.';
   return null;
 }
 

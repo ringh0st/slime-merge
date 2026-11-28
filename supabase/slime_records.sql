@@ -160,6 +160,9 @@ language plpgsql
 immutable
 as $$
 declare
+  -- The same lists as src/nameRules.js (a test keeps them the same): parts anywhere, whole words.
+  v_parts text[] := array['fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'penis', 'vagina', 'boob', 'porn', 'sex', 'slut', 'whore', 'piss', 'bastard', 'wank', 'twat', 'butthole', 'nude', 'naked', 'horny', 'milf', 'dildo', 'nigg', 'fag', 'retard', 'tranny', 'racis', 'nazi', 'hitler', 'reich', 'fuhrer', 'swastika', 'kkk', 'whitepower', 'holocaust', 'genocide', 'slave', 'rape', 'murder', 'terroris', 'jihad', 'intifada', 'hamas', 'hezbollah', 'taliban', 'alqaeda', 'palestin', 'israel', 'zionis', 'ukrain', 'russia', 'fascis', 'communis', 'netanyahu', 'kamala', 'freegaza', 'freepalestin', 'admin', 'moderator', 'official'];
+  v_words text[] := array['kill', 'killer', 'killa', 'cock', 'anal', 'arse', 'ass', 'spic', 'kike', 'chink', 'gook', 'isis', 'idf', 'gaza', 'trump', 'biden', 'putin', 'obama', 'maga', 'zion', 'allahu', 'akbar', 'heil'];
   v_plain text;
 begin
   if char_length(v_name) < 2 or char_length(v_name) > 16 then
@@ -169,7 +172,11 @@ begin
     raise exception using message = 'Letters, numbers and spaces only.';
   end if;
   v_plain := translate(regexp_replace(lower(v_name), '[[:space:]_.-]', '', 'g'), '0134573@$', 'oieasteas');
-  if exists (select 1 from unnest(array['fuck', 'shit', 'bitch', 'cunt', 'dick', 'pussy', 'cock', 'penis', 'vagina', 'boob', 'porn', 'sex', 'slut', 'whore', 'nigg', 'fag', 'nazi', 'hitler', 'rape', 'kill', 'piss', 'bastard', 'admin', 'moderator']) as part where position(part in v_plain) > 0) then
+  if exists (select 1 from unnest(v_parts) as part where position(part in v_plain) > 0)
+     or exists (
+       select 1 from regexp_split_to_table(lower(regexp_replace(v_name, '([a-z])([A-Z])', '\1 \2', 'g')), '[[:space:][:digit:]]+') as word
+       where word = any (v_words)
+     ) then
     raise exception using message = 'Let’s pick a friendlier name.';
   end if;
 end;

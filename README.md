@@ -285,3 +285,12 @@ From 20 November to the end of February (`src/winter.js`; `?winter` or `?nowinte
 ## Changing a nickname renames you on the boards (1.13.2)
 
 Owner: after changing her nickname the boards showed her old name in second place and the new one in ninth, as two players. Now changing a nickname (`slime_rename` in `supabase/slime_records.sql`, `renameTo` in `src/records.js`) claims the new name, moves every score under the old name to it, and lets the old name go. Only the old name's owner can move its scores, and a new name someone else holds is refused as before. Run `supabase/slime_records.sql` again for this.
+
+## Unique, friendly nicknames (1.13.3)
+
+Owner: names must be unique and never rude or political ("like nazis or free palestine").
+
+- **Unique:** every name belongs to one player (since 1.12.0, `slime_names`). A name the game picked for a new player is swapped for another if someone already has it.
+- **Friendly:** the blocked lists in `src/nameRules.js` cover swearing and sexual words, slurs and hate, violence and terror, and politics, wars and causes on any side (Nazi, Free Palestine, Israel, Ukraine, Trump, ISIS…). They also block pretending to run the game ("Admin", "Official").
+- **How it's checked:** word parts are matched anywhere in the name, after lowercasing and reading look-alike digits as letters ("N4zi"). Short words are matched only as whole words ("TrumpFan" is blocked, "Trumpet Star", "Peacock", "SkillMaster" and "Crisis Cat" are fine).
+- **Where it's checked:** the server runs the same lists (`_slime_check_name` in `supabase/slime_records.sql`). `npm test` checks the examples and that the game's and the server's lists match. Run slime_records.sql again for this.

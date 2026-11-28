@@ -329,6 +329,8 @@ export default function App() {
     if (kept) return kept;
     const fresh = randomNickname();
     store.set('slime.name', fresh);
+    // Picked by the game, not the player: if someone has it already, the game picks another (below).
+    store.set('slime.nameAuto', true);
     return fresh;
   });
   const [saved, setSaved] = useState(false);
@@ -347,8 +349,17 @@ export default function App() {
   // Checked once sign-in is known (and the account's name key has come over), and again after signing in.
   useEffect(() => {
     if (!account.isReady || !playerName) return;
+    // A name the game picked that turns out to be taken is swapped for another, quietly (a few tries).
+    const claimOwn = async (name, tries = 3) => {
+      if (await claimName(name)) return true;
+      if (!store.get('slime.nameAuto', false) || tries === 0) return false;
+      const next = randomNickname();
+      if (!(await claimName(next))) return claimOwn(next, tries - 1);
+      rename(next);
+      return true;
+    };
     whenSynced()
-      .then(() => claimName(store.get('slime.name', playerName)))
+      .then(() => claimOwn(store.get('slime.name', playerName)))
       .then((isMine) => setIsNameTaken(!isMine))
       .catch(() => {});
   }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -362,6 +373,7 @@ export default function App() {
     } catch {
       /* offline: the next saved score checks it */
     }
+    store.set('slime.nameAuto', false);
     rename(name);
     return null;
   };
