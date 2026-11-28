@@ -253,3 +253,4 @@ Owner's bug: anyone could change their nickname to "Rinny" and show up on the bo
 - **When the game opens:** it checks the player's own name, and the name chip turns pink and asks for a new name if someone else got it first.
 - **Limits:** one owner holds up to 10 names (the oldest is let go), so nobody can hoard names. Names compare without capitals or extra spaces.
 - **Setup:** run `supabase/slime_records.sql` again for this. Until then names work as before.
+- 1.12.1: when a goo pack can't be bought, the shop shows the checkout's own reason (not signed in, a pack without a price yet, payments not set up) instead of a general line.

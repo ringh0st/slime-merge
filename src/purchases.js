@@ -18,9 +18,13 @@ export async function buyGoo(packId) {
   const { data, error } = await supabase.functions.invoke('create-checkout', {
     body: { packId, returnUrl: `${window.location.origin}/?checkout=thanks` },
   });
-  if (error || !data?.url) return data?.error ?? 'The shop’s checkout isn’t open yet. Try again later.';
-  window.location.href = data.url;
-  return null;
+  if (data?.url) {
+    window.location.href = data.url;
+    return null;
+  }
+  // The server says why (not signed in, a pack without a price yet, the payment service not set up): show that.
+  const said = await error?.context?.json?.().catch(() => null);
+  return said?.error ?? data?.error ?? `The shop’s checkout isn’t open yet (${error?.message ?? 'no answer'}). Try again later.`;
 }
 
 /** The goo bought so far on the account (0 if none or unreachable: then nothing changes). */
