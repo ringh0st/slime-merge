@@ -120,25 +120,7 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       )}
 
       {life.games > 0 && <LevelBar points={life.points} />}
-      {life.games > 0 && <SeasonCard season={season} log={seasonLog} onOpen={() => open('season')} />}
-      {life.games > 0 && <NextUnlock life={life} />}
-      {life.games > 0 && <TodayTasks log={tasks} week={week} goo={goo} onShop={() => open('shop')} />}
-
-      {target && (
-        <p className="target">
-          Next to beat in your club: <b>{target.name}</b> · {target.score.toLocaleString()}
-        </p>
-      )}
-
-      {/* A card like the daily jar, so Play stays the one loud button. */}
-      <button className="home-daily" onClick={() => open('fight')}>
-        <span className="home-daily-head">
-          <b>Fight a friend</b>
-          <span className="chip fresh">Fight</span>
-        </span>
-        <small>Live, with a code · 3 minutes</small>
-      </button>
-
+      {/* The day's reasons to come back first: the daily jar and the week's twist, right under Play */}
       <button className="home-daily" onClick={() => open('daily')}>
         <span className="home-daily-head">
           <b>
@@ -163,8 +145,27 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
           ))}
         </span>
       </button>
-
       {life.games > 0 && <TwistCard twist={twist} log={twistLog} onPlay={onTwist} />}
+      {life.games > 0 && <SeasonCard season={season} log={seasonLog} onOpen={() => open('season')} />}
+      {life.games > 0 && <TodayTasks log={tasks} week={week} goo={goo} onShop={() => open('shop')} />}
+      {life.games > 0 && <NextUnlock life={life} />}
+
+      {target && (
+        <p className="target">
+          Next to beat in your club: <b>{target.name}</b> · {target.score.toLocaleString()}
+        </p>
+      )}
+
+      {/* A card like the daily jar, so Play stays the one loud button. */}
+      <button className="home-daily" onClick={() => open('fight')}>
+        <span className="home-daily-head">
+          <b>Fight a friend</b>
+          <span className="chip fresh">Fight</span>
+        </span>
+        <small>Live, with a code · 3 minutes</small>
+      </button>
+
+
 
       {!isInstalled() && (
         <button className="install-chip" onClick={() => open('install')}>

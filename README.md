@@ -254,3 +254,22 @@ Owner's bug: anyone could change their nickname to "Rinny" and show up on the bo
 - **Limits:** one owner holds up to 10 names (the oldest is let go), so nobody can hoard names. Names compare without capitals or extra spaces.
 - **Setup:** run `supabase/slime_records.sql` again for this. Until then names work as before.
 - 1.12.1: when a goo pack can't be bought, the shop shows the checkout's own reason (not signed in, a pack without a price yet, payments not set up) instead of a general line.
+
+## Fitting every player (1.13.0)
+
+From the third month-long play test (month 1: 6/10):
+
+- **Tasks fit how the child really plays** (`src/game/habits.js`): the last week's games (games on a day they play, their median score, their usual biggest slime) size today's three tasks and the week's seven. A task never asks for more games than the child usually plays, plus one, and the first task of the day is always the easy one. A week started late is shorter, so the first chest can still be won.
+- **Seasons:**
+  - The track has 25 steps, with the crown at 25 and 15 stars a step.
+  - A player behind the season's pace earns **double stars** until they catch up (`isBehind`).
+  - In the month simulation, a child playing 2 games a day reaches the crown on about day 24, 3 games a day on about day 18, and a keen player on about day 11.
+  - After the crown, every step pays goo and every fifth step pays four times as much.
+- **Weekly twists:**
+  - Twist specials thin out as the heat rises, so Boom week and Rainbow week games no longer run for 15 minutes.
+  - Gold rush always passes the gold on.
+  - Four new twists: Heavy week, Slippery week, Sticky week and Big drops (ten in all).
+- **Jar ranks** are for games played in a jar: Bronze at 10, Silver at 25, Gold at 50 and Crystal at 100 (`life.jarGames`). Every child can reach them.
+- **The shop:** looks from a theme whose season has been come to the weekly shelf too, at a goo price. The crowns stay track-only.
+- **Home** puts the daily jar and the weekly twist right under Play.
+- A new player who closes the how-to-play demo with ✕ goes straight into their first game.

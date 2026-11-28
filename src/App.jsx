@@ -21,6 +21,7 @@ import { extrasAfterGame } from './game/afterGame.js';
 import { seasonAt, seasonLog } from './game/season.js';
 import { twistForWeek, twistLog, weekKey } from './game/twist.js';
 import { weeklyLog } from './game/weekly.js';
+import { habitsOf, withGame } from './game/habits.js';
 import SeasonTrack from './components/SeasonTrack.jsx';
 import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
@@ -397,7 +398,9 @@ export default function App() {
   const seasonNow = seasonLog(extras.season, season);
   const twistNow = twistForWeek();
   const twistBest = twistLog(extras.twist);
-  const weekNow = weeklyLog(extras.weekly, weekKey(), life.points);
+  // How this player really plays (the last week's games), to size new tasks to them.
+  const habitsNow = () => habitsOf(store.get('slime.playLog', []), dayKey());
+  const weekNow = weeklyLog(extras.weekly, weekKey(), habitsNow(), dayKey());
   const shelf = weeklyShelf(extras.shelf, weekKey(), owned);
   // The week's shelf is kept, so it stays the same after buying from it.
   useEffect(() => {
@@ -705,7 +708,7 @@ export default function App() {
         let gooGained = 0;
         let tasksNews = { finished: [], allDone: false };
         if (!isFight) {
-          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points), { score: finalScore, top, run, jarId: isFight ? null : game.jar.id });
+          tasksNews = tasksAfterGame(tasksToday(taskLogRef.current, dayKey(), lifeRef.current.points, habitsOf(store.get('slime.playLog', []), dayKey())), { score: finalScore, top, run, jarId: isFight ? null : game.jar.id });
           store.set('slime.tasks', tasksNews.log);
           setTaskLog(tasksNews.log);
           gooGained += tasksNews.goo;
@@ -719,9 +722,11 @@ export default function App() {
         if (!isFight) {
           longer = extrasAfterGame(
             { season: store.get('slime.season', null), weekly: store.get('slime.weekly', null), freezes: store.get('slime.freezes', null), twist: store.get('slime.twist', null), owned: store.get('slime.owned', []) },
-            { score: finalScore, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarBestBefore: starJar ? (lifeRef.current.jarBest?.[starJar] ?? 0) : 0, points: lifeRef.current.points },
+            { score: finalScore, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarGamesBefore: starJar ? (lifeRef.current.jarGames?.[starJar] ?? 0) : 0, habits: habitsOf(store.get('slime.playLog', []), dayKey()) },
           );
           saveExtras({ season: longer.season, weekly: longer.weekly, freezes: longer.freezes, twist: longer.twist });
+          // This game joins the play log that sizes the coming days' tasks.
+          store.set('slime.playLog', withGame(store.get('slime.playLog', []), dayKey(), finalScore, top));
           store.set('slime.owned', longer.owned);
           setOwned(longer.owned);
           gooGained += longer.goo;
@@ -1257,7 +1262,9 @@ export default function App() {
               sfx.click();
               store.set('slime.howtoSeen', true);
               setIsHowToOpen(false);
-              if (play && phase === 'home') start(null);
+              // A brand-new player goes straight into their first game either way (round 3 of the play-test: ✕ left
+              // them on a busy home page).
+              if ((play || lifeRef.current.games === 0) && phase === 'home') start(null);
             }}
           />
         </div>
@@ -1545,7 +1552,7 @@ export default function App() {
               onPlay={() => start(null)}
               savedRun={savedRun}
               onContinue={continueRun}
-              tasks={tasksToday(taskLog, dayKey(), life.points)}
+              tasks={tasksToday(taskLog, dayKey(), life.points, habitsNow())}
               week={weekNow}
               season={season}
               seasonLog={seasonNow}

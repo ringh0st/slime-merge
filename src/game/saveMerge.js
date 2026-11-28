@@ -14,6 +14,7 @@ function combineLife(a = {}, b = {}) {
   for (const key of ['points', 'games', 'best', 'kings', 'rocks', 'bestCombo', 'dailies', 'rainbows', 'bestStreak']) life[key] = maxOf(a[key], b[key]);
   life.jarBest = maxEach(a.jarBest, b.jarBest);
   life.jarTop = maxEach(a.jarTop, b.jarTop);
+  life.jarGames = maxEach(a.jarGames, b.jarGames);
   life.jarStars = countJarStars(life.jarBest, life.jarTop);
   life.goldens = union(a.goldens, b.goldens).sort((x, y) => x - y);
   return life;

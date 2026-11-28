@@ -14,6 +14,8 @@ export const EMPTY_LIFE = {
   // Per jar (by id): the best score and the biggest slime made there, for the jar stars.
   jarBest: {},
   jarTop: {},
+  // Games played in each jar (normal games), for the jar ranks.
+  jarGames: {},
   jarStars: 0,
   // Every tier made golden at least once (golden slimes, engine.js).
   goldens: [],
@@ -34,18 +36,19 @@ export const JAR_STARS = [
 ];
 
 /**
- * Ranks past the six stars (round 2 of the play-test: a month in, a jar's stars were done and its best stopped
- * mattering): a frame on the jar's tile and goo once, at a best of 7,000, 8,500, 10,000 and 12,000.
+ * Ranks in every jar, for the games played there (round 3 of the play-test: ranks by best score, from 7,000, were
+ * out of reach for children, so nobody saw them): a frame on the jar's tile and goo once, at 10, 25, 50 and 100
+ * games. A long chase in each of the seventeen jars that anyone can follow.
  */
 export const JAR_RANKS = [
-  { id: 'bronze', name: 'Bronze', at: 7000, goo: 100 },
-  { id: 'silver', name: 'Silver', at: 8500, goo: 150 },
-  { id: 'gold', name: 'Gold', at: 10000, goo: 250 },
-  { id: 'crystal', name: 'Crystal', at: 12000, goo: 400 },
+  { id: 'bronze', name: 'Bronze', at: 10, goo: 100 },
+  { id: 'silver', name: 'Silver', at: 25, goo: 150 },
+  { id: 'gold', name: 'Gold', at: 50, goo: 250 },
+  { id: 'crystal', name: 'Crystal', at: 100, goo: 400 },
 ];
 
-/** A jar's rank for its best score (null below Bronze). */
-export const jarRankOf = (best) => [...JAR_RANKS].reverse().find((rank) => best >= rank.at) ?? null;
+/** A jar's rank for the games played in it (null below Bronze). */
+export const jarRankOf = (games) => [...JAR_RANKS].reverse().find((rank) => games >= rank.at) ?? null;
 
 /** Which of a jar's stars are earned: [true, false, …] in JAR_STARS order. */
 export const jarStarsOf = (life, jarId) => JAR_STARS.map((star) => star.test(life.jarBest?.[jarId] ?? 0, life.jarTop?.[jarId] ?? -1));
@@ -110,9 +113,11 @@ export const unlockedHats = (life) => goalProgress(life).filter((goal) => goal.i
 export function lifeAfterGame(life, score, run, isDaily, streak = 0, jarId = null, top = -1) {
   const jarBest = { ...life.jarBest };
   const jarTop = { ...life.jarTop };
+  const jarGames = { ...life.jarGames };
   if (jarId) {
     jarBest[jarId] = Math.max(jarBest[jarId] ?? 0, score);
     jarTop[jarId] = Math.max(jarTop[jarId] ?? -1, top);
+    jarGames[jarId] = (jarGames[jarId] ?? 0) + 1;
   }
   return {
     points: life.points + score,
@@ -126,6 +131,7 @@ export function lifeAfterGame(life, score, run, isDaily, streak = 0, jarId = nul
     bestStreak: Math.max(life.bestStreak ?? 0, streak),
     jarBest,
     jarTop,
+    jarGames,
     jarStars: countJarStars(jarBest, jarTop),
     goldens: [...new Set([...(life.goldens ?? []), ...(run.goldens ?? [])])].sort((a, b) => a - b),
   };

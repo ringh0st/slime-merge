@@ -424,7 +424,7 @@ export class Game {
 
   /**
    * The weekly twist's piece rules (twist.js), or null: { specialChance, rainbowShare, bombShare, goldenChance,
-   * biggestDrop }. Set before start or restore.
+   * goldenPassOn, biggestDrop, noDrips }. Set before start or restore.
    */
   setTwist(pieces) {
     this.twist = pieces ?? null;
@@ -439,8 +439,9 @@ export class Game {
     // Hotter: fewer of the smallest slimes, more of the biggest that drop.
     const h = this.heat();
     const weights = [DROP_WEIGHTS[0] - 3 * h, DROP_WEIGHTS[1] - 2 * h, DROP_WEIGHTS[2], DROP_WEIGHTS[3] + 2 * h, DROP_WEIGHTS[4] + 3 * h];
-    // Tiny drops (a weekly twist): only the smallest slimes.
+    // Tiny drops (a weekly twist): only the smallest slimes; Big drops: no Drips.
     if (this.twist?.biggestDrop != null) weights.splice(this.twist.biggestDrop + 1);
+    if (this.twist?.noDrips) weights[0] = 0;
     const total = weights.reduce((a, b) => a + b, 0);
     let x = this.rng() * total;
     for (let i = 0; i < weights.length; i++) {
@@ -459,7 +460,10 @@ export class Game {
     if (this.drops >= 18 + late && this.drops % Math.max(3, 7 - h) === 0) return { tier: ROCK_TIER };
     const isDue = !this.hadSpecial && this.drops >= FIRST_SPECIAL_BY_DROP + late;
     const twist = this.twist ?? {};
-    if (this.drops >= SPECIALS_FROM_DROP + late && (this.rng() < (twist.specialChance ?? SPECIAL_CHANCE) || isDue)) {
+    // A twist's extra specials thin out as the heat rises (round 3 of the play-test: in Boom week a game went on for
+    // 15 minutes; in Rainbow week every game made a King).
+    const specialChance = twist.specialChance != null ? Math.max(SPECIAL_CHANCE * 0.6, twist.specialChance - 0.03 * h) : SPECIAL_CHANCE;
+    if (this.drops >= SPECIALS_FROM_DROP + late && (this.rng() < specialChance || isDue)) {
       this.hadSpecial = true;
       const pick = this.rng();
       const rainbows = twist.rainbowShare ?? 0.4;
@@ -852,7 +856,7 @@ export class Game {
       // bigger golden slimes stay rare (play-test: one golden drop collected seven of the ten in one game). Not the
       // game's own random: merges differ from player to player, and the daily jar's pieces must stay the same.
       const golden = Boolean(a.plugin.golden || b.plugin.golden);
-      const keepsGold = golden && Math.random() < GOLDEN_PASS_ON;
+      const keepsGold = golden && Math.random() < (this.twist?.goldenPassOn ?? GOLDEN_PASS_ON);
       let gained;
       if (t === TIERS.length - 1) {
         // Two kings: a royal explosion and they vanish.

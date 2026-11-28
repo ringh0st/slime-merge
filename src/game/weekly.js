@@ -1,36 +1,36 @@
 // Seven tasks a week with a chest for all seven (round 2 of the play-test: the daily tasks were done in a game or two
-// and a month in nothing asked for more). A week is a UTC week from Monday. Sizes grow with the player's level, so a
-// long-time player still has something to reach for.
+// and a month in nothing asked for more). A week is a UTC week from Monday. Sizes follow how the player really plays
+// (habits.js; round 3: sizes by lifetime level were out of reach for children who play a little), and a week started
+// late is shorter, so the first chest can still be won.
 import { randomFrom } from './random.js';
-import { levelFor } from './level.js';
+import { NEW_PLAYER } from './habits.js';
 
 export const WEEKLY_TASK_GOO = 40;
 /** The chest for all seven. */
 export const WEEKLY_CHEST = { goo: 300, freezes: 1 };
 
-/** The kinds, each counted from finished games (`of`) and the week's other doings. */
+const roundTo = (n, step) => Math.max(step, Math.round(n / step) * step);
+
+/**
+ * The kinds, each sized from the player's habits (h: games on a day they play, median score) and `days`, the days
+ * left in the week (7, or fewer for a week started late), and counted from finished games (`of`).
+ */
 const KINDS = {
-  points: { text: (t) => `Score ${t.n.toLocaleString()} points this week`, sizes: [20000, 40000, 70000], of: (g) => g.score },
-  games: { text: (t) => `Play ${t.n} games`, sizes: [10, 15, 25], of: () => 1 },
-  dailies: { text: (t) => `Play the daily jar on ${t.n} days`, sizes: [3, 4, 5], of: (g) => (g.isDaily ? 1 : 0) },
-  twist: { text: (t) => `Play the weekly twist ${t.n} times`, sizes: [2, 3, 5], of: (g) => (g.isTwist ? 1 : 0) },
-  kings: { text: (t) => `Make ${t.n === 1 ? 'a King' : `${t.n} Kings`}`, sizes: [1, 2, 3], of: (g) => g.run.kings },
-  tasks: { text: (t) => `Finish ${t.n} daily tasks`, sizes: [6, 9, 12], of: (g) => g.tasksDone },
-  jars: { text: (t) => `Play ${t.n} different jars`, sizes: [3, 4, 6], of: () => 0, distinct: true },
-  big: { text: (t) => `Score ${t.n.toLocaleString()} in one game`, sizes: [3000, 4500, 6000], of: (g) => g.score, best: true },
-  combo: { text: (t) => `Reach a ${t.n}× combo`, sizes: [5, 6, 7], of: (g) => g.run.maxCombo, best: true },
-  rocks: { text: (t) => `Crack ${t.n} rocks`, sizes: [25, 40, 60], of: (g) => g.run.rocks },
+  points: { text: (t) => `Score ${t.n.toLocaleString()} points this week`, size: (h, days) => roundTo(h.games * h.score * 0.7 * Math.min(days, 4), 1000), of: (g) => g.score },
+  games: { text: (t) => `Play ${t.n} games`, size: (h, days) => Math.max(3, Math.round(h.games * Math.min(days, 4))), of: () => 1 },
+  dailies: { text: (t) => `Play the daily jar on ${t.n} days`, size: (_h, days) => Math.max(1, Math.min(4, days - 1)), of: (g) => (g.isDaily ? 1 : 0) },
+  twist: { text: (t) => `Play the weekly twist ${t.n} times`, size: (h, days) => Math.max(1, Math.min(days, Math.round(h.games))), of: (g) => (g.isTwist ? 1 : 0) },
+  kings: { text: (t) => `Make ${t.n === 1 ? 'a King' : `${t.n} Kings`}`, size: (h, days) => (h.top >= 8.5 && days >= 5 ? 2 : 1), of: (g) => g.run.kings },
+  tasks: { text: (t) => `Finish ${t.n} daily tasks`, size: (_h, days) => Math.max(2, Math.round(Math.min(days, 4) * 2)), of: (g) => g.tasksDone },
+  jars: { text: (t) => `Play ${t.n} different jars`, size: (_h, days) => Math.min(4, Math.max(2, days - 2)), of: () => 0, distinct: true },
+  big: { text: (t) => `Score ${t.n.toLocaleString()} in one game`, size: (h) => Math.max(1500, roundTo(h.score * 1.3, 500)), of: (g) => g.score, best: true },
+  combo: { text: (t) => `Reach a ${t.n}× combo`, size: (h) => (h.score > 3500 ? 6 : 5), of: (g) => g.run.maxCombo, best: true },
+  rocks: { text: (t) => `Crack ${t.n} rocks`, size: (h, days) => Math.max(10, Math.round(h.games * Math.min(days, 4) * 4)), of: (g) => g.run.rocks },
 };
 const KIND_IDS = Object.keys(KINDS);
 
-/** How big the week's tasks are for this player: 0 below level 8, 1 to level 20, 2 after. */
-const sizeFor = (points) => {
-  const { level } = levelFor(points);
-  return level < 8 ? 0 : level < 20 ? 1 : 2;
-};
-
-/** The week's seven tasks (seven of the ten kinds, the same for everyone at a size), from the week's Monday. */
-export function weeklyTasksFor(week, points) {
+/** The week's seven tasks (seven of the ten kinds, the same kinds for everyone), sized to the player. */
+export function weeklyTasksFor(week, habits = NEW_PLAYER, daysLeft = 7) {
   const r = randomFrom(`weekly-${week}`);
   // A shuffle by the week's random source (the same in every browser), then the first seven.
   const kinds = [...KIND_IDS];
@@ -39,15 +39,23 @@ export function weeklyTasksFor(week, points) {
     [kinds[i], kinds[j]] = [kinds[j], kinds[i]];
   }
   kinds.length = 7;
-  const size = sizeFor(points);
-  return kinds.map((kind) => ({ kind, n: KINDS[kind].sizes[size], have: 0, ...(KINDS[kind].distinct ? { seen: [] } : {}) }));
+  return kinds.map((kind) => ({ kind, n: KINDS[kind].size(habits, daysLeft), have: 0, ...(KINDS[kind].distinct ? { seen: [] } : {}) }));
 }
 
 export const weeklyText = (task) => KINDS[task.kind].text(task);
 export const weeklyDone = (task) => task.have >= task.n;
 
-/** The saved weekly log if it is this week's, else a fresh one. */
-export const weeklyLog = (saved, week, points) => (saved?.week === week ? saved : { week, tasks: weeklyTasksFor(week, points), paid: [], chestPaid: false });
+const DAY_MS = 86400000;
+
+/**
+ * The saved weekly log if it is this week's, else a fresh one sized to the player and to the days left in the week
+ * (`today`, a day key: a player who starts on a Saturday gets a short week they can still finish).
+ */
+export function weeklyLog(saved, week, habits, today = week) {
+  if (saved?.week === week) return saved;
+  const daysLeft = 7 - Math.max(0, Math.min(6, Math.round((new Date(`${today}T00:00:00Z`) - new Date(`${week}T00:00:00Z`)) / DAY_MS)));
+  return { week, tasks: weeklyTasksFor(week, habits, daysLeft), paid: [], chestPaid: false };
+}
 
 /**
  * The log after a finished game: { log, goo, done: [texts just finished], chest (true when all seven just got done) }.

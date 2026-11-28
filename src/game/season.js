@@ -1,4 +1,4 @@
-// Seasons: four weeks each, with a free track of 30 steps (play-test, round 2: a month in, every unlockable was
+// Seasons: four weeks each, with a free track of 25 steps (play-test, round 2: a month in, every unlockable was
 // gone and nothing new came). Steps fill with season stars from every game, task and daily jar; each step pays goo,
 // a streak freeze or one of the season's own looks. Four themes take turns, so each comes back after 16 weeks
 // (nothing is "now or never"); a look already owned pays goo instead. Past step 30 every step is a goo chest.
@@ -9,7 +9,7 @@ export const SEASON_DAYS = 28;
 /** Monday 23 November 2026, the first day of season 1 (UTC, like the daily jar). */
 const SEASON_EPOCH = Date.UTC(2026, 10, 23);
 
-export const SEASON_STEPS = 30;
+export const SEASON_STEPS = 25;
 /** Season stars for one step. */
 export const STEP_STARS = 15;
 /** What a step past the last one pays. */
@@ -40,24 +40,34 @@ export function seasonAt(date = new Date()) {
 }
 
 /**
- * The 30 steps of a theme's track. Looks at 5, 10, 15, 20 and the big one at 30; freezes at 8 and 22; goo between,
- * growing along the way.
+ * The 25 steps of a theme's track (round 3 of the play-test: at 30 steps a child playing 2–3 games a day never
+ * reached the crown). Looks at 4, 8, 13, 18 and the big one at 25; freezes at 6 and 16; goo between, growing along
+ * the way.
  */
 export function seasonTrack(theme) {
   const looks = {
-    5: { kind: 'hat', id: theme.hats[0] },
-    10: { kind: 'face', id: theme.face },
-    15: { kind: 'hat', id: theme.hats[1] },
-    20: { kind: 'palette', id: theme.palette },
-    30: { kind: 'hat', id: theme.hats[2], big: true },
+    4: { kind: 'hat', id: theme.hats[0] },
+    8: { kind: 'face', id: theme.face },
+    13: { kind: 'hat', id: theme.hats[1] },
+    18: { kind: 'palette', id: theme.palette },
+    25: { kind: 'hat', id: theme.hats[2], big: true },
   };
   return Array.from({ length: SEASON_STEPS }, (_, i) => {
     const step = i + 1;
     if (looks[step]) return looks[step];
-    if (step === 8 || step === 22) return { kind: 'freeze', n: 1 };
-    if (step === 25) return { kind: 'goo', n: 300 };
-    return { kind: 'goo', n: step < 10 ? 40 : step < 20 ? 60 : 80 };
+    if (step === 6 || step === 16) return { kind: 'freeze', n: 1 };
+    if (step === 21) return { kind: 'goo', n: 300 };
+    return { kind: 'goo', n: step < 8 ? 40 : step < 16 ? 60 : 80 };
   });
+}
+
+/**
+ * Catch-up: a player behind the season's pace (where a steady player would be by this day) earns double stars until
+ * they catch up, so a late start or a slow week can still reach the crown.
+ */
+export function isBehind(log, season) {
+  const day = SEASON_DAYS - season.daysLeft;
+  return stepOf(log.stars) < (SEASON_STEPS * day) / SEASON_DAYS - 1;
 }
 
 /** Season stars a finished game earns: 1 for every 1,000 points (up to 8), twice that in the weekly twist. */
@@ -81,7 +91,8 @@ export function addSeasonStars(log, stars, theme, owns) {
   const track = seasonTrack(theme);
   const rewards = [];
   for (let step = log.paid + 1; step <= stepOf(next.stars); step++) {
-    const reward = track[step - 1] ?? { kind: 'goo', n: EXTRA_STEP_GOO, extra: true };
+    // Past the crown: goo every step, and a bigger pile every fifth.
+    const reward = track[step - 1] ?? { kind: 'goo', n: (step - SEASON_STEPS) % 5 === 0 ? EXTRA_STEP_GOO * 4 : EXTRA_STEP_GOO, extra: true };
     rewards.push(reward.id && owns(reward.id) ? { step, kind: 'goo', n: OWNED_LOOK_GOO, asGoo: reward } : { step, ...reward });
   }
   next.paid = Math.max(log.paid, stepOf(next.stars));

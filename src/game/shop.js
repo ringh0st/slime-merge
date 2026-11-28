@@ -4,6 +4,7 @@
 // looks from a big pool (`weeklyShelf`), the rest come round in later weeks, and what is bought is kept for good.
 import { randomFrom } from './random.js';
 import { EXTRA_PALETTES } from './extraArt.js';
+import { SEASON_THEMES, seasonAt } from './season.js';
 
 /** Each palette is the ten slime colors, Drip to King. */
 export const PALETTES = {
@@ -62,29 +63,41 @@ export const SHOP_ITEMS = [
   { id: 'antenna', kind: 'hat', name: 'Alien antennae', price: 700 },
 ];
 
-/** The season looks (season.js): not for sale, won on the season track. */
+/**
+ * The season looks (season.js), won on the season track. After its season is over a theme's looks can come to the
+ * shop's shelf too, at a goo price (round 3 of the play-test: a keen player bought the shop out in about two months);
+ * the crowns (`crown`) stay prizes of the track only.
+ */
 export const SEASON_LOOKS = [
-  { id: 'earmuffs', kind: 'hat', name: 'Earmuffs' },
-  { id: 'antlers', kind: 'hat', name: 'Antlers' },
-  { id: 'icecrown', kind: 'hat', name: 'Ice crown' },
-  { id: 'daisies', kind: 'hat', name: 'Daisy chain' },
-  { id: 'ladybug', kind: 'hat', name: 'Ladybug' },
-  { id: 'petalcrown', kind: 'hat', name: 'Petal crown' },
-  { id: 'sunhat', kind: 'hat', name: 'Sun hat' },
-  { id: 'snorkel', kind: 'hat', name: 'Snorkel' },
-  { id: 'sunburst', kind: 'hat', name: 'Sun crown' },
-  { id: 'witch', kind: 'hat', name: 'Witch hat' },
-  { id: 'leaf', kind: 'hat', name: 'Leaf cap' },
-  { id: 'acorncrown', kind: 'hat', name: 'Acorn crown' },
-  { id: 'rosy', kind: 'face', name: 'Rosy cheeks' },
-  { id: 'hearteyes', kind: 'face', name: 'Heart eyes' },
-  { id: 'starfreckles', kind: 'face', name: 'Star freckles' },
-  { id: 'catnose', kind: 'face', name: 'Kitty face' },
-  { id: 'frost', kind: 'palette', name: 'Frost slimes' },
-  { id: 'meadow', kind: 'palette', name: 'Meadow slimes' },
-  { id: 'tropical', kind: 'palette', name: 'Tropical slimes' },
-  { id: 'harvest', kind: 'palette', name: 'Harvest slimes' },
+  { id: 'earmuffs', kind: 'hat', name: 'Earmuffs', theme: 'snow', price: 1200 },
+  { id: 'antlers', kind: 'hat', name: 'Antlers', theme: 'snow', price: 1200 },
+  { id: 'icecrown', kind: 'hat', name: 'Ice crown', theme: 'snow', crown: true },
+  { id: 'daisies', kind: 'hat', name: 'Daisy chain', theme: 'bloom', price: 1200 },
+  { id: 'ladybug', kind: 'hat', name: 'Ladybug', theme: 'bloom', price: 1200 },
+  { id: 'petalcrown', kind: 'hat', name: 'Petal crown', theme: 'bloom', crown: true },
+  { id: 'sunhat', kind: 'hat', name: 'Sun hat', theme: 'sunny', price: 1200 },
+  { id: 'snorkel', kind: 'hat', name: 'Snorkel', theme: 'sunny', price: 1200 },
+  { id: 'sunburst', kind: 'hat', name: 'Sun crown', theme: 'sunny', crown: true },
+  { id: 'witch', kind: 'hat', name: 'Witch hat', theme: 'harvest', price: 1200 },
+  { id: 'leaf', kind: 'hat', name: 'Leaf cap', theme: 'harvest', price: 1200 },
+  { id: 'acorncrown', kind: 'hat', name: 'Acorn crown', theme: 'harvest', crown: true },
+  { id: 'rosy', kind: 'face', name: 'Rosy cheeks', theme: 'snow', price: 900 },
+  { id: 'hearteyes', kind: 'face', name: 'Heart eyes', theme: 'bloom', price: 900 },
+  { id: 'starfreckles', kind: 'face', name: 'Star freckles', theme: 'sunny', price: 900 },
+  { id: 'catnose', kind: 'face', name: 'Kitty face', theme: 'harvest', price: 900 },
+  { id: 'frost', kind: 'palette', name: 'Frost slimes', theme: 'snow', price: 1200 },
+  { id: 'meadow', kind: 'palette', name: 'Meadow slimes', theme: 'bloom', price: 1200 },
+  { id: 'tropical', kind: 'palette', name: 'Tropical slimes', theme: 'sunny', price: 1200 },
+  { id: 'harvest', kind: 'palette', name: 'Harvest slimes', theme: 'harvest', price: 1200 },
 ];
+
+/** Everything the shelf can offer in a week: the shop's looks, and the looks of themes whose season has been. */
+function shelfPool(week) {
+  const season = seasonAt(new Date(`${week}T00:00:00Z`));
+  const past = new Set(SEASON_THEMES.slice(0, Math.min(SEASON_THEMES.length, season.number - 1)).map((theme) => theme.id));
+  past.delete(season.theme.id);
+  return [...SHOP_ITEMS, ...SEASON_LOOKS.filter((look) => !look.crown && past.has(look.theme))];
+}
 
 /** Any look by id (shop or season), for names and pictures. */
 export const lookById = (id) => SHOP_ITEMS.find((item) => item.id === id) ?? SEASON_LOOKS.find((item) => item.id === id);
@@ -101,13 +114,14 @@ export const SHELF_SIZE = 6;
 export function weeklyShelf(saved, week, owned) {
   if (saved?.week === week) return saved;
   const r = randomFrom(`shop-${week}`);
+  const pool = shelfPool(week);
   const ids = [];
   for (const kind of ['palette', 'hat', 'face']) {
-    const left = SHOP_ITEMS.filter((item) => item.kind === kind && !owned.includes(item.id));
+    const left = pool.filter((item) => item.kind === kind && !owned.includes(item.id));
     for (let n = 0; n < 2 && left.length; n++) ids.push(left.splice(Math.floor(r() * left.length), 1)[0].id);
   }
   // A kind already bought out leaves room for more of the others.
-  const rest = SHOP_ITEMS.filter((item) => !owned.includes(item.id) && !ids.includes(item.id));
+  const rest = pool.filter((item) => !owned.includes(item.id) && !ids.includes(item.id));
   while (ids.length < SHELF_SIZE && rest.length) ids.push(rest.splice(Math.floor(r() * rest.length), 1)[0].id);
   return { week, ids };
 }

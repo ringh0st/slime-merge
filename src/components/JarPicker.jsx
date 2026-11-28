@@ -62,6 +62,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
   const isShownOpen = isJarOpen(shown, lifetimePoints);
   const stars = jarStarsOf(life, shown.id);
   const best = life.jarBest?.[shown.id] ?? 0;
+  const playedHere = life.jarGames?.[shown.id] ?? 0;
   const play = () => (openGame && openGame.jar.id !== shown.id ? setAsked(shown) : onStart(shown.id));
   const pick = (jar) => {
     setShown(jar);
@@ -79,7 +80,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
           const isNext = next?.jar.id === jar.id;
           const earned = jarStarsOf(life, jar.id).filter(Boolean).length;
           // A rank past the six stars shows as a colored frame.
-          const rank = isOpen ? jarRankOf(life.jarBest?.[jar.id] ?? 0) : null;
+          const rank = isOpen ? jarRankOf(life.jarGames?.[jar.id] ?? 0) : null;
           return (
             <li key={jar.id}>
               <button
@@ -144,12 +145,12 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
           <b>{shown.name}</b>
           <small>{shown.blurb}</small>
           {isShownOpen && <small className="jar-hero-best">Best {best.toLocaleString()}</small>}
-          {/* After the six stars: the ranks, each a best to reach */}
-          {isShownOpen && (best >= 6000 || stars.every(Boolean)) && (
-            <span className="jar-ranks" aria-label={`Ranks: ${JAR_RANKS.map((r) => `${r.name} at ${r.at.toLocaleString()}`).join(', ')}`}>
+          {/* The jar's ranks, for games played here: a gem lights at 10, 25, 50 and 100 games */}
+          {isShownOpen && (
+            <span className="jar-ranks" aria-label={`${playedHere} games played here. Ranks: ${JAR_RANKS.map((r) => `${r.name} at ${r.at} games`).join(', ')}`}>
               {JAR_RANKS.map((r) => (
-                <i key={r.id} className={`rank-badge rank-${r.id} ${best >= r.at ? 'on' : ''}`} title={`${r.name}: ${r.at.toLocaleString()}`}>
-                  ◆<small>{r.at / 1000}k</small>
+                <i key={r.id} className={`rank-badge rank-${r.id} ${playedHere >= r.at ? 'on' : ''}`} title={`${r.name}: ${r.at} games`}>
+                  ◆<small>{r.at}</small>
                 </i>
               ))}
             </span>
