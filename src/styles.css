@@ -5168,3 +5168,145 @@ a.icon-btn {
     display: none;
   }
 }
+
+/* Reporting a name on a board: a quiet flag, asked first */
+.report-flag,
+.report-ask button {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  padding: 6px;
+  opacity: 0.55;
+}
+.report-flag:hover,
+.report-flag:focus-visible {
+  opacity: 1;
+}
+.report-ask {
+  display: inline-flex;
+  align-items: center;
+}
+.report-ask button {
+  opacity: 1;
+  font: 600 13px 'Fredoka', system-ui, sans-serif;
+}
+.report-ask button:first-child {
+  color: #c0395f;
+}
+.report-done {
+  padding: 6px;
+  color: #23866a;
+  font-weight: 700;
+}
+.owner-reports {
+  margin-top: 14px;
+  text-align: left;
+}
+.owner-reports ul {
+  list-style: none;
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+.owner-reports li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  background: var(--glass);
+}
+.owner-reports li b {
+  flex: 1;
+}
+.owner-reports li.reviewed {
+  opacity: 0.6;
+}
+.owner-reports small {
+  color: var(--muted);
+}
+/* A row has the report flag at its end (none on the player's own row, which keeps the old four columns) */
+.record-row:has(.report-flag, .report-ask, .report-done) {
+  grid-template-columns: 26px 34px 1fr auto auto;
+  padding-right: 4px;
+}
+.privacy-link {
+  margin-top: -4px;
+  color: var(--muted);
+  font-size: 13.5px;
+}
+
+/* The name form: a mark in the field (free ✓ or taken ✗), a line saying so, and free names like a taken one */
+.name-field {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  display: flex;
+}
+.name-field input {
+  flex: 1;
+  min-width: 0;
+}
+.name-field.free input {
+  box-shadow: inset 0 0 0 2px #4fd6a8;
+}
+.name-field.taken input {
+  box-shadow: inset 0 0 0 2px #ff7aa8;
+}
+.name-mark {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  translate: 0 -50%;
+  font-style: normal;
+  font-weight: 700;
+  color: #23866a;
+  pointer-events: none;
+}
+.name-field.taken .name-mark {
+  color: #c0395f;
+}
+.name-status {
+  flex-basis: 100%;
+  min-height: 1.3em;
+  margin: 2px 0 0;
+  color: #23866a;
+  font-size: 14px;
+  text-align: left;
+}
+.name-status.bad {
+  color: #c0395f;
+}
+.name-suggestions {
+  flex-basis: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.name-suggestions small {
+  color: var(--muted);
+  font-size: 13.5px;
+}
+.name-suggestion {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 10px;
+  color: var(--accent-deep);
+  background: var(--glass-strong);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  font: 600 15px 'Fredoka', system-ui, sans-serif;
+}
+.name-form .name-status,
+.name-form .name-suggestions {
+  grid-column: 1 / -1;
+}
+/* The name form on one line: the field, Save, and ✕ (it wrapped onto a line of its own) */
+.save-score.name-form {
+  grid-template-columns: 1fr auto auto;
+}
+.save-score.name-form .btn.cancel {
+  min-width: 0;
+  width: 44px;
+}

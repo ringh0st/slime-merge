@@ -37,7 +37,7 @@ create table if not exists public.slime_hidden_names (
 );
 alter table public.slime_hidden_names enable row level security;
 revoke all on public.slime_hidden_names from anon, authenticated;
--- The report button was removed; these clear away what an earlier version of this file made.
+-- An earlier report button (removed, then brought back as slime_report_name(text, text) below): its leftovers.
 drop function if exists public.slime_report_name(text);
 drop table if exists public.slime_reports;
 
@@ -50,6 +50,113 @@ security definer
 set search_path = public
 as $$
   select exists (select 1 from public.slime_hidden_names h where lower(h.name) = lower(p_name));
+$$;
+
+-- Reporting a name (App Store rule for things players make: a filter, a way to report, a way to act). Any player can
+-- report a name once; three different players' reports hide it from every board at once, until the owner looks at it
+-- on the admin page (?stats) and hides it for good or shows it again.
+create table if not exists public.slime_name_reports (
+  name_key text primary key,
+  name text not null,
+  reports integer not null default 0,
+  reviewed boolean not null default false,
+  last_at timestamptz not null default now()
+);
+create table if not exists public.slime_name_reporters (
+  name_key text not null,
+  reporter_hash text not null,
+  created_at timestamptz not null default now(),
+  primary key (name_key, reporter_hash)
+);
+alter table public.slime_name_reports enable row level security;
+alter table public.slime_name_reporters enable row level security;
+revoke all on public.slime_name_reports from anon, authenticated;
+revoke all on public.slime_name_reporters from anon, authenticated;
+
+/** How many different players' reports hide a name until the owner looks at it. */
+create or replace function public._slime_report_limit()
+returns integer
+language sql
+immutable
+as $$ select 3 $$;
+
+create or replace function public.slime_report_name(p_name text, p_key text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_reporter text := public._slime_owner(p_key);
+  v_key text := public._slime_name_key(p_name);
+  v_count integer;
+begin
+  if v_reporter is null or char_length(v_key) < 2 then
+    raise exception using message = 'Update the game to report a name.';
+  end if;
+  -- A player can't report their own names, and reports at most 20 names a day.
+  if exists (select 1 from public.slime_names where name_key = v_key and owner_hash = v_reporter) then
+    return jsonb_build_object('ok', false);
+  end if;
+  if (select count(*) from public.slime_name_reporters where reporter_hash = v_reporter and created_at > now() - interval '1 day') >= 20 then
+    return jsonb_build_object('ok', true);
+  end if;
+  insert into public.slime_name_reporters (name_key, reporter_hash) values (v_key, v_reporter) on conflict do nothing;
+  if not found then
+    return jsonb_build_object('ok', true);
+  end if;
+  insert into public.slime_name_reports (name_key, name, reports) values (v_key, btrim(p_name), 1)
+  on conflict (name_key) do update set reports = public.slime_name_reports.reports + 1, last_at = now()
+  returning reports into v_count;
+  -- Enough reports, and the owner hasn't already said the name is fine: hidden until the owner looks at it.
+  if v_count >= public._slime_report_limit()
+     and not exists (select 1 from public.slime_name_reports where name_key = v_key and reviewed)
+     and not public._slime_hidden(p_name) then
+    insert into public.slime_hidden_names (name) values (btrim(p_name)) on conflict do nothing;
+  end if;
+  return jsonb_build_object('ok', true);
+end;
+$$;
+
+/** The owner's list of reported names (newest first), or null with a wrong password. */
+create or replace function public.slime_reports(p_password text)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
+    perform pg_sleep(1);
+    return null;
+  end if;
+  return coalesce((
+    select jsonb_agg(jsonb_build_object('name', r.name, 'reports', r.reports, 'reviewed', r.reviewed, 'hidden', public._slime_hidden(r.name)) order by r.reviewed, r.last_at desc)
+    from public.slime_name_reports r
+  ), '[]'::jsonb);
+end;
+$$;
+
+/** The owner hides a name from every board (p_hide) or shows it again (and marks it looked at). */
+create or replace function public.slime_moderate(p_password text, p_name text, p_hide boolean)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
+    perform pg_sleep(1);
+    return false;
+  end if;
+  if p_hide then
+    insert into public.slime_hidden_names (name) values (btrim(p_name)) on conflict do nothing;
+  else
+    delete from public.slime_hidden_names where lower(name) = lower(btrim(p_name));
+  end if;
+  update public.slime_name_reports set reviewed = true where name_key = public._slime_name_key(p_name);
+  return true;
+end;
 $$;
 
 -- Earlier versions of the functions (their arguments or results changed).
@@ -153,6 +260,43 @@ begin
     raise exception using message = 'Update the game to pick a name.';
   end if;
   return jsonb_build_object('ok', public._slime_claim(p_name, v_owner, p_adopt) = 'ok');
+end;
+$$;
+
+/**
+ * Which of these names this player could take (for the name form: a mark while typing, and free suggestions when a
+ * name is taken): the ones that pass the name rules and are theirs already, or nobody's and not on the boards.
+ * At most 8 names a call. Nothing is claimed.
+ */
+create or replace function public.slime_names_free(p_names text[], p_key text)
+returns text[]
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+  v_name text;
+  v_key text;
+  v_holder text;
+  v_free text[] := '{}';
+begin
+  foreach v_name in array coalesce(p_names[1:8], '{}') loop
+    v_name := regexp_replace(btrim(coalesce(v_name, '')), '\s+', ' ', 'g');
+    begin
+      perform public._slime_check_name(v_name);
+    exception when others then
+      continue;
+    end;
+    v_key := public._slime_name_key(v_name);
+    select owner_hash into v_holder from public.slime_names where name_key = v_key;
+    if (v_holder is not null and v_holder = v_owner)
+       or (v_holder is null and not exists (select 1 from public.slime_scores where public._slime_name_key(name) = v_key)) then
+      v_free := v_free || v_name;
+    end if;
+  end loop;
+  return v_free;
 end;
 $$;
 
@@ -453,6 +597,15 @@ revoke all on function public._slime_name_key(text) from public;
 revoke all on function public._slime_claim(text, text, boolean) from public;
 revoke all on function public.slime_claim_name(text, text, boolean) from public;
 revoke all on function public.slime_move_names(text, text) from public;
+revoke all on function public.slime_names_free(text[], text) from public;
+grant execute on function public.slime_names_free(text[], text) to anon, authenticated;
+revoke all on function public._slime_report_limit() from public;
+revoke all on function public.slime_report_name(text, text) from public;
+revoke all on function public.slime_reports(text) from public;
+revoke all on function public.slime_moderate(text, text, boolean) from public;
+grant execute on function public.slime_report_name(text, text) to anon, authenticated;
+grant execute on function public.slime_reports(text) to anon, authenticated;
+grant execute on function public.slime_moderate(text, text, boolean) to anon, authenticated;
 revoke all on function public._slime_check_name(text) from public;
 revoke all on function public.slime_rename(text, text, text) from public;
 grant execute on function public.slime_rename(text, text, text) to anon, authenticated;

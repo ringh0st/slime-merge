@@ -67,6 +67,22 @@ export async function renameTo(oldName, newName) {
   }
 }
 
+/** Which of these names this player could take (nothing is claimed); null when it can't be checked. */
+export async function freeNames(names) {
+  try {
+    return await call('slime_names_free', { p_names: names.map(tidyName), p_key: nameKey() });
+  } catch {
+    return null;
+  }
+}
+
+/** Reports a name on the boards as unkind; quiet when it fails. */
+export const reportName = (name) => call('slime_report_name', { p_name: name, p_key: nameKey() }).catch(() => null);
+/** The owner's list of reported names: [{ name, reports, reviewed, hidden }], null with a wrong password. */
+export const loadReports = (password) => call('slime_reports', { p_password: password }).catch(() => []);
+/** The owner hides a name from every board, or shows it again. */
+export const moderateName = (password, name, hide) => call('slime_moderate', { p_password: password, p_name: name, p_hide: hide });
+
 /** Names claimed with an old key now belong to `to` (signing in: the account's key). Quiet when it fails. */
 export const moveNames = (from, to) => call('slime_move_names', { p_from: from, p_to: to }).catch(() => {});
 

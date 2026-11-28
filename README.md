@@ -305,3 +305,16 @@ Owner's bug: renaming to a name already on the Top board took that name, and tha
 - **Offline,** a new name can't be checked, so it isn't changed.
 - **Testing:** twelve cases (renaming onto a board name, picking it, saving under it with or without a key, the real owner adopting it, renaming a name that isn't yours) were checked on a test database.
 - **Setup:** run slime_records.sql again.
+
+## Ready for the App Store, and names made clear (1.14.0)
+
+- **Checking a name while you type** (`Nickname`, `slime_names_free`): after a short pause the form says whether the name is free (green ✓, "Rini is free!") or someone else's (pink ✗, "Bob is someone else's name."; Save is off). A taken name brings up three free names like it ("Bob Star", "Bob 27"…), one tap each. A chip that turns pink because someone else got the name opens the same suggestions.
+- **Reporting a name** (App Store rule for things players make): a small flag on every other player's row on the boards asks "Report ✕" first. Each player can report a name once and not their own. Three different players' reports hide a name from every board at once. The owner sees reported names on the admin page (`?stats`) and hides or shows each (`slime_report_name`, `slime_reports`, `slime_moderate`).
+- **Privacy policy** (`public/privacy.html`) rewritten to say what the game really keeps:
+  - public nicknames and scores, the random device key, anonymous daily counts, live fights, reports;
+  - the optional website account and goo purchases (Stripe);
+  - children, deleting your data, and contact details.
+- A "Privacy" link is at the bottom of the home page.
+- **APP_STORE.md:** the App Privacy answers are corrected (gameplay content, a random user ID, anonymous usage counts, all not linked to identity and not used for tracking), and the age rating and category advice is updated (not the Kids category).
+- **Tested end to end:** 22 checks in two browsers against the real SQL on a test database (renaming to a board name, capitals, a suggestion, back to the old name, playing after, another player trying the name, an unfriendly name, a direct call, a reload), plus reporting.
+- **Setup:** run slime_records.sql again.

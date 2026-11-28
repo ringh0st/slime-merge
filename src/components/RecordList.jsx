@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import SlimeIcon from './SlimeIcon.jsx';
 import { JARS, jarById } from '../game/jars.js';
+import { reportName } from '../records.js';
 
 /** How often a board on screen looks for new scores. */
 const REFRESH_MS = 8000;
@@ -16,6 +17,9 @@ const REFRESH_MS = 8000;
  */
 export default function RecordList({ load, watch, mine, empty = 'No records yet. Be the first!', limit = Infinity, crowned = null }) {
   const [state, setState] = useState({ status: 'loading', rows: [] });
+  // Reporting an unkind name: the row asked about, and the names already reported from this board.
+  const [asking, setAsking] = useState(null);
+  const [reported, setReported] = useState([]);
 
   useEffect(() => {
     let current = true;
@@ -63,6 +67,34 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
                 )}
               </span>
               <span className="pts">{row.score.toLocaleString()}</span>
+              {/* Anyone else's name can be reported (a small flag; asked first) */}
+              {!(mine && row.name.toLowerCase() === mine.toLowerCase()) &&
+                (reported.includes(row.name) ? (
+                  <span className="report-done" role="status" aria-label="Reported, thank you">
+                    ✓
+                  </span>
+                ) : asking === row.name ? (
+                  <span className="report-ask">
+                    <button
+                      onClick={() => {
+                        reportName(row.name);
+                        setReported((r) => [...r, row.name]);
+                        setAsking(null);
+                      }}
+                    >
+                      Report
+                    </button>
+                    <button onClick={() => setAsking(null)} aria-label="Cancel">
+                      ✕
+                    </button>
+                  </span>
+                ) : (
+                  <button className="report-flag" onClick={() => setAsking(row.name)} aria-label={`Report the name ${row.name}`} title="Report this name">
+                    <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+                      <path d="M5 21V4M5 4h11l-2 4 2 4H5" />
+                    </svg>
+                  </button>
+                ))}
             </li>
           ))}
         </ol>

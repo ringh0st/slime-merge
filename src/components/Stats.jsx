@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { loadStats } from '../records.js';
+import { loadReports, loadStats, moderateName } from '../records.js';
 import { store } from '../storage.js';
 import { dayLabel } from '../daily.js';
 
@@ -10,6 +10,8 @@ import { dayLabel } from '../daily.js';
  */
 export default function Stats({ onClose, onTestGoo }) {
   const [gooAdded, setGooAdded] = useState(0);
+  // Names players reported (with three reports a name is hidden until looked at here).
+  const [reports, setReports] = useState([]);
   // The owner's password is typed once and kept on this device.
   const [password, setPassword] = useState(() => store.get('slime.ownerKey', ''));
   const [typed, setTyped] = useState('');
@@ -21,7 +23,10 @@ export default function Stats({ onClose, onTestGoo }) {
     loadStats(password)
       .then((stats) => {
         if (!current) return;
-        if (stats) return setState({ status: 'ready', stats });
+        if (stats) {
+          loadReports(password).then((list) => current && setReports(list ?? []));
+          return setState({ status: 'ready', stats });
+        }
         store.set('slime.ownerKey', '');
         setPassword('');
         setState({ status: 'locked', problem: 'That password isn’t right.' });
@@ -120,6 +125,35 @@ export default function Stats({ onClose, onTestGoo }) {
           </tbody>
         </table>
       )}
+      {/* Reported names: hide one for good, or show it again (both mark it as looked at) */}
+      <div className="owner-reports">
+        <h3 className="shop-head">Reported names</h3>
+        {reports.length === 0 ? (
+          <p className="sub">Nobody has been reported.</p>
+        ) : (
+          <ul>
+            {reports.map((report) => (
+              <li key={report.name} className={report.reviewed ? 'reviewed' : ''}>
+                <b>{report.name}</b>
+                <small>
+                  {report.reports} {report.reports === 1 ? 'report' : 'reports'}
+                  {report.hidden ? ' · hidden' : ''}
+                </small>
+                <button
+                  className="btn small ghost"
+                  onClick={() =>
+                    moderateName(password, report.name, !report.hidden).then(() =>
+                      setReports((list) => list.map((r) => (r.name === report.name ? { ...r, hidden: !report.hidden, reviewed: true } : r))),
+                    )
+                  }
+                >
+                  {report.hidden ? 'Show' : 'Hide'}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
       {/* For the owner's own testing, on this device only (and the signed-in account, which keeps the higher goo) */}
       <div className="owner-tools">
         <h3 className="shop-head">Testing</h3>

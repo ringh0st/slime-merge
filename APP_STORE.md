@@ -71,10 +71,15 @@ It takes about 10 minutes. Apple then processes the build for another 5–30 min
 In App Store Connect → your app → the **iOS App 1.0** page, fill in:
 
 - **Screenshots**: at least one set for 6.9" iPhone (1320 × 2868). Ask Claude to generate them.
-- **Description**, **Keywords** (e.g. `merge,slime,puzzle,physics,casual,drop`), **Support URL**: `https://github.com/ringh0st/slime-merge`
+- **Description**, **Keywords** (e.g. `merge,slime,puzzle,physics,casual,drop`), **Support URL**: `https://slime.lumipals.app/privacy.html` (it has the contact address)
 - **Privacy Policy URL**: `https://slime.lumipals.app/privacy.html`
-- **App Privacy** (left sidebar) → Get Started → **"No, we do not collect data from this app"**
-- **Age rating** questionnaire: answer "None" to everything, which gives 4+
+- **App Privacy** (left sidebar) → Get Started → **"Yes, we collect data from this app"**, then tick these, each **not linked to the user's identity** and **not used for tracking**:
+  - **User Content → Gameplay Content** (the nickname and scores on the public boards), for **App Functionality**.
+  - **Identifiers → User ID** (the random key that makes a nickname yours), for **App Functionality**.
+  - **Usage Data → Product Interaction** (the anonymous daily counts of opens and games), for **Analytics**.
+  The app has no sign-in and sells nothing, so nothing else applies. (The website's sign-in and goo purchases aren't in the app.)
+- **Age rating** questionnaire: no violence, no mature themes, no gambling, no ads, no chat. Players' **nicknames** are shown publicly: answer **yes** to user-generated content where it asks. They are filtered, can be reported in the game, and you can hide them on the admin page (`?stats`). Take the rating Apple gives (4+ or 9+).
+- **Category**: Games → Puzzle (or Casual). Not the **Kids** category: it needs a parental gate before every link out of the app and has stricter rules for public nicknames.
 - **Category**: Games → Puzzle. **Price**: Free.
 - **Build**: pick the build you uploaded in step 7.
 

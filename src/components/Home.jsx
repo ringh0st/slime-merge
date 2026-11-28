@@ -177,6 +177,10 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
         </button>
       )}
       <p className="hint">Tap or click to drop · ← → and Space work too</p>
+      {/* The privacy policy, always one tap away (App Store rule); it opens in the browser */}
+      <a className="privacy-link" href="https://slime.lumipals.app/privacy.html" target="_blank" rel="noopener noreferrer">
+        Privacy
+      </a>
     </div>
   );
 }
