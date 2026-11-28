@@ -179,3 +179,7 @@ Setup (once): run `supabase/slime_accounts.sql`; in Supabase, Authentication →
 ## The tab bar (1.9.0)
 
 Owner's ask: the home page held everything. A floating bar at the bottom of the pages (`TabBar`): Play (home), Jars, Shop, Book, Top, in the slime style: frosted glass, the tab you're on sits on a glossy jelly blob that squishes into place and its picture hops; the Play tab is a real little slime. A dot says something waits: Shop when a look can be bought with the goo held, Book when a new hat or golden slime came, Jars when a new jar opened (`slime.seenTabs`). The bar hides in a game, a fight and on the game-over card. Pages reached from a tab have no Back (the bar is the way around); reached from a game-over card they keep it. Home is shorter: Play, level, next jar, today's tasks, Fight a friend, the daily jar. The Top tab switches between the world board and the jar club, with the Rinimini Games account under it (`TopSwitch`).
+
+## The Jars page (1.9.1)
+
+Owner's ask: make it nicer. A big card for the jar picked (`JarPicker`): its look with slimes bobbing, its best, its six stars written out (earned ones gold), and Play; a locked jar shows a bar and how many points open it. Tapping a jar picks it there (and for Play on the home page) and scrolls up to the card. Under it two shelves, Jelly jars and Arcade jars, three across, each with its star dots; locked jars a small bar; the next one to open glows with "Next!".

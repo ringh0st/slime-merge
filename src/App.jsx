@@ -1507,9 +1507,8 @@ export default function App() {
                   start(null, null, jarById(id));
                 }}
                 onPick={(id) => {
-                  // Picking a jar is the whole visit: straight back to where the player came from.
+                  // Picking a jar here makes it the home page's jar; Play on the page starts it.
                   pickJar(id);
-                  closeCard();
                 }}
                 onClose={tabBack}
               />
