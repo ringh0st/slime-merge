@@ -50,7 +50,7 @@ import { ageGroup, keepAge } from './age.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
-import { claimName, countGame, countVisit, loadRecords, nameKey, renameTo, saveScore } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -402,6 +402,29 @@ export default function App() {
       })
       .catch(() => {});
   }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A message about the player's name from the owner (slime_name_notices.sql): asked to pick a new one (shown each
+  // time the game opens until they do), or changed for them to a friendly one (shown once, the name changes here too).
+  const [nameNotice, setNameNotice] = useState(null);
+  useEffect(() => {
+    if (!account.isReady) return;
+    whenSynced()
+      .then(myNameNotice)
+      .then((notice) => {
+        if (!notice) return;
+        if (notice.kind === 'rename' && notice.new) {
+          store.set('slime.nameAuto', false);
+          rename(notice.new);
+        }
+        setNameNotice(notice);
+      })
+      .catch(() => {});
+  }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  /** Asked to change their name: a random friendly one, tried a few times in case one is taken. */
+  const rollNewName = async () => {
+    for (let i = 0; i < 4; i++) {
+      if (!(await pickName(randomNickname()))) return setNameNotice(null);
+    }
+  };
   /** Picking a new nickname: refused (with why) when somebody else has it; offline, it's checked with the next save. */
   const pickName = async (name) => {
     try {
@@ -415,6 +438,7 @@ export default function App() {
     }
     store.set('slime.nameAuto', false);
     rename(name);
+    setNameNotice((notice) => (notice?.kind === 'ask' ? null : notice));
     return null;
   };
   // Where a card (records, club, daily…) goes back to.
@@ -1838,6 +1862,61 @@ export default function App() {
               <SlimeBook discovered={discovered} life={life} hat={wornHat} onHat={pickHat} onClose={tabBack} />
             </div>
           )}
+        </div>
+      )}
+      {/* A message about the player's name (the owner asked for a new one, or changed it): over everything */}
+      {nameNotice && !rescueAsk && (
+        <div className="overlay rescue-overlay name-notice">
+          <div className="card small rescue-card" role="dialog" aria-labelledby="notice-title" aria-describedby="notice-what">
+            <SlimeIcon tier={5} hat={wornHat} size={84} />
+            {nameNotice.kind === 'rename' ? (
+              <>
+                <h2 id="notice-title">You have a new name!</h2>
+                <p id="notice-what" className="sub">
+                  Names on the boards must be kind and friendly to everyone, so <b>{nameNotice.old}</b> was changed. You’re now <b>{nameNotice.new}</b>. You can pick another one in Me any time.
+                </p>
+                <button
+                  className="btn"
+                  autoFocus
+                  onClick={() => {
+                    nameNoticeSeen();
+                    setNameNotice(null);
+                  }}
+                >
+                  OK
+                </button>
+                <button
+                  className="btn ghost"
+                  onClick={() => {
+                    nameNoticeSeen();
+                    setNameNotice(null);
+                    openCard('account', phase);
+                  }}
+                >
+                  Pick another name
+                </button>
+              </>
+            ) : (
+              <>
+                <h2 id="notice-title">Please pick a new name</h2>
+                <p id="notice-what" className="sub">
+                  Names on the boards must be kind and friendly to everyone, so <b>{nameNotice.old}</b> isn’t shown on them. Pick a new name and your scores will show again.
+                </p>
+                <button className="btn" autoFocus onClick={rollNewName}>
+                  Give me a friendly name
+                </button>
+                <button
+                  className="btn ghost"
+                  onClick={() => {
+                    setNameNotice(null);
+                    openCard('account', phase);
+                  }}
+                >
+                  I’ll pick one
+                </button>
+              </>
+            )}
+          </div>
         </div>
       )}
       {/* The second chance covers the whole screen, outside the leaning jar, so small phones show all of it */}

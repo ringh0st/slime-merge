@@ -5108,8 +5108,27 @@ a.icon-btn {
   border-radius: 12px;
   background: var(--glass);
 }
-.owner-reports li b {
-  flex: 1;
+.owner-reports li {
+  flex-wrap: wrap;
+}
+.report-name {
+  display: grid;
+  flex: 1 1 140px;
+  min-width: 0;
+}
+.report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.owner-reports .report-actions .btn {
+  width: auto;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 12px;
+  font-size: 15px;
 }
 .owner-reports li.reviewed {
   opacity: 0.6;

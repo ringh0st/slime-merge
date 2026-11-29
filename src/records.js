@@ -80,8 +80,16 @@ export async function freeNames(names) {
 export const reportName = (name) => call('slime_report_name', { p_name: name, p_key: nameKey() }).catch(() => null);
 /** The owner's list of reported names: [{ name, reports, reviewed, hidden }], null with a wrong password. */
 export const loadReports = (password) => call('slime_reports', { p_password: password }).catch(() => []);
-/** The owner hides a name from every board, or shows it again. */
-export const moderateName = (password, name, hide) => call('slime_moderate', { p_password: password, p_name: name, p_hide: hide });
+
+/**
+ * The owner acts on a reported name (supabase/slime_name_notices.sql): 'fine' (show it again), 'ask' (hide it and ask
+ * the player to pick a new one) or 'rename' (to `newName`, with a message to the player). { ok, notified } or null.
+ */
+export const nameAction = (password, name, action, newName = null) => call('slime_name_action', { p_password: password, p_name: name, p_action: action, p_new: newName });
+/** This player's message about their name: { kind: 'ask', old } or { kind: 'rename', old, new }, or null. */
+export const myNameNotice = () => call('slime_my_notice', { p_key: nameKey() }).catch(() => null);
+/** The player saw that their name was changed. */
+export const nameNoticeSeen = () => call('slime_notice_seen', { p_key: nameKey() }).catch(() => null);
 
 /** Names claimed with an old key now belong to `to` (signing in: the account's key). Quiet when it fails. */
 export const moveNames = (from, to) => call('slime_move_names', { p_from: from, p_to: to }).catch(() => {});
