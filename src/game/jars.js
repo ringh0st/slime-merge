@@ -140,8 +140,9 @@ export const JARS = [
 
 export const jarById = (id) => JARS.find((jar) => jar.id === id) ?? JARS[0];
 
-// Every jar open, for the owner's testing: "?alljars" on the game's address for one visit, or the switch on the
-// owner's page (`slime.allJars`, this device only). Points and progress stay as they are.
+// Every jar open, for the owner's testing: "?alljars" on the game's address for one visit, the switch on the
+// owner's page (`slime.allJars`, this device only), or a tester's account or nickname (slime_testers.sql, checked
+// when the game opens: `openEveryJar`). Points and progress stay as they are.
 export const ALL_JARS_KEY = 'slime.allJars';
 const savedAllJars = () => {
   try {
@@ -150,9 +151,19 @@ const savedAllJars = () => {
     return false;
   }
 };
-const ALL_OPEN = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).has('alljars') || savedAllJars());
+let ALL_OPEN = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).has('alljars') || savedAllJars());
 
 export const isJarOpen = (jar, lifetimePoints) => ALL_OPEN || lifetimePoints >= jar.unlockAt;
+
+/** A tester: every jar opens now, and on this device from the next start too. */
+export function openEveryJar() {
+  ALL_OPEN = true;
+  try {
+    localStorage.setItem(ALL_JARS_KEY, 'true');
+  } catch {
+    /* private browsing: open for this visit */
+  }
+}
 
 /** The next jar to open by total points, with how far along it is ({ jar, have, need, left }); null once all are open. */
 export function nextJarProgress(lifetimePoints) {

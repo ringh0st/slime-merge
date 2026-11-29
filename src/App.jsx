@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Game, W, H, heatAt } from './game/engine.js';
 import { TIERS, pieceName } from './game/tiers.js';
-import { JARS, isJarOpen, jarById } from './game/jars.js';
+import { ALL_JARS_KEY, JARS, isJarOpen, jarById, openEveryJar } from './game/jars.js';
 import { EMPTY_LIFE, HATS, JAR_STARS, jarStarsOf, lifeAfterGame, unlockedHats } from './game/goals.js';
 import { sfx } from './game/audio.js';
 import Records from './components/Records.jsx';
@@ -11,7 +11,7 @@ import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
 import JarsSwitch from './components/JarsSwitch.jsx';
 import MePage from './components/MePage.jsx';
-import { pushSave, useAccount, whenSynced } from './account.js';
+import { isTester, pushSave, useAccount, whenSynced } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
 import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop from './components/SlimeShop.jsx';
@@ -50,7 +50,7 @@ import { ageGroup, keepAge } from './age.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
-import { claimName, countGame, countVisit, loadRecords, renameTo, saveScore } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, nameKey, renameTo, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -386,6 +386,20 @@ export default function App() {
     whenSynced()
       .then(() => claimOwn(store.get('slime.name', playerName)))
       .then((isMine) => setIsNameTaken(!isMine))
+      .catch(() => {});
+  }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+  // A tester (slime_testers.sql: the owner's account or nickname) gets every jar open, checked once sign-in is known
+  // and the account's key has come over; `testerJars` redraws the jars once they open.
+  const [, setTesterJars] = useState(false);
+  useEffect(() => {
+    if (!account.isReady || store.get(ALL_JARS_KEY, false) === true) return;
+    whenSynced()
+      .then(() => isTester(nameKey()))
+      .then((yes) => {
+        if (!yes) return;
+        openEveryJar();
+        setTesterJars(true);
+      })
       .catch(() => {});
   }, [account.isReady, account.user?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   /** Picking a new nickname: refused (with why) when somebody else has it; offline, it's checked with the next save. */

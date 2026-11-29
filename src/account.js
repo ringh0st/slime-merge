@@ -93,3 +93,9 @@ export function useAccount() {
   }, []);
   return state;
 }
+
+/** Whether this player is on the testers' list (slime_testers.sql): by the signed-in account, or a nickname they own. */
+export async function isTester(key) {
+  const { data, error } = await supabase.rpc('slime_is_tester', { p_key: key });
+  return !error && data === true;
+}
