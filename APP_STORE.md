@@ -2,6 +2,10 @@
 
 The iOS app is already in this repo (`ios/`), and GitHub builds, signs and uploads it for you, so you don't need a Mac. The steps below are the parts only you can do in your Apple account. Each one takes a few minutes.
 
+**Already ready:** the app builds for iPhone on every push (Actions → iOS, green), the store text to paste is in [store/LISTING.md](store/LISTING.md), and five screenshots at Apple's 6.9" size are in `store/screenshots-6.9/`. In the app, the website-only things are hidden: no goo packs for money, no sign-in, no "Add to Home Screen" and no link to the other games.
+
+**Once Apple approves your developer account**, do steps 2 to 9 in order. Expect about an hour of clicking, then 1–3 days of review.
+
 ## 1. Join the Apple Developer Program
 
 - Go to [developer.apple.com/programs/enroll](https://developer.apple.com/programs/enroll/) and enroll as an **Individual** ($99/year).
@@ -70,17 +74,17 @@ It takes about 10 minutes. Apple then processes the build for another 5–30 min
 
 In App Store Connect → your app → the **iOS App 1.0** page, fill in:
 
-- **Screenshots**: at least one set for 6.9" iPhone (1320 × 2868). Ask Claude to generate them.
-- **Description**, **Keywords** (e.g. `merge,slime,puzzle,physics,casual,drop`), **Support URL**: `https://slime.lumipals.app/privacy.html` (it has the contact address)
-- **Privacy Policy URL**: `https://slime.lumipals.app/privacy.html`
+- **Screenshots**: drag in the five from `store/screenshots-6.9/` (6.9" iPhone, 1320 × 2868), in their numbered order.
+- **Promotional text**, **Description**, **Keywords**, **Support URL** and **Privacy Policy URL**: copy them from [store/LISTING.md](store/LISTING.md).
+- **App Review Information**: untick "Sign-in required", and paste the review notes from LISTING.md (they explain the boards, reporting names and how to try the Arena).
 - **App Privacy** (left sidebar) → Get Started → **"Yes, we collect data from this app"**, then tick these, each **not linked to the user's identity** and **not used for tracking**:
   - **User Content → Gameplay Content** (the nickname and scores on the public boards), for **App Functionality**.
   - **Identifiers → User ID** (the random key that makes a nickname yours), for **App Functionality**.
   - **Usage Data → Product Interaction** (the anonymous daily counts of opens and games), for **Analytics**.
   The app has no sign-in and sells nothing, so nothing else applies. (The website's sign-in and goo purchases aren't in the app.)
 - **Age rating** questionnaire: no violence, no mature themes, no gambling, no ads, no chat. Players' **nicknames** are shown publicly: answer **yes** to user-generated content where it asks. They are filtered, can be reported in the game, and you can hide them on the admin page (`?stats`). Take the rating Apple gives (4+ or 9+).
-- **Category**: Games → Puzzle (or Casual). Not the **Kids** category: it needs a parental gate before every link out of the app and has stricter rules for public nicknames.
-- **Category**: Games → Puzzle. **Price**: Free.
+- **Category**: Games → Puzzle, secondary Games → Casual. Not the **Kids** category: it needs a parental gate before every link out of the app and has stricter rules for public nicknames.
+- **Price**: Free (Pricing and Availability in the sidebar). Pick the countries, or leave all.
 - **Build**: pick the build you uploaded in step 7.
 
 Then click **Add for Review** → **Submit**. Review usually takes 1–3 days.
