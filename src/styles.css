@@ -6473,3 +6473,64 @@ a.icon-btn {
     animation: none;
   }
 }
+
+/* A shop look up close (LookPreview): tap a look's picture in the shop. */
+button.shop-art {
+  position: relative;
+  width: 100%;
+  border: 0;
+  padding: 0;
+  background: none;
+  color: inherit;
+  cursor: zoom-in;
+}
+.shop-zoom {
+  position: absolute;
+  top: 0;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: 0 1px 4px var(--shadow);
+  color: var(--accent-deep);
+  font-size: 13px;
+  font-style: normal;
+}
+.overlay.look-preview {
+  position: fixed;
+  z-index: 60;
+}
+.card.small.preview-card {
+  max-width: 350px;
+  width: 100%;
+}
+.preview-stage {
+  display: grid;
+  place-items: center;
+  min-height: 220px;
+  margin: -4px -4px 4px;
+  border-radius: 20px;
+  background: radial-gradient(circle at 50% 60%, color-mix(in oklab, var(--accent) 14%, transparent), transparent 70%);
+}
+.preview-trio {
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+}
+.preview-trio > :nth-child(1) {
+  margin-right: -14px;
+}
+.preview-trio > :nth-child(3) {
+  margin-left: -14px;
+}
+.preview-chain {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 0 2px;
+  padding: 8px 0;
+}

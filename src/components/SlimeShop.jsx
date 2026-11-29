@@ -3,6 +3,7 @@ import GooIcon from './GooIcon.jsx';
 import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
+import LookPreview from './LookPreview.jsx';
 import { lookById } from '../game/shop.js';
 import { HATS } from '../game/goals.js';
 import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
@@ -33,6 +34,8 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
       buy();
     } else setShort({ name, price, key: Date.now() });
   };
+  // A look tapped to see it up close.
+  const [preview, setPreview] = useState(null);
   const days = daysToMonday();
   const isWorn = (item) => (item.kind === 'palette' ? worn.palette === item.id : item.kind === 'face' ? worn.face === item.id : hat === item.id);
   const mine = {
@@ -43,6 +46,19 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
   const wear = (item) => (item.kind === 'hat' ? onHat(item.id) : onWear(item));
   return (
     <div className="card shop">
+      {preview && (
+        <LookPreview
+          look={preview}
+          hat={hat}
+          goo={goo}
+          isOwned={owned.includes(preview.id)}
+          isWorn={isWorn(preview)}
+          onBuy={() => onBuy(preview)}
+          onEarn={onEarn}
+          onWear={() => wear(preview)}
+          onClose={() => setPreview(null)}
+        />
+      )}
       <h2>Slime shop</h2>
       <p className="goo-balance">
         <GooIcon /> <b>{goo.toLocaleString()}</b> goo
@@ -61,9 +77,12 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
           <ul className="shop-grid">
             {shelf.map(lookById).map((item) => (
               <li key={item.id} className={owned.includes(item.id) ? 'on' : ''}>
-                <span className="shop-art">
+                <button className="shop-art" onClick={() => setPreview(item)} aria-label={`See ${item.name} up close`}>
                   <LookArt look={item} size={84} />
-                </span>
+                  <i className="shop-zoom" aria-hidden="true">
+                    ⤢
+                  </i>
+                </button>
                 <b>{item.name}</b>
                 {owned.includes(item.id) ? (
                   isWorn(item) ? (
