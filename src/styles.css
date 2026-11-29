@@ -6318,3 +6318,70 @@ a.icon-btn {
 .greeting:active {
   transform: scale(0.97);
 }
+
+/* The age question (age.js): one plain button per age, none stands out. */
+.age-ask {
+  display: grid;
+  gap: 10px;
+  justify-items: center;
+  width: 100%;
+}
+.age-title {
+  margin: 0;
+  font-weight: 800;
+  font-size: 1.1rem;
+}
+.age-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 320px;
+}
+.age-btn {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 2px solid var(--line);
+  background: var(--glass-strong);
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  font-size: 1.05rem;
+  cursor: pointer;
+}
+.age-btn:active {
+  transform: translateY(1px);
+}
+/* A child's nickname: rolled from friendly words, not typed. The name on its own row, then the dice, Save and ✕. */
+.save-score.name-roll {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 44px;
+}
+.name-roll .roll-name {
+  grid-column: 1 / -1;
+  justify-content: center;
+  font-size: 1.15rem;
+}
+.name-roll .roll-name {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid var(--line);
+  background: var(--glass-strong);
+  font-weight: 800;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.save-score.name-roll .roll-btn {
+  min-width: 0;
+  width: auto;
+  padding-inline: 0;
+  font-size: 1.3rem;
+  margin-bottom: 4px;
+}
+.name-roll .name-status {
+  grid-column: 1 / -1;
+}

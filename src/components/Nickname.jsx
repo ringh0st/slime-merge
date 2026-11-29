@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import { freeNames, nameProblem, tidyName } from '../records.js';
+import { randomNickname } from '../nickname.js';
+import AgeAsk from './AgeAsk.jsx';
 
 /** Friendly words for suggestions when a name is taken ("Rini" → "Rini Star", "Rini 27"…). */
 const ADD_ONS = ['Star', 'Mochi', 'Jelly', 'Bubbles', 'Sparkle', 'Puff', 'Gloop', 'Sunny'];
@@ -17,8 +19,11 @@ function nearNames(base) {
  * A name belongs to whoever took it first (owner: names must be unique), so the form says while typing whether a
  * name is free (✓) or someone else's, and a taken name brings up a few free names like it, one tap each. A name
  * found taken later turns the chip pink and asks for a new one.
+ * The first time, the player's age is asked (age.js): a child (under 13) rolls a name from friendly words instead
+ * of typing one, so nobody under 13 can put their real name or anything else on a public board.
+ * @param age 'child' | 'older' | null; @param onAge (years) => void, keeps the answer
  */
-export default function Nickname({ name, onChange, isTaken = false }) {
+export default function Nickname({ name, onChange, isTaken = false, age = 'older', onAge }) {
   const [isEditing, setIsEditing] = useState(false);
   const [typed, setTyped] = useState(name);
   const [problem, setProblem] = useState(null);
@@ -91,7 +96,7 @@ export default function Nickname({ name, onChange, isTaken = false }) {
       <button
         className={`name-chip ${name ? '' : 'ask'} ${isTaken ? 'taken' : ''}`}
         onClick={() => {
-          setTyped(name);
+          setTyped(age === 'child' ? randomNickname() : name);
           setIsEditing(true);
           // A name somebody else got first: the form opens with free names like it.
           if (isTaken && name) suggestFor(name);
@@ -112,6 +117,41 @@ export default function Nickname({ name, onChange, isTaken = false }) {
           'Pick your nickname'
         )}
       </button>
+    );
+  }
+
+  if (!age) return <AgeAsk onAge={onAge} onCancel={cancel} />;
+
+  if (age === 'child') {
+    return (
+      <div className="save-score name-form name-roll">
+        <span className="roll-name" aria-live="polite">
+          {typed || name}
+        </span>
+        <button
+          type="button"
+          className="btn ghost roll-btn"
+          aria-label="Roll a new name"
+          onClick={() => {
+            setTyped(randomNickname());
+            setFree(null);
+            setProblem(null);
+          }}
+        >
+          🎲
+        </button>
+        <button type="button" className="btn save" disabled={isChecking || isOwnName} onClick={() => save(typed)}>
+          {isChecking ? '…' : 'Save'}
+        </button>
+        {name && (
+          <button type="button" className="btn ghost cancel" onClick={cancel} aria-label="Cancel">
+            ✕
+          </button>
+        )}
+        <p className={`name-status ${problem ? 'bad' : ''}`} role="status" aria-live="polite">
+          {problem ? 'Someone has that one. Roll again!' : 'Tap 🎲 for a new name.'}
+        </p>
+      </div>
     );
   }
 

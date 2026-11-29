@@ -10,12 +10,12 @@ import { PERIODS, loadRecords } from '../records.js';
  * @param onName called with a new nickname
  * @param stamp changes when a new score was saved, so the list loads again
  */
-export default function Records({ mine, stamp, onName, onClose }) {
+export default function Records({ mine, stamp, onName, age, onAge, onClose }) {
   const [period, setPeriod] = useState('all');
   return (
     <div className="card records">
       <h2>Top players</h2>
-      <Nickname name={mine ?? ''} onChange={onName} />
+      <Nickname name={mine ?? ''} onChange={onName} age={age} onAge={onAge} />
       <div className="tabs" role="tablist" aria-label="Period">
         {PERIODS.map(({ id, label }) => (
           <button key={id} role="tab" aria-selected={period === id} className={`tab ${period === id ? 'on' : ''}`} onClick={() => setPeriod(id)}>

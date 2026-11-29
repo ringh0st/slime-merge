@@ -79,7 +79,7 @@ Apple makes the smaller iPhone sizes from these. The app is iPhone only, so no i
 
 No account or sign-in is needed. Tap Play to start.
 
-Players can type a nickname for the public score boards. Names are checked against a list of blocked words. A player can report a name by tapping it on a board, and the developer can hide names.
+The game is for all ages. Every player starts with a random friendly nickname (like "HappyMochi42"). Before a player types their own nickname, a neutral age question is asked once (only "under 13" or "13 and over" is kept, on the device). Players under 13 can only roll a new random name from friendly words; they can't type one. Typed names are checked against a list of blocked words, a player can report a name by tapping it on a board, and the developer can hide names. The app has no chat.
 
 Slime Arena (Arena tab) is a live game for two players. To try it alone, open the app on two devices, tap "Play a friend" on one and type the code it shows into "Friend's code" on the other.
 
@@ -94,4 +94,6 @@ Everything "None", except:
 
 ## Category and price
 
-Primary: Games → Puzzle. Secondary: Games → Casual. Price: Free. Not the Kids category.
+Primary: Games → Puzzle. Secondary: Games → Casual. Price: Free. For all ages (4+), but not in Apple's Kids category (that category forbids live play with strangers like the Arena).
+
+Google Play: content rating "Everyone"; target audience: all age groups (it follows the Families policy: neutral age question, no typed names for under-13s, no ads, no sign-in or purchases in the app).

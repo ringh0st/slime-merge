@@ -46,6 +46,7 @@ import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
 import Splash from './components/Splash.jsx';
 import { randomNickname } from './nickname.js';
+import { ageGroup, keepAge } from './age.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
@@ -354,6 +355,9 @@ export default function App() {
     store.set('slime.nameAuto', true);
     return fresh;
   });
+  // The player's age group, asked once before typing a name or signing in (age.js).
+  const [age, setAge] = useState(ageGroup);
+  const answerAge = (years) => setAge(keepAge(years));
   const [saved, setSaved] = useState(false);
   // 'saving' | 'failed' | null: how the automatic save of this game's score is going.
   const [autoSave, setAutoSave] = useState(null);
@@ -1653,13 +1657,13 @@ export default function App() {
 
           {phase === 'records' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account', phase)} />}
-              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={pickName} onClose={tabBack} />
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
+              <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={pickName} age={age} onAge={answerAge} onClose={tabBack} />
             </div>
           )}
           {phase === 'club' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative ? null : account} onAccount={() => openCard('account', phase)} />}
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
               <Club club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onJoin={joinClub} onLeave={leaveClub} onClose={tabBack} />
             </div>
           )}
@@ -1754,7 +1758,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={isNative ? null : account} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={isNative ? null : account} age={age} onAge={answerAge} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (
@@ -1769,7 +1773,7 @@ export default function App() {
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
                 onEarn={() => start(null)}
-                canBuyGoo={!isNative}
+                canBuyGoo={!isNative && age !== 'child'}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
                 onBuyGoo={buyGoo}

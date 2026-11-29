@@ -1,20 +1,27 @@
 import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
 import Account from './Account.jsx';
+import AgeAsk from './AgeAsk.jsx';
+import { useState } from 'react';
 import { levelFor } from '../game/level.js';
 
 /**
  * The player's own page, behind the person button at the top (owner: the nickname and the sign-in in one place, not
  * on the home page): their slime in its hat, the nickname to change, a few numbers, and the Rinimini Games account.
  * @param account { user, isReady } or null (the store apps have no sign-in yet)
+ * @param age 'child' | 'older' | null (age.js): a child sees no sign-in; before the first sign-in the age is asked.
  */
-export default function MePage({ name, onName, isNameTaken, hat, life, account, onClose }) {
+export default function MePage({ name, onName, isNameTaken, hat, life, account, age, onAge, onClose }) {
   const { level } = levelFor(life.points);
+  const [isAsking, setIsAsking] = useState(false);
+  const isSignedIn = Boolean(account?.user);
+  // The sign-in shows to a player known to be 13 or older, or one already signed in.
+  const showAccount = account?.isReady && (isSignedIn || age === 'older');
   return (
     <>
       <div className="card me-page">
         <SlimeIcon tier={5} hat={hat} size={96} />
-        <Nickname name={name} onChange={onName} isTaken={isNameTaken} />
+        <Nickname name={name} onChange={onName} isTaken={isNameTaken} age={age} onAge={onAge} />
         <ul className="me-stats">
           <li>
             <b>{level}</b>
@@ -29,13 +36,18 @@ export default function MePage({ name, onName, isNameTaken, hat, life, account, 
             <small>Best</small>
           </li>
         </ul>
-        {!account && onClose && (
+        {account?.isReady && !isSignedIn && !age && (isAsking ? <AgeAsk onAge={onAge} onCancel={() => setIsAsking(false)} /> : (
+          <button className="btn alt" onClick={() => setIsAsking(true)}>
+            Save to an account
+          </button>
+        ))}
+        {!showAccount && onClose && (
           <button className="btn ghost" onClick={onClose}>
             Back
           </button>
         )}
       </div>
-      {account?.isReady && <Account user={account.user} onClose={onClose} />}
+      {showAccount && <Account user={account.user} onClose={onClose} />}
     </>
   );
 }
