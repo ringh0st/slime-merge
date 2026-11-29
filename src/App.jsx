@@ -1480,35 +1480,62 @@ export default function App() {
         </div>
           {rescueAsk && (
             <div className="overlay">
-              <div className="card small rescue-card" role="dialog" aria-labelledby="rescue-title">
+              <div className="card small rescue-card" role="dialog" aria-labelledby="rescue-title" aria-describedby="rescue-what">
+                {/* A little jar: the slimes at the top pop, the ones below stay */}
+                <div className="rescue-art" aria-hidden="true">
+                  <span className="rescue-line" />
+                  <span className="rescue-top">
+                    <SlimeIcon tier={2} size={34} painted={shownJar.isPainted} />
+                    <SlimeIcon tier={3} size={40} painted={shownJar.isPainted} />
+                    <SlimeIcon tier={1} size={30} painted={shownJar.isPainted} />
+                  </span>
+                  <span className="rescue-pile">
+                    <SlimeIcon tier={5} size={50} painted={shownJar.isPainted} />
+                    <SlimeIcon tier={6} size={58} painted={shownJar.isPainted} />
+                    <SlimeIcon tier={4} size={46} painted={shownJar.isPainted} />
+                  </span>
+                </div>
                 <h2 id="rescue-title">Almost full!</h2>
-                <p className="sub">Clear the top of the jar and keep playing. Once a game.</p>
-                <button
-                  className="btn rescue-buy"
-                  autoFocus
-                  onClick={() => {
-                    if (gooRef.current < RESCUE_PRICE) return;
-                    setGoo((g) => {
-                      store.set('slime.goo', g - RESCUE_PRICE);
-                      return g - RESCUE_PRICE;
-                    });
-                    setRescueAsk(false);
-                    haptic('success');
-                    gameRef.current.clearTop();
-                  }}
-                >
-                  Clear the top <GooIcon size={22} /> {RESCUE_PRICE}
-                </button>
-                <button
-                  className="btn ghost"
-                  onClick={() => {
-                    setRescueAsk(false);
-                    gameRef.current.declineRescue();
-                  }}
-                >
-                  No thanks
-                </button>
-                <p className="hint always">You have {goo.toLocaleString()} goo</p>
+                <p className="sub" id="rescue-what">
+                  Pop the top slimes and play on
+                </p>
+                <div className="rescue-actions">
+                  <button
+                    className="btn rescue-btn"
+                    autoFocus
+                    onClick={() => {
+                      if (gooRef.current < RESCUE_PRICE) return;
+                      setGoo((g) => {
+                        store.set('slime.goo', g - RESCUE_PRICE);
+                        return g - RESCUE_PRICE;
+                      });
+                      setRescueAsk(false);
+                      haptic('success');
+                      gameRef.current.clearTop();
+                    }}
+                    aria-label={`Clear the top for ${RESCUE_PRICE} goo`}
+                  >
+                    <span>Clear the top</span>
+                    <span className="rescue-price">
+                      <GooIcon size={20} /> {RESCUE_PRICE}
+                    </span>
+                  </button>
+                  <button
+                    className="btn ghost rescue-btn"
+                    onClick={() => {
+                      setRescueAsk(false);
+                      gameRef.current.declineRescue();
+                    }}
+                  >
+                    No thanks
+                  </button>
+                </div>
+                <p className="rescue-note">
+                  <span>
+                    <GooIcon size={16} /> {goo.toLocaleString()}
+                  </span>
+                  <span>Once a game</span>
+                </p>
               </div>
             </div>
           )}
