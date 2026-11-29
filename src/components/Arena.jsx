@@ -15,7 +15,7 @@ function jarSize() {
   return { w: Math.round(W * s), h: Math.round(H * s) };
 }
 
-const HEADLINES = { win: 'You win!', lose: 'They win', draw: 'A draw!' };
+const HEADLINES = { win: 'You win!', draw: 'A draw!' };
 
 /**
  * The Slime Arena (arena.js): find a player or play a friend with a code, then take turns in one shared jar, ten
@@ -125,6 +125,15 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
   };
 
   const foeName = arena.foe?.name ?? 'Player';
+  // Quick match with nobody free: after a while, offer to play a friend with a code instead (round 5: a child
+  // could wait on "Finding a player…" for ever).
+  const [isLongSearch, setIsLongSearch] = useState(false);
+  useEffect(() => {
+    setIsLongSearch(false);
+    if (arena.status !== 'finding') return undefined;
+    const timer = setTimeout(() => setIsLongSearch(true), 15000);
+    return () => clearTimeout(timer);
+  }, [arena.status]);
   const isMatch = arena.status === 'playing' || arena.status === 'countdown';
   const round = Math.min(ROUNDS, Math.floor(arena.turn / 2) + 1);
   const left = Math.max(0, arena.turnEndsAt - now);
@@ -264,8 +273,24 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
             </span>
             <SlimeIcon tier={3} size={56} />
           </div>
+          {isLongSearch && (
+            <>
+              <p className="sub" role="status">
+                Nobody is free right now. Play a friend instead: you get a code to send them.
+              </p>
+              <button
+                className="btn"
+                onClick={() => {
+                  api.leave();
+                  api.host();
+                }}
+              >
+                Play a friend
+              </button>
+            </>
+          )}
           <button className="btn ghost" onClick={api.leave}>
-            Cancel
+            {isLongSearch ? 'Stop looking' : 'Cancel'}
           </button>
         </div>
       )}
@@ -292,8 +317,13 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
 
       {arena.status === 'done' && (
         <div className="card arena-home arena-done">
-          <h2>{arena.reason === 'left' ? `${foeName} left: you win!` : HEADLINES[arena.outcome]}</h2>
+          <h2>{arena.reason === 'left' ? `${foeName} left: you win!` : arena.outcome === 'lose' ? `${foeName} wins` : HEADLINES[arena.outcome]}</h2>
           <ul className="arena-rounds-table" aria-label="Rounds">
+            <li className="arena-rounds-head" aria-hidden="true">
+              <small />
+              <small>You</small>
+              <small>{foeName}</small>
+            </li>
             {arena.rounds.map((r, i) => (
               <li key={i}>
                 <small>{i + 1}</small>

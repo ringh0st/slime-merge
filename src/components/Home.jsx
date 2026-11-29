@@ -128,7 +128,7 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
           <span className="home-cal-text">
             <b>Winter countdown</b>
             <small>
-              {calendar.waiting ? `${calendar.waiting === 1 ? 'A door is' : `${calendar.waiting} doors are`} ready to open` : 'Come back tomorrow'}
+              {calendar.waiting ? `${calendar.waiting === 1 ? 'A door is' : `${calendar.waiting} doors are`} ready to open` : calendar.left > 1 ? 'Come back tomorrow' : 'Every door is open'}
               {calendar.left > 1 ? ` · ${calendar.left} days to 2027` : calendar.left === 1 ? ' · 2027 tonight!' : ''}
             </small>
           </span>

@@ -119,8 +119,12 @@ export const ownedHats = (owned) => owned.filter((id) => lookById(id)?.kind === 
 
 export const SHELF_SIZE = 6;
 
-/** A second chance when the jar overflows (owner): the top of the pile pops and the game goes on. Once a game. */
+/**
+ * A second chance when the jar overflows (owner): the top of the pile pops and the game goes on. Once a game, 200
+ * goo, and 100 more for each one already taken that day (round 5: taken every game it ate most of a child's goo).
+ */
 export const RESCUE_PRICE = 200;
+export const rescuePrice = (log, day) => RESCUE_PRICE + 100 * (log?.day === day ? log.n : 0);
 
 /**
  * This week's shelf: six looks the player didn't own when the week began, two of each kind where it can, picked by

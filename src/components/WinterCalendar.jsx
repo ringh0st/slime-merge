@@ -18,14 +18,34 @@ function Prize({ door, size }) {
   );
 }
 
-/** Hanukkah's doors carry a row of candles, one more lit each night. */
+/**
+ * What the prize card says under the prize: a holiday wish with a look, a new year's wish on the last door, and then
+ * what comes next: more doors waiting, the next one tomorrow, or every door done (round 5: it always said "tomorrow").
+ */
+function prizeLine(door, opened, upTo, today) {
+  const wish = door.holiday === 'hanukkah' ? 'Happy Hanukkah! ' : door.holiday === 'christmas' ? 'Merry Christmas! ' : '';
+  const more = DOORS.some((d) => d.day <= upTo && d.day !== door.day && !opened.includes(d.day));
+  const isNewYear = today.year >= NEW_YEAR;
+  const next = more
+    ? 'More doors are waiting for you.'
+    : opened.length >= DOORS.length || isNewYear
+      ? `That's every door. Happy ${NEW_YEAR}!`
+      : 'Come back tomorrow for the next door.';
+  if (door.look) return `${wish}A new look for your slimes, plus ${door.goo} goo. ${next}`;
+  if (door.day === 31) return isNewYear ? `Happy ${NEW_YEAR}! ${more ? next : ''}` : `Happy New Year! See you in ${NEW_YEAR}.`;
+  return next;
+}
+
+/** Hanukkah's doors carry a menorah: eight candles, one more lit each night, and the helper candle (shamash) in the
+    middle, standing taller and always lit. */
 function Candles({ day }) {
   const lit = day - HANUKKAH.first + 1;
+  const candles = Array.from({ length: 8 }, (_, i) => <i key={i} className={i >= 8 - lit ? 'lit' : ''} />);
   return (
     <span className="door-candles" aria-hidden="true">
-      {Array.from({ length: 8 }, (_, i) => (
-        <i key={i} className={i < lit ? 'lit' : ''} />
-      ))}
+      {candles.slice(0, 4)}
+      <i className="lit shamash" />
+      {candles.slice(4)}
     </span>
   );
 }
@@ -36,12 +56,13 @@ function Candles({ day }) {
  * @param saved the calendar log ({ year, opened }); @param today the player's date ({ year, month, day })
  * @param onOpen (day) => the door it opened, or null; @param preview the owner's look ahead: nothing is kept
  */
-export default function WinterCalendar({ saved, today, onOpen, preview = false, onClose }) {
+export default function WinterCalendar({ saved, today, onOpen, onWear, preview = false, onClose }) {
   const { opened } = calendarLog(saved);
   const upTo = openableUpTo(today);
   // The door just opened, for its prize card, and doors opened in this visit (they swing open on screen).
   const [shown, setShown] = useState(null);
   const [swinging, setSwinging] = useState([]);
+  const [isWorn, setIsWorn] = useState(false);
   const left = daysToNewYear(today);
   const collected = DOORS.filter((door) => opened.includes(door.day)).reduce((sum, door) => sum + door.goo, 0);
 
@@ -50,7 +71,10 @@ export default function WinterCalendar({ saved, today, onOpen, preview = false, 
     if (!onOpen(door.day)) return;
     setSwinging((s) => [...s, door.day]);
     // The door swings first, then the prize card.
-    setTimeout(() => setShown(door), 650);
+    setTimeout(() => {
+      setIsWorn(false);
+      setShown(door);
+    }, 650);
   };
 
   return (
@@ -123,14 +147,20 @@ export default function WinterCalendar({ saved, today, onOpen, preview = false, 
               <Prize door={shown} size={96} />
             </div>
             <h2 id="prize-title">{shown.look ? lookById(shown.look).name : `+${shown.goo} goo`}</h2>
-            <p className="sub">
-              {shown.look
-                ? `${shown.holiday === 'hanukkah' ? 'Happy Hanukkah! ' : shown.holiday === 'christmas' ? 'Merry Christmas! ' : ''}Yours to wear, from the shop's My looks. Plus ${shown.goo} goo.`
-                : shown.day === 31
-                  ? `Happy New Year! See you in ${NEW_YEAR}.`
-                  : 'Come back tomorrow for the next door.'}
-            </p>
-            <button className="btn" autoFocus onClick={() => setShown(null)}>
+            <p className="sub">{prizeLine(shown, opened, upTo, today)}</p>
+            {shown.look && !preview && (
+              <button
+                className="btn alt"
+                disabled={isWorn}
+                onClick={() => {
+                  onWear(lookById(shown.look));
+                  setIsWorn(true);
+                }}
+              >
+                {isWorn ? 'Wearing it!' : 'Wear it now'}
+              </button>
+            )}
+            <button className="btn ghost" autoFocus onClick={() => setShown(null)}>
               {preview ? 'Nice (preview)' : 'Collect'}
             </button>
           </div>

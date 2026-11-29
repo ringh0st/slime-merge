@@ -1309,26 +1309,30 @@ export const EXTRA_HATS = {
 export const EXTRA_FACES = {
   // ---- The December calendar ----
   carrotnose(ctx, ex, er, fy) {
-    // A snowman's carrot nose between the eyes and the mouth.
-    const y = fy + er * 0.55;
+    // A snowman's carrot nose between the eyes and the mouth, big enough to read at a glance.
+    const y = fy + er * 0.6;
     ctx.fillStyle = '#FF8A2A';
-    ctx.strokeStyle = '#C9601A';
-    ctx.lineWidth = Math.max(0.8, er * 0.16);
+    ctx.strokeStyle = '#B9551A';
+    ctx.lineWidth = Math.max(1, er * 0.2);
     ctx.lineJoin = 'round';
     ctx.beginPath();
-    ctx.moveTo(-er * 0.05, y - er * 0.32);
-    ctx.quadraticCurveTo(er * 1.4, y - er * 0.1, er * 2.0, y + er * 0.1);
-    ctx.quadraticCurveTo(er * 1.3, y + er * 0.2, -er * 0.05, y + er * 0.3);
-    ctx.quadraticCurveTo(-er * 0.3, y, -er * 0.05, y - er * 0.32);
+    ctx.moveTo(-er * 0.2, y - er * 0.55);
+    ctx.quadraticCurveTo(er * 1.8, y - er * 0.2, er * 2.9, y + er * 0.15);
+    ctx.quadraticCurveTo(er * 1.7, y + er * 0.35, -er * 0.2, y + er * 0.5);
+    ctx.quadraticCurveTo(-er * 0.6, y, -er * 0.2, y - er * 0.55);
     ctx.fill();
     ctx.stroke();
-    ctx.strokeStyle = 'rgba(201,96,26,0.7)';
-    for (const x of [0.5, 1.0]) {
+    ctx.strokeStyle = 'rgba(185,85,26,0.75)';
+    for (const x of [0.7, 1.4]) {
       ctx.beginPath();
-      ctx.moveTo(er * x, y - er * 0.2);
-      ctx.lineTo(er * (x + 0.1), y + er * 0.05);
+      ctx.moveTo(er * x, y - er * 0.3);
+      ctx.lineTo(er * (x + 0.15), y + er * 0.12);
       ctx.stroke();
     }
+    ctx.fillStyle = 'rgba(255,255,255,0.5)';
+    ctx.beginPath();
+    ctx.ellipse(er * 0.5, y - er * 0.25, er * 0.45, er * 0.1, -0.1, 0, Math.PI * 2);
+    ctx.fill();
   },
   // ---- Season ----
   rosy(ctx, ex, er, fy) {

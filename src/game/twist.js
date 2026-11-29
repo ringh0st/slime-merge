@@ -45,6 +45,28 @@ function cycleOrder(block) {
 }
 
 /**
+ * The jar of a week: like the twists, every block of nine weeks visits each of the nine jars once in a shuffled order,
+ * never the same jar two weeks running (round 5: picked week by week, Honey came three weeks in a row). The first
+ * week (index 0) kept its jar from before.
+ */
+function jarForTwistWeek(index) {
+  const order = (block) => {
+    const r = randomFrom(`twist-jars-${block}`);
+    const list = TWIST_JARS.map((_, i) => i);
+    for (let i = list.length - 1; i > 0; i--) {
+      const j = Math.floor(r() * (i + 1));
+      [list[i], list[j]] = [list[j], list[i]];
+    }
+    return list;
+  };
+  const n = index - 1;
+  const block = Math.floor(n / TWIST_JARS.length);
+  const list = order(block);
+  if (block > 0 && list[0] === order(block - 1).at(-1)) [list[0], list[1]] = [list[1], list[0]];
+  return TWIST_JARS[list[n % TWIST_JARS.length]];
+}
+
+/**
  * The week's twist and jar (the jar already changed by a physical twist): { week, twist, jar }. Every block of ten
  * weeks shows each twist once, in its own shuffled order, and never the same twist two weeks running (round 4 of the
  * play-test: picked week by week, one twist came three weeks in a row and a child met only four in two months).
@@ -56,7 +78,7 @@ export function twistForWeek(week = weekKey()) {
   // The first week of a block mustn't repeat the last week of the one before.
   if (block > 0 && order[0] === cycleOrder(block - 1).at(-1)) [order[0], order[1]] = [order[1], order[0]];
   const twist = TWISTS[order[index % TWISTS.length]];
-  const base = TWIST_JARS[Math.floor(randomFrom(`twist-${week}`)() * TWIST_JARS.length)];
+  const base = index === 0 ? TWIST_JARS[Math.floor(randomFrom(`twist-${week}`)() * TWIST_JARS.length)] : jarForTwistWeek(index);
   return { week, twist, jar: twist.jar ? twist.jar(base) : base };
 }
 

@@ -20,6 +20,9 @@ export function extrasAfterGame(saved, game, date = new Date()) {
   const week = weekKey(date);
   const weekNews = weeklyAfterGame(weeklyLog(saved.weekly, week, game.habits, dayKey(date)), {
     score: game.score,
+    // The biggest slime made: the week's "Make a …" task counts it (round 5: it was never passed, so that task
+    // could never be done and the week's chest never won).
+    top: game.top,
     run: game.run,
     jarId: game.jarId,
     isDaily: game.isDaily,

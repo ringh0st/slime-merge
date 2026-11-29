@@ -87,7 +87,7 @@ The moon/sun button at the top switches between night and light (`src/theme.js`,
 
 ## Jars
 
-Seventeen jars (`src/game/jars.js`), each opened by total points and each with its own feel, day look and night look (`.jar-<id>` in styles.css):
+Nineteen jars (`src/game/jars.js`), each opened by total points and each with its own feel, day look and night look (`.jar-<id>` in styles.css):
 
 - Classic, Honey, Space, Fish bowl: different pull, stickiness and bounce; the bowl is round and bubbles lift small slimes.
 - **Balloon** (`isUpsideDown`): pieces are let go at the bottom, float up on strings and pile under the lid; the danger line is near the bottom ("Too low!").
@@ -381,6 +381,15 @@ Also from the fourth play test (month 1: 6.5/10):
   - A race: when the host heard the other player's hello a moment before its own channel said it was open, it never started the match, and both waited for ever. The host now starts once it is both open and has heard the other player, in either order (`hostStart`), and a player still waiting keeps saying hello, so a start that got lost is sent again with the time left.
   - Joining has time limits with a clear word instead of waiting for ever: no connection in 10 s ("Couldn't reach the arena"), a code nobody is waiting on in 12 s ("Nobody is waiting with that code"), and a quick-match player who never answers (a tab left in the background) is passed over and the search goes on (`skip` in `findMatch`).
   - The screen says what is happening: Connecting…, Joining… (a code) or Found a player!
+- 1.20.0 (retention round 5 on 1.19.1: 8 / 7 / 6.5, 7.5 for day 2 from December 1):
+  - **The week's "Make a …" task works** (`afterGame.js`): the biggest slime of the game was never passed to it, so it stayed 0/1 and the week's chest (300 goo, a freeze, season stars) could not be won in most weeks since 1.16.0. A test covers it.
+  - **Second chance** (`rescuePrice` in shop.js): 200 goo, 100 more for each one already taken that day; "No thanks" is the button focused first, not "Clear the top"; the card shows the goo before and after; it covers the whole screen outside the jar (at 320×568 the jar cut it off) and drops its little picture on short screens.
+  - **Starry Night**: the danger line is a light cream line on the painted sky (it couldn't be seen until it turned red).
+  - **Boards**: the jar goes on a small line under the name (names shrank to one letter at 320 px), and Report asks first on a line of its own ("Is this name rude or unkind? Report it / No"), so a child can't report a friend by one tap.
+  - **Arena**: after 15 s of quick match with nobody free, it offers to play a friend with a code ("Stop looking" otherwise); the result names the winner ("Anna wins") and the rounds table says which column is whose.
+  - **Weekly twist** (`twist.js`): its jar now goes round all nine jars in a shuffled order, never the same two weeks running (Honey came three weeks in a row); the card says "Last day this week" on Sundays.
+  - **Winter countdown**: a "Wear it now" button on the prize card for the five looks; the card says what's next (more doors waiting, tomorrow, or every door done) instead of always "tomorrow"; the last door opened in January wishes a happy 2027; the Hanukkah doors carry a menorah with the helper candle and flames; the Snowman nose is drawn bigger.
+  - Season track fits at 320 px.
 - 1.19.2 (owner: the player's name on the home page with a hello): above Play, "Good morning / afternoon / evening, Name" (a plain Hello late at night) with a pencil; a tap opens the player's page to change the nickname or sign in. A long name shortens with an ellipsis on narrow phones.
 - 1.19.1 (owner: "remove the link to the other games for now"): the all-games button on the home page's top row is gone.
 - 1.19.0 (owner: a December calendar, a winter countdown to the new year with gifts on Hanukkah and Christmas):

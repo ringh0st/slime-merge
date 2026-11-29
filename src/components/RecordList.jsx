@@ -75,26 +75,27 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
                 )}
               </span>
               <span className="pts">{row.score.toLocaleString()}</span>
-              {/* A name tapped: Report or ✕ (a name reported shows a tick) */}
+              {/* A name tapped: a line under the row asks first (round 5: one tap sent it, so a child could report a
+                  friend by accident); a name reported shows a tick */}
               {reported.includes(row.name) ? (
                 <span className="report-done" role="status" aria-label="Reported, thank you">
                   ✓
                 </span>
               ) : (
                 asking === row.name && (
-                  <span className="report-ask">
+                  <span className="report-ask" role="group" aria-label={`Report ${row.name}`}>
+                    <span>Is this name rude or unkind?</span>
                     <button
+                      className="report-yes"
                       onClick={() => {
                         reportName(row.name);
                         setReported((r) => [...r, row.name]);
                         setAsking(null);
                       }}
                     >
-                      Report
+                      Report it
                     </button>
-                    <button onClick={() => setAsking(null)} aria-label="Cancel">
-                      ✕
-                    </button>
+                    <button onClick={() => setAsking(null)}>No</button>
                   </span>
                 )
               )}

@@ -17,7 +17,7 @@ import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop from './components/SlimeShop.jsx';
 import GooIcon from './components/GooIcon.jsx';
 import { ALL_TASKS_BONUS, tasksAfterGame, tasksToday } from './game/tasks.js';
-import { RESCUE_PRICE, dailyGoo, lookById, ownedHats, weeklyShelf } from './game/shop.js';
+import { dailyGoo, rescuePrice, lookById, ownedHats, weeklyShelf } from './game/shop.js';
 import { extrasAfterGame } from './game/afterGame.js';
 import { seasonAt, seasonLog } from './game/season.js';
 import { twistForWeek, twistLog, weekKey } from './game/twist.js';
@@ -599,6 +599,11 @@ export default function App() {
   const lastWarn = useRef(0);
   // The second chance on offer (the jar waits), and the goo the game's callbacks see.
   const [rescueAsk, setRescueAsk] = useState(false);
+  // Second chances taken today ({ day, n }): each one costs 100 more that day.
+  const [rescueLog, setRescueLog] = useState(() => store.get('slime.rescues', null));
+  const rescueCost = rescuePrice(rescueLog, dayKey());
+  const rescueCostRef = useRef(rescueCost);
+  rescueCostRef.current = rescueCost;
   const gooRef = useRef(goo);
   useEffect(() => {
     gooRef.current = goo;
@@ -659,7 +664,7 @@ export default function App() {
       onHelpers: setHelpers,
       // A second chance only in a normal game (the daily jar, a friend's challenge and the twist are the same jar
       // for everyone, so their boards stay fair) and only with the goo for it.
-      canRescue: () => !dailyRunRef.current && !challengeRef.current && !twistRunRef.current && gooRef.current >= RESCUE_PRICE,
+      canRescue: () => !dailyRunRef.current && !challengeRef.current && !twistRunRef.current && gooRef.current >= rescueCostRef.current,
       onRescueAsk: () => {
         setRescueAsk(true);
         haptic('error');
@@ -770,7 +775,7 @@ export default function App() {
         {
           longer = extrasAfterGame(
             { season: store.get('slime.season', null), weekly: store.get('slime.weekly', null), freezes: store.get('slime.freezes', null), twist: store.get('slime.twist', null), owned: store.get('slime.owned', []) },
-            { score: finalScore, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarGamesBefore: lifeRef.current.jarGames?.[game.jar.id] ?? 0, habits: habitsOf(store.get('slime.playLog', []), dayKey()) },
+            { score: finalScore, top, run, jarId: game.jar.id, starJar, isDaily: Boolean(day), isTwist, streak: streakNow, tasksDone: tasksNews.finished.length, allTasks: tasksNews.allDone, jarGamesBefore: lifeRef.current.jarGames?.[game.jar.id] ?? 0, habits: habitsOf(store.get('slime.playLog', []), dayKey()) },
           );
           saveExtras({ season: longer.season, weekly: longer.weekly, freezes: longer.freezes, twist: longer.twist });
           // This game joins the play log that sizes the coming days' tasks.
@@ -1507,67 +1512,6 @@ export default function App() {
           </div>
           <div className="floor" style={{ width: jarW }} />
         </div>
-          {rescueAsk && (
-            <div className="overlay">
-              <div className="card small rescue-card" role="dialog" aria-labelledby="rescue-title" aria-describedby="rescue-what">
-                {/* A little jar: the slimes at the top pop, the ones below stay */}
-                <div className="rescue-art" aria-hidden="true">
-                  <span className="rescue-line" />
-                  <span className="rescue-top">
-                    <SlimeIcon tier={2} size={34} painted={shownJar.isPainted} />
-                    <SlimeIcon tier={3} size={40} painted={shownJar.isPainted} />
-                    <SlimeIcon tier={1} size={30} painted={shownJar.isPainted} />
-                  </span>
-                  <span className="rescue-pile">
-                    <SlimeIcon tier={5} size={50} painted={shownJar.isPainted} />
-                    <SlimeIcon tier={6} size={58} painted={shownJar.isPainted} />
-                    <SlimeIcon tier={4} size={46} painted={shownJar.isPainted} />
-                  </span>
-                </div>
-                <h2 id="rescue-title">Almost full!</h2>
-                <p className="sub" id="rescue-what">
-                  Pop the top slimes and play on
-                </p>
-                <div className="rescue-actions">
-                  <button
-                    className="btn rescue-btn"
-                    autoFocus
-                    onClick={() => {
-                      if (gooRef.current < RESCUE_PRICE) return;
-                      setGoo((g) => {
-                        store.set('slime.goo', g - RESCUE_PRICE);
-                        return g - RESCUE_PRICE;
-                      });
-                      setRescueAsk(false);
-                      haptic('success');
-                      gameRef.current.clearTop();
-                    }}
-                    aria-label={`Clear the top for ${RESCUE_PRICE} goo`}
-                  >
-                    <span>Clear the top</span>
-                    <span className="rescue-price">
-                      <GooIcon size={20} /> {RESCUE_PRICE}
-                    </span>
-                  </button>
-                  <button
-                    className="btn ghost rescue-btn"
-                    onClick={() => {
-                      setRescueAsk(false);
-                      gameRef.current.declineRescue();
-                    }}
-                  >
-                    No thanks
-                  </button>
-                </div>
-                <p className="rescue-note">
-                  <span>
-                    <GooIcon size={16} /> {goo.toLocaleString()}
-                  </span>
-                  <span>Once a game</span>
-                </p>
-              </div>
-            </div>
-          )}
           {phase === 'paused' && (
             <div className="overlay">
               <div className="card small">
@@ -1769,7 +1713,21 @@ export default function App() {
           )}
           {phase === 'calendar' && (
             <div className="sheet">
-              <WinterCalendar saved={calendarNow} today={calendarToday} onOpen={openCalendarDoor} preview={Boolean(calendarPreview)} onClose={closeCard} />
+              <WinterCalendar
+                saved={calendarNow}
+                today={calendarToday}
+                onOpen={openCalendarDoor}
+                preview={Boolean(calendarPreview)}
+                onWear={(item) => {
+                  sfx.click();
+                  if (item.kind === 'hat') pickHat(item.id);
+                  else {
+                    wearLook(item.kind === 'palette' ? { palette: item.id } : { face: item.id });
+                    setWorn(wornLook());
+                  }
+                }}
+                onClose={closeCard}
+              />
             </div>
           )}
           {phase === 'install' && (
@@ -1862,6 +1820,74 @@ export default function App() {
               <SlimeBook discovered={discovered} life={life} hat={wornHat} onHat={pickHat} onClose={tabBack} />
             </div>
           )}
+        </div>
+      )}
+      {/* The second chance covers the whole screen, outside the leaning jar, so small phones show all of it */}
+      {rescueAsk && (
+        <div className="overlay rescue-overlay">
+          <div className="card small rescue-card" role="dialog" aria-labelledby="rescue-title" aria-describedby="rescue-what">
+            {/* A little jar: the slimes at the top pop, the ones below stay */}
+            <div className="rescue-art" aria-hidden="true">
+              <span className="rescue-line" />
+              <span className="rescue-top">
+                <SlimeIcon tier={2} size={34} painted={shownJar.isPainted} />
+                <SlimeIcon tier={3} size={40} painted={shownJar.isPainted} />
+                <SlimeIcon tier={1} size={30} painted={shownJar.isPainted} />
+              </span>
+              <span className="rescue-pile">
+                <SlimeIcon tier={5} size={50} painted={shownJar.isPainted} />
+                <SlimeIcon tier={6} size={58} painted={shownJar.isPainted} />
+                <SlimeIcon tier={4} size={46} painted={shownJar.isPainted} />
+              </span>
+            </div>
+            <h2 id="rescue-title">Almost full!</h2>
+            <p className="sub" id="rescue-what">
+              Pop the top slimes and play on
+            </p>
+            <div className="rescue-actions">
+              <button
+                className="btn rescue-btn"
+                onClick={() => {
+                  const cost = rescueCostRef.current;
+                  if (gooRef.current < cost) return;
+                  const today = dayKey();
+                  const nextLog = { day: today, n: (rescueLog?.day === today ? rescueLog.n : 0) + 1 };
+                  setRescueLog(nextLog);
+                  store.set('slime.rescues', nextLog);
+                  setGoo((g) => {
+                    store.set('slime.goo', g - cost);
+                    return g - cost;
+                  });
+                  setRescueAsk(false);
+                  haptic('success');
+                  gameRef.current.clearTop();
+                }}
+                aria-label={`Clear the top for ${rescueCost} goo`}
+              >
+                <span>Clear the top</span>
+                <span className="rescue-price">
+                  <GooIcon size={20} /> {rescueCost}
+                </span>
+              </button>
+              <button
+                className="btn ghost rescue-btn"
+                autoFocus
+                onClick={() => {
+                  setRescueAsk(false);
+                  gameRef.current.declineRescue();
+                }}
+              >
+                No thanks
+              </button>
+            </div>
+            {/* What it costs, as the goo before and after (round 5: a child didn't see it took their goo) */}
+            <p className="rescue-note">
+              <span aria-label={`Your goo: ${goo.toLocaleString()}, then ${(goo - rescueCost).toLocaleString()}`}>
+                <GooIcon size={16} /> {goo.toLocaleString()} → {(goo - rescueCost).toLocaleString()}
+              </span>
+              <span>Once a game</span>
+            </p>
+          </div>
         </div>
       )}
       {/* Drawn afresh after the phone turns (`turns`), so its taps land where it shows (iPhone) */}

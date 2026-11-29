@@ -14,7 +14,7 @@ export default function TwistCard({ twist, log, onPlay }) {
       <small>
         {twist.twist.text} · <b>{twist.jar.name}</b>
       </small>
-      <small className="twist-best">{log.games ? `Your best this week: ${log.best.toLocaleString()}` : 'New this week · play as often as you like'}</small>
+      <small className="twist-best">{log.games ? `Your best this week: ${log.best.toLocaleString()}` : new Date().getUTCDay() === 0 ? 'Last day this week · play as often as you like' : 'New this week · play as often as you like'}</small>
     </button>
   );
 }

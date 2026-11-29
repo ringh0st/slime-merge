@@ -3146,6 +3146,26 @@ button.chip {
 :root[data-theme='dark'] .record-row:not(.top) .jar-tag {
   color: #e2d6ff;
 }
+/* On a board the jar goes on a small line under the name, so the name keeps its room (round 5: at 320 px names
+   shrank to one letter beside "Starry Night"). */
+.record-row .who {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.record-row .who .jar-tag {
+  order: 3;
+  flex-basis: 100%;
+  padding: 0;
+  background: none;
+  color: var(--muted);
+  font-size: 12.5px;
+  line-height: 1.2;
+}
+.record-row.top .who .jar-tag {
+  background: none;
+  color: inherit;
+  opacity: 0.75;
+}
 
 /* The owner's door at the very bottom of the home page: quiet, so players pass it by. */
 .admin-link {
@@ -3734,13 +3754,15 @@ a.icon-btn {
 .season-track {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 6px;
   margin: 0;
   padding: 0;
 }
 .season-track li {
   position: relative;
+  min-width: 0;
+  overflow: hidden;
   display: grid;
   justify-items: center;
   align-content: start;
@@ -3752,6 +3774,14 @@ a.icon-btn {
   font-size: 14.5px;
   line-height: 1.15;
   text-align: center;
+}
+@media (max-width: 360px) {
+  .season-track {
+    gap: 4px;
+  }
+  .season-track li {
+    font-size: 12.5px;
+  }
 }
 .season-track li.look {
   background: color-mix(in oklab, var(--season) 28%, var(--glass));
@@ -5088,9 +5118,36 @@ a.icon-btn {
   color: var(--muted);
 }
 /* A row with Report (after its name is tapped) or a tick has one more column */
-.record-row:has(.report-ask, .report-done) {
+.record-row:has(.report-done) {
   grid-template-columns: 26px 34px 1fr auto auto;
   padding-right: 4px;
+}
+/* The question about a name: a line of its own under the row. */
+.record-row .report-ask {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 4px 8px;
+  padding: 2px 0 4px;
+  font: 500 15px 'DM Sans', system-ui, sans-serif;
+  color: var(--muted);
+}
+.record-row .report-ask span {
+  margin-right: auto;
+}
+.record-row .report-ask button {
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: var(--key);
+  box-shadow: inset 0 0 0 1.5px var(--line);
+  color: var(--ink);
+}
+.record-row .report-ask button.report-yes {
+  background: #c0395f;
+  box-shadow: none;
+  color: #fff;
 }
 .privacy-link {
   margin-top: -4px;
@@ -5440,6 +5497,16 @@ a.icon-btn {
 .arena-rounds-table small {
   color: var(--muted);
 }
+.arena-rounds-table li.arena-rounds-head {
+  background: none;
+  padding-block: 0;
+}
+.arena-rounds-head small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-weight: 700;
+}
 .arena-rounds-table b {
   font: 600 19.5px 'Fredoka', system-ui, sans-serif;
   color: var(--muted);
@@ -5558,7 +5625,18 @@ a.icon-btn {
   margin-top: 12px;
 }
 
-/* The second chance when the jar overflows: a little jar whose top slimes pop, then two buttons of one size. */
+/* The second chance when the jar overflows: a little jar whose top slimes pop, then two buttons of one size. It
+   covers the whole screen, so a short phone shows all of it (round 5: at 320×568 the jar cut it off). */
+.overlay.rescue-overlay {
+  position: fixed;
+  z-index: 50;
+  overflow-y: auto;
+}
+@media (max-height: 640px) {
+  .rescue-art {
+    display: none;
+  }
+}
 .card.small.rescue-card {
   max-width: 310px;
   padding-left: 18px;
@@ -5988,30 +6066,42 @@ a.icon-btn {
 /* Hanukkah's doors: a row of eight little candles, one more lit each night. */
 .door-candles {
   position: absolute;
-  top: 6px;
+  top: 5px;
   left: 50%;
   display: flex;
+  align-items: flex-end;
   gap: 2px;
   transform: translateX(-50%);
 }
 .door-candles i {
-  width: 3px;
-  height: 8px;
+  position: relative;
+  width: 4px;
+  height: 10px;
   border-radius: 1px;
-  background: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.5);
+}
+.door-candles i.shamash {
+  height: 14px;
+  margin: 0 1px;
 }
 .door-candles i.lit {
   background: #fff;
-  box-shadow: 0 -4px 4px -1px #ffd45e;
 }
+/* A lit candle's flame. */
 .door-candles i.lit::before {
   content: '';
-  display: block;
-  width: 3px;
-  height: 4px;
-  margin-top: -5px;
-  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
-  background: #ffcf4a;
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: 5px;
+  height: 7px;
+  margin: 0 0 1px -2.5px;
+  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
+  background: radial-gradient(circle at 50% 70%, #fff6c8, #ffcf4a 55%, #ff9a2a);
+  box-shadow: 0 0 6px 1px rgba(255, 200, 80, 0.8);
+}
+.cal-cell:has(.door-candles) .door-front b {
+  margin-top: 14px;
 }
 /* Ready doors shine; today's glows gold and wiggles to be tapped. */
 .cal-door.ready .door-front {

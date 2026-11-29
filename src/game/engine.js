@@ -1560,7 +1560,9 @@ export class Game {
       ctx.strokeStyle =
         lvl > 0
           ? `rgba(255,70,110,${0.4 + 0.5 * lvl * (0.5 + 0.5 * Math.sin(now * 0.02))})`
-          : 'rgba(130,110,190,0.28)';
+          : this.jar.isPainted
+            ? 'rgba(255,246,200,0.75)'
+            : 'rgba(130,110,190,0.28)';
       ctx.beginPath();
       ctx.moveTo(14, this.dangerY);
       ctx.lineTo(W - 14, this.dangerY);
