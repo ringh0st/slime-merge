@@ -18,6 +18,14 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
+/** Good morning, afternoon or evening by the player's clock (and a plain hello late at night). */
+function greetingNow(hour = new Date().getHours()) {
+  if (hour >= 5 && hour < 12) return 'Good morning';
+  if (hour >= 12 && hour < 17) return 'Good afternoon';
+  if (hour >= 17 && hour < 22) return 'Good evening';
+  return 'Hello';
+}
+
 export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false, calendar = null }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
@@ -32,9 +40,18 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       <h1>Slime Merge</h1>
       <p className="tag">Drop. Match. Merge. Don’t overflow.</p>
       {/* A nickname somebody else got first: the player picks a new one on their page (the person button) */}
-      {isNameTaken && (
+      {isNameTaken ? (
         <button className="name-chip taken" onClick={() => open('account')}>
           <b>{name}</b> is someone else’s · pick a new name
+        </button>
+      ) : (
+        /* A hello by the time of day, with the player's name (owner); a tap opens their page to change it or sign in */
+        <button className="greeting" onClick={() => open('account')} aria-label={name ? `${greetingNow()}, ${name}. Change your nickname` : `${greetingNow()}! Pick a nickname`}>
+          <span>{greetingNow()}</span>
+          {name ? <b>{name}</b> : <b className="no-name">pick a nickname</b>}
+          <svg className="greeting-pen" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M4 20h4L19 9l-4-4L4 16z" />
+          </svg>
         </button>
       )}
 
