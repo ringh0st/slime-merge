@@ -18,7 +18,7 @@ const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
  * three players of all time.
  * @param open opens one of the pages: 'daily' | 'jars' | 'club' | 'book' | 'records'
  */
-export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false }) {
+export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false, calendar = null }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
   const streak = dailyStreak(dailyPlayed, today, frozenDays);
@@ -99,6 +99,26 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
             </button>
           )}
         </>
+      )}
+
+      {/* The winter countdown in December: how many days to the new year, and doors waiting to be opened */}
+      {calendar && (
+        <button className={`home-cal ${calendar.waiting ? 'has-door' : ''}`} onClick={() => open('calendar')}>
+          <span className="aurora" aria-hidden="true" />
+          <span className="home-cal-door" aria-hidden="true">
+            <b>{calendar.waiting || '✓'}</b>
+          </span>
+          <span className="home-cal-text">
+            <b>Winter countdown</b>
+            <small>
+              {calendar.waiting ? `${calendar.waiting === 1 ? 'A door is' : `${calendar.waiting} doors are`} ready to open` : 'Come back tomorrow'}
+              {calendar.left > 1 ? ` · ${calendar.left} days to 2027` : calendar.left === 1 ? ' · 2027 tonight!' : ''}
+            </small>
+          </span>
+          <span className="home-cal-go" aria-hidden="true">
+            ›
+          </span>
+        </button>
       )}
 
       {/* A freeze kept the streak over a missed day */}

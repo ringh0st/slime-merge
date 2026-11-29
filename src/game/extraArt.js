@@ -748,6 +748,81 @@ export const EXTRA_HATS = {
   },
 
   // ---- Shop hats ----
+  // ---- The December calendar (calendar.js) ----
+  santa(ctx, r) {
+    ctx.save();
+    // The red cap flops over to one side, with a white pom-pom at the tip.
+    ctx.fillStyle = '#E8414B';
+    edge(ctx, r, '#A92A36', 0.04);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.62, -r * 0.86);
+    ctx.quadraticCurveTo(-r * 0.4, -r * 1.75, r * 0.2, -r * 1.62);
+    ctx.quadraticCurveTo(r * 0.62, -r * 1.55, r * 0.78, -r * 1.12);
+    ctx.quadraticCurveTo(r * 0.5, -r * 1.3, r * 0.45, -r * 1.02);
+    ctx.lineTo(r * 0.62, -r * 0.86);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.28)';
+    ctx.beginPath();
+    ctx.ellipse(-r * 0.2, -r * 1.35, r * 0.14, r * 0.07, -0.5, 0, TAU);
+    ctx.fill();
+    // The fluffy white brim.
+    ctx.fillStyle = '#FFFFFF';
+    edge(ctx, r, '#E2D6DC', 0.03);
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.72, -r * 1.0, r * 1.44, r * 0.26, r * 0.13);
+    ctx.fill();
+    ctx.stroke();
+    for (const x of [-0.5, -0.2, 0.1, 0.4]) {
+      ctx.fillStyle = 'rgba(226,214,220,0.8)';
+      circle(ctx, r * x, -r * 0.87, r * 0.035);
+      ctx.fill();
+    }
+    ctx.fillStyle = '#FFFFFF';
+    edge(ctx, r, '#E2D6DC', 0.03);
+    circle(ctx, r * 0.8, -r * 1.08, r * 0.15);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  },
+  dreidel(ctx, r) {
+    ctx.save();
+    // A little spinning top standing on the head, tilted, with its letter and a gold handle.
+    ctx.translate(r * 0.08, -r * 1.2);
+    ctx.rotate(0.18);
+    ctx.fillStyle = '#4F8FE0';
+    edge(ctx, r, '#2E5FA8', 0.04);
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.34, -r * 0.26);
+    ctx.lineTo(r * 0.34, -r * 0.26);
+    ctx.lineTo(r * 0.34, r * 0.06);
+    ctx.quadraticCurveTo(r * 0.3, r * 0.2, 0, r * 0.36);
+    ctx.quadraticCurveTo(-r * 0.3, r * 0.2, -r * 0.34, r * 0.06);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.3)';
+    ctx.fillRect(-r * 0.28, -r * 0.22, r * 0.1, r * 0.3);
+    // The letter (a gold "nun").
+    ctx.strokeStyle = '#FFD45E';
+    ctx.lineWidth = Math.max(1.2, r * 0.07);
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-r * 0.06, -r * 0.14);
+    ctx.lineTo(r * 0.06, -r * 0.14);
+    ctx.lineTo(r * 0.06, r * 0.04);
+    ctx.lineTo(-r * 0.06, r * 0.04);
+    ctx.stroke();
+    // The handle on top.
+    ctx.fillStyle = '#FFD45E';
+    edge(ctx, r, '#C9962A', 0.03);
+    ctx.beginPath();
+    ctx.roundRect(-r * 0.07, -r * 0.5, r * 0.14, r * 0.26, r * 0.05);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  },
   chef(ctx, r) {
     ctx.save();
     ctx.fillStyle = '#FFFFFF';
@@ -1232,6 +1307,29 @@ export const EXTRA_HATS = {
 };
 
 export const EXTRA_FACES = {
+  // ---- The December calendar ----
+  carrotnose(ctx, ex, er, fy) {
+    // A snowman's carrot nose between the eyes and the mouth.
+    const y = fy + er * 0.55;
+    ctx.fillStyle = '#FF8A2A';
+    ctx.strokeStyle = '#C9601A';
+    ctx.lineWidth = Math.max(0.8, er * 0.16);
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(-er * 0.05, y - er * 0.32);
+    ctx.quadraticCurveTo(er * 1.4, y - er * 0.1, er * 2.0, y + er * 0.1);
+    ctx.quadraticCurveTo(er * 1.3, y + er * 0.2, -er * 0.05, y + er * 0.3);
+    ctx.quadraticCurveTo(-er * 0.3, y, -er * 0.05, y - er * 0.32);
+    ctx.fill();
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(201,96,26,0.7)';
+    for (const x of [0.5, 1.0]) {
+      ctx.beginPath();
+      ctx.moveTo(er * x, y - er * 0.2);
+      ctx.lineTo(er * (x + 0.1), y + er * 0.05);
+      ctx.stroke();
+    }
+  },
   // ---- Season ----
   rosy(ctx, ex, er, fy) {
     for (const sx of [-1, 1]) {
@@ -1432,6 +1530,9 @@ export const EXTRA_FACES = {
 
 /** Ten slime colors each, Drip to King. */
 export const EXTRA_PALETTES = {
+  // The December calendar: Hanukkah's blue, white, silver and gold; Christmas red, green and gold.
+  hanukkah: ['#EAF2FF', '#C9DCFF', '#A6C4FA', '#7FA8F0', '#DDE3EE', '#5F8FE8', '#B8C2D6', '#4A78D6', '#FFE08A', '#F5C542'],
+  holly: ['#FFE4E4', '#FF9E9E', '#9EDC9A', '#FF6B6B', '#66C27A', '#F2C14E', '#E8414B', '#3FA45F', '#C8263A', '#FFD45E'],
   // Season
   frost: ['#E6F7FF', '#C4EBFF', '#A3DDFA', '#B9C8FF', '#D6C4FF', '#8FD0F0', '#A6E8E4', '#7FB8F0', '#B3A8F5', '#7FE0FF'],
   meadow: ['#E8F7C4', '#C9EE9A', '#FFE58A', '#FFC4D6', '#A6E07A', '#F7D2F0', '#7FCF6A', '#FFB37A', '#5FBF7F', '#FF8FA8'],

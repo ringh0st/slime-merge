@@ -524,7 +524,7 @@ declare
   -- A daily jar is the UTC day's; a day either side is allowed for clocks and late saves.
   v_daily date := case when p_daily between v_today - 1 and v_today + 1 then p_daily end;
   v_top smallint := case when p_top between 0 and 9 then p_top end;
-  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna', 'champion') then p_hat end;
+  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna', 'champion', 'santa', 'dreidel') then p_hat end;
   v_jar text := case when p_jar ~ '^[a-z]{3,12}$' then p_jar end;
   v_owner text := public._slime_owner(p_key);
   v_holder text;

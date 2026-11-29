@@ -91,6 +91,15 @@ export const SEASON_LOOKS = [
   { id: 'harvest', kind: 'palette', name: 'Harvest slimes', theme: 'harvest', price: 1200 },
 ];
 
+/** The winter countdown's gifts (calendar.js): never sold, only found behind its doors. */
+export const CALENDAR_LOOKS = [
+  { id: 'carrotnose', kind: 'face', name: 'Snowman nose' },
+  { id: 'hanukkah', kind: 'palette', name: 'Hanukkah slimes' },
+  { id: 'dreidel', kind: 'hat', name: 'Dreidel' },
+  { id: 'santa', kind: 'hat', name: 'Santa hat' },
+  { id: 'holly', kind: 'palette', name: 'Holly slimes' },
+];
+
 /** Everything the shelf can offer in a week: the shop's looks, and the looks of themes whose season has been. */
 function shelfPool(week) {
   const season = seasonAt(new Date(`${week}T00:00:00Z`));
@@ -103,7 +112,7 @@ function shelfPool(week) {
 export const ARENA_LOOKS = [{ id: 'champion', kind: 'hat', name: 'Champion laurel' }];
 
 /** Any look by id (shop, season or arena), for names and pictures. */
-export const lookById = (id) => SHOP_ITEMS.find((item) => item.id === id) ?? SEASON_LOOKS.find((item) => item.id === id) ?? ARENA_LOOKS.find((item) => item.id === id);
+export const lookById = (id) => SHOP_ITEMS.find((item) => item.id === id) ?? SEASON_LOOKS.find((item) => item.id === id) ?? ARENA_LOOKS.find((item) => item.id === id) ?? CALENDAR_LOOKS.find((item) => item.id === id);
 
 /** Hats bought or won (they live in the owned list beside palettes and faces). */
 export const ownedHats = (owned) => owned.filter((id) => lookById(id)?.kind === 'hat');

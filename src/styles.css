@@ -5707,3 +5707,476 @@ a.icon-btn {
   background-position: center 30%;
   border-color: rgba(247, 201, 72, 0.7);
 }
+
+/* ── The winter countdown (WinterCalendar.jsx): a night sky with northern lights and snow, "2027" glowing, and
+   31 frosted doors. The same deep night by day and by night. ── */
+.card.winter-cal {
+  display: grid;
+  gap: 14px;
+  padding: 12px 12px 18px;
+  max-width: 480px;
+  background: linear-gradient(180deg, #1b2152 0%, #262a6a 40%, #2f2a72 100%);
+  border-color: rgba(190, 210, 255, 0.25);
+  color: #fff;
+  overflow: hidden;
+}
+.cal-sky {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  padding: 22px 16px 16px;
+  border-radius: 22px;
+  background:
+    radial-gradient(120% 80% at 50% 120%, rgba(120, 90, 220, 0.45), transparent 60%),
+    linear-gradient(180deg, #0f1440 0%, #1d2466 70%, #2b2b78 100%);
+  box-shadow: inset 0 0 0 1px rgba(200, 220, 255, 0.18);
+}
+.cal-sky .snowfall {
+  z-index: 0;
+}
+.aurora {
+  position: absolute;
+  inset: -30% -20% 30%;
+  z-index: -1;
+  background:
+    radial-gradient(40% 30% at 30% 50%, rgba(80, 240, 190, 0.55), transparent 70%),
+    radial-gradient(35% 26% at 62% 40%, rgba(120, 200, 255, 0.45), transparent 70%),
+    radial-gradient(30% 24% at 82% 60%, rgba(230, 120, 255, 0.4), transparent 70%);
+  filter: blur(14px);
+  animation: aurora 9s ease-in-out infinite alternate;
+}
+@keyframes aurora {
+  from {
+    transform: translateX(-6%) skewX(-8deg);
+    opacity: 0.75;
+  }
+  to {
+    transform: translateX(6%) skewX(8deg);
+    opacity: 1;
+  }
+}
+.cal-eyebrow {
+  position: relative;
+  z-index: 1;
+  margin: 0;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #bfe9ff;
+}
+.cal-year {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: center;
+  gap: 4px;
+  margin: 2px 0 0;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 76px;
+  font-weight: 700;
+  line-height: 1;
+}
+.cal-year span {
+  color: #fff;
+  text-shadow:
+    0 0 12px rgba(160, 230, 255, 0.9),
+    0 0 34px rgba(150, 120, 255, 0.7),
+    0 4px 0 #6b5ad6;
+  animation: yearGlow 2.4s ease-in-out infinite;
+}
+@keyframes yearGlow {
+  50% {
+    transform: translateY(-4px);
+    text-shadow:
+      0 0 18px rgba(200, 245, 255, 1),
+      0 0 44px rgba(170, 140, 255, 0.9),
+      0 4px 0 #6b5ad6;
+  }
+}
+.cal-left {
+  position: relative;
+  z-index: 1;
+  margin: 6px 0 12px;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+  color: #ffe9a8;
+}
+.cal-meter {
+  position: relative;
+  z-index: 1;
+  height: 26px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  overflow: hidden;
+}
+.cal-meter > span {
+  position: absolute;
+  inset: 0 auto 0 0;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #7ee8c7, #8fd0ff, #c9a8ff);
+  transition: width 0.6s ease;
+}
+.cal-meter b {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 100%;
+  font-size: 15px;
+  color: #fff;
+  text-shadow: 0 1px 2px rgba(20, 20, 70, 0.7);
+}
+
+/* The doors: five a row, New Year's Eve a wide door of its own at the end. */
+.cal-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cal-cell {
+  aspect-ratio: 1 / 1.08;
+  perspective: 600px;
+}
+.cal-cell.eve {
+  grid-column: 1 / -1;
+  aspect-ratio: auto;
+  height: 78px;
+}
+.cal-door {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: rgba(10, 14, 50, 0.65);
+  box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.5);
+  color: #fff;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  cursor: pointer;
+}
+.cal-door:disabled {
+  cursor: default;
+}
+.cal-door:focus-visible {
+  outline: 3px solid #ffe08a;
+  outline-offset: 2px;
+}
+/* What's behind the door. */
+.door-inside {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  background: radial-gradient(circle at 50% 40%, rgba(255, 233, 160, 0.35), transparent 70%);
+}
+.door-prize {
+  display: grid;
+  justify-items: center;
+  gap: 1px;
+}
+.door-prize b {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 14px;
+  color: #ffe08a;
+}
+.cal-cell.eve .door-prize {
+  grid-auto-flow: column;
+  align-items: center;
+  gap: 8px;
+}
+.cal-cell.eve .door-prize b {
+  font-size: 22px;
+}
+/* The door itself: frosted ice in a few winter tints, hinged on the left. */
+.door-front {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  border-radius: inherit;
+  transform-origin: left center;
+  transition: transform 0.65s cubic-bezier(0.3, 1.2, 0.5, 1);
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.5), transparent 40%),
+    linear-gradient(160deg, var(--door-a), var(--door-b));
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.45),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.12),
+    0 6px 14px -6px rgba(0, 0, 0, 0.6);
+  backface-visibility: hidden;
+}
+.tint-0 {
+  --door-a: #8fd8ff;
+  --door-b: #4d8fe0;
+}
+.tint-1 {
+  --door-a: #c9b3ff;
+  --door-b: #7d62e0;
+}
+.tint-2 {
+  --door-a: #9ff0d8;
+  --door-b: #3fae9e;
+}
+.tint-3 {
+  --door-a: #ffc4e0;
+  --door-b: #d86aa8;
+}
+.tint-4 {
+  --door-a: #b8e4ff;
+  --door-b: #6a86d6;
+}
+.door-front b {
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+  text-shadow: 0 2px 0 rgba(0, 0, 0, 0.18);
+}
+.cal-cell.eve .door-front {
+  --door-a: #ffe08a;
+  --door-b: #c98bff;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+}
+.cal-cell.eve .door-front b {
+  font-size: 34px;
+}
+.cal-cell.eve .door-front small {
+  font-size: 17px;
+  font-weight: 600;
+}
+.door-flake {
+  position: absolute;
+  right: 6px;
+  bottom: 4px;
+  font-style: normal;
+  font-size: 12px;
+  opacity: 0.8;
+}
+.cal-door.locked .door-front {
+  filter: saturate(0.45) brightness(0.8);
+}
+/* A ribbon on doors that hold a look. */
+.door-bow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(90deg, transparent calc(50% - 4px), rgba(255, 224, 138, 0.9) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 4px)),
+    linear-gradient(180deg, transparent calc(50% - 4px), rgba(255, 224, 138, 0.9) calc(50% - 4px) calc(50% + 4px), transparent calc(50% + 4px));
+  opacity: 0.85;
+}
+.door-bow + b {
+  position: relative;
+  padding: 0 5px;
+  border-radius: 8px;
+  background: rgba(40, 30, 110, 0.35);
+}
+/* Hanukkah's doors: a row of eight little candles, one more lit each night. */
+.door-candles {
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  display: flex;
+  gap: 2px;
+  transform: translateX(-50%);
+}
+.door-candles i {
+  width: 3px;
+  height: 8px;
+  border-radius: 1px;
+  background: rgba(255, 255, 255, 0.55);
+}
+.door-candles i.lit {
+  background: #fff;
+  box-shadow: 0 -4px 4px -1px #ffd45e;
+}
+.door-candles i.lit::before {
+  content: '';
+  display: block;
+  width: 3px;
+  height: 4px;
+  margin-top: -5px;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  background: #ffcf4a;
+}
+/* Ready doors shine; today's glows gold and wiggles to be tapped. */
+.cal-door.ready .door-front {
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 255, 255, 0.7),
+    inset 0 -4px 0 rgba(0, 0, 0, 0.12),
+    0 0 16px rgba(160, 220, 255, 0.55);
+}
+.cal-door.ready.today .door-front {
+  box-shadow:
+    inset 0 0 0 3px #ffe08a,
+    inset 0 -4px 0 rgba(0, 0, 0, 0.12),
+    0 0 22px rgba(255, 214, 110, 0.8);
+  animation: doorWiggle 2.4s ease-in-out infinite;
+}
+@keyframes doorWiggle {
+  0%,
+  70%,
+  100% {
+    transform: rotate(0);
+  }
+  76% {
+    transform: rotate(-4deg) scale(1.04);
+  }
+  84% {
+    transform: rotate(4deg) scale(1.04);
+  }
+  92% {
+    transform: rotate(-2deg);
+  }
+}
+/* An opened door stands ajar, swung back on its hinge. */
+.cal-door.open .door-front {
+  transform: rotateY(-78deg);
+  pointer-events: none;
+}
+.cal-door.open.swing .door-front {
+  animation: none;
+}
+.cal-door.open {
+  background: rgba(10, 14, 50, 0.55);
+}
+.cal-cell.eve .cal-door.open .door-front {
+  transform: rotateY(-84deg);
+}
+
+/* The prize popping out of the door. */
+.cal-reveal {
+  position: fixed;
+  z-index: 60;
+}
+.prize-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(180deg, #232a6e, #3a2f86);
+  color: #fff;
+  border-color: rgba(200, 220, 255, 0.3);
+}
+.prize-card .sub {
+  color: #d9e4ff;
+}
+.prize-rays {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  width: 420px;
+  height: 420px;
+  margin: -210px 0 0 -210px;
+  background: repeating-conic-gradient(rgba(255, 233, 160, 0.16) 0 10deg, transparent 10deg 24deg);
+  animation: rays 14s linear infinite;
+  pointer-events: none;
+}
+@keyframes rays {
+  to {
+    transform: rotate(1turn);
+  }
+}
+.prize-big {
+  position: relative;
+  animation: prizePop 0.6s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.prize-big .door-prize b {
+  font-size: 26px;
+}
+@keyframes prizePop {
+  from {
+    transform: scale(0.2) translateY(40px);
+    opacity: 0;
+  }
+}
+.prize-card h2,
+.prize-card p,
+.prize-card .btn {
+  position: relative;
+}
+.winter-cal .hint.always {
+  color: #c9d6ff;
+  max-width: 320px;
+}
+
+/* The home page's way in: a strip of night sky with a door. */
+.home-cal {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 12px 14px;
+  border: 0;
+  border-radius: 22px;
+  overflow: hidden;
+  text-align: left;
+  color: #fff;
+  font-family: inherit;
+  background: linear-gradient(120deg, #141a4c, #2c2a78);
+  box-shadow: 0 12px 24px -14px rgba(30, 20, 90, 0.8), inset 0 0 0 1px rgba(200, 220, 255, 0.2);
+  cursor: pointer;
+}
+.home-cal .aurora {
+  inset: -60% -10% 0;
+}
+.home-cal-door {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 50px;
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.5), transparent 40%),
+    linear-gradient(160deg, #8fd8ff, #7d62e0);
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 23px;
+}
+.home-cal.has-door .home-cal-door {
+  box-shadow: inset 0 0 0 3px #ffe08a, 0 0 18px rgba(255, 214, 110, 0.8);
+  animation: doorWiggle 2.4s ease-in-out infinite;
+}
+.home-cal-text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.home-cal-text b {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 21px;
+  font-weight: 600;
+}
+.home-cal-text small {
+  font-size: 15px;
+  color: #cfe2ff;
+}
+.home-cal-go {
+  margin-left: auto;
+  font-size: 30px;
+  color: #ffe08a;
+}
+@media (prefers-reduced-motion: reduce) {
+  .aurora,
+  .cal-year span,
+  .cal-door.ready.today .door-front,
+  .home-cal.has-door .home-cal-door,
+  .prize-rays {
+    animation: none;
+  }
+}

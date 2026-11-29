@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Game, W, H, heatAt } from './game/engine.js';
 import { TIERS, pieceName } from './game/tiers.js';
 import { JARS, isJarOpen, jarById } from './game/jars.js';
@@ -39,6 +39,8 @@ import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
 import InstallHelp from './components/InstallHelp.jsx';
+import WinterCalendar from './components/WinterCalendar.jsx';
+import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor } from './game/calendar.js';
 import Stats from './components/Stats.jsx';
 import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
@@ -93,7 +95,7 @@ const FROZEN_NOTE = 'Frozen: merge beside it to break the ice.';
 const NEWS_VERSION = 5;
 
 /** The screens that cover the jar. */
-const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats'];
+const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats', 'calendar'];
 
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
@@ -227,6 +229,14 @@ export default function App() {
   // Goo (the shop's money), the looks bought with it, and today's three tasks (tasks.js).
   const [goo, setGoo] = useState(() => store.get('slime.goo', 0));
   const [owned, setOwned] = useState(() => store.get('slime.owned', []));
+  // The winter countdown (calendar.js). `?calendar=5` lets the owner look at a December day ahead of time: doors
+  // open on screen but nothing is paid or kept.
+  const [calendarSaved, setCalendarSaved] = useState(() => store.get('slime.calendar', null));
+  const calendarPreview = useMemo(() => {
+    const n = Number(new URLSearchParams(window.location.search).get('calendar'));
+    return n >= 1 && n <= 31 ? { year: 2026, month: 12, day: n } : null;
+  }, []);
+  const [previewLog, setPreviewLog] = useState(null);
   const [worn, setWorn] = useState(wornLook);
   const [taskLog, setTaskLog] = useState(() => store.get('slime.tasks', null));
   // The longer things (round 2 of the play-test): the season track, the week's tasks, streak freezes, the weekly
@@ -409,6 +419,39 @@ export default function App() {
     setPhase(card);
   };
   const openRecords = (from) => openCard(club ? 'club' : 'records', from);
+
+  /** The winter countdown: today (or the owner's preview day), its log, and opening a door (pays goo and its look). */
+  const calendarToday = calendarPreview ?? localDate();
+  const calendarNow = calendarPreview ? previewLog : calendarSaved;
+  const openCalendarDoor = (day) => {
+    const result = openDoor(calendarNow, day, calendarToday);
+    if (!result) return null;
+    if (calendarPreview) {
+      setPreviewLog(result.log);
+      return result.door;
+    }
+    const { log, door } = result;
+    setCalendarSaved(log);
+    store.set('slime.calendar', log);
+    setGoo((g) => {
+      store.set('slime.goo', g + door.goo);
+      return g + door.goo;
+    });
+    if (door.look) {
+      setOwned((o) => {
+        const next = o.includes(door.look) ? o : [...o, door.look];
+        store.set('slime.owned', next);
+        return next;
+      });
+    }
+    sfx.discover();
+    haptic('success');
+    setTimeout(() => pushSave(accountRef.current?.id), 300);
+    return door;
+  };
+  const calendarCard = calendarPreview || isCalendarTime(calendarToday, calendarLog(calendarSaved).opened)
+    ? { waiting: doorsWaiting(calendarNow, calendarToday).length, left: daysToNewYear(calendarToday) }
+    : null;
   const closeCard = () => setPhase(cardFrom);
 
   // Kept in refs so the game's callbacks (made once) always see the latest.
@@ -1096,7 +1139,7 @@ export default function App() {
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
-  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top' }[phase] ?? null);
+  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
@@ -1633,6 +1676,7 @@ export default function App() {
                 start(null, null, versus);
               }}
               onDismissInvite={() => setInvite(null)}
+              calendar={calendarCard}
               onHowTo={() => setIsHowToOpen(true)}
               goo={goo}
               open={openCard}
@@ -1735,6 +1779,11 @@ export default function App() {
                   setTimeout(() => pushSave(accountRef.current?.id), 300);
                 }}
               />
+            </div>
+          )}
+          {phase === 'calendar' && (
+            <div className="sheet">
+              <WinterCalendar saved={calendarNow} today={calendarToday} onOpen={openCalendarDoor} preview={Boolean(calendarPreview)} onClose={closeCard} />
             </div>
           )}
           {phase === 'install' && (
