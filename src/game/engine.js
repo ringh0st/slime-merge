@@ -1476,14 +1476,25 @@ export class Game {
       ctx.restore();
     }
     if (this.jar.hasPegs) {
-      for (const [x, y] of PEGS) {
-        ctx.fillStyle = '#ffffff';
+      // A big slime passes the pegs (see PEG_MAX_R). So that doesn't look like a bug, a peg it's passing ducks out of
+      // the way: it fades to a faint dashed ring while the slime covers it and comes back once it's clear.
+      const passing = this.bodies().filter((b) => !(b.collisionFilter.mask & PEG_CATEGORY));
+      this.pegFade ??= PEGS.map(() => 1);
+      for (const [i, [x, y]] of PEGS.entries()) {
+        const covered = passing.some((b) => Math.hypot(b.position.x - x, b.position.y - y) < (b.circleRadius ?? 0) + PEG_R + 6);
+        this.pegFade[i] += ((covered ? 0 : 1) - this.pegFade[i]) * 0.18;
+        const shown = this.pegFade[i];
+        ctx.save();
+        ctx.globalAlpha = 0.35 + 0.65 * shown;
+        ctx.fillStyle = `rgba(255, 255, 255, ${shown})`;
         ctx.strokeStyle = '#ff7aa8';
-        ctx.lineWidth = 3;
+        ctx.lineWidth = 2 + shown;
+        if (shown < 0.95) ctx.setLineDash([3, 3]);
         ctx.beginPath();
-        ctx.arc(x, y, PEG_R - 1.5, 0, Math.PI * 2);
+        ctx.arc(x, y, (PEG_R - 1.5) * (0.75 + 0.25 * shown), 0, Math.PI * 2);
         ctx.fill();
         ctx.stroke();
+        ctx.restore();
       }
     }
     if (this.jar.hasWaist) {

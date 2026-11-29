@@ -390,6 +390,7 @@ Also from the fourth play test (month 1: 6.5/10):
   - **Weekly twist** (`twist.js`): its jar now goes round all nine jars in a shuffled order, never the same two weeks running (Honey came three weeks in a row); the card says "Last day this week" on Sundays.
   - **Winter countdown**: a "Wear it now" button on the prize card for the five looks; the card says what's next (more doors waiting, tomorrow, or every door done) instead of always "tomorrow"; the last door opened in January wishes a happy 2027; the Hanukkah doors carry a menorah with the helper candle and flames; the Snowman nose is drawn bigger.
   - Season track fits at 320 px.
+- 1.20.1 (owner: in the Gumball jar big slimes went through the pins, which looked like a bug): big slimes still pass the pins on purpose (so they can't wedge, 1.x play-test), but now a pin being passed ducks out of the way, fading to a faint dashed ring until the slime is clear (`pegFade` in engine.js).
 - 1.19.2 (owner: the player's name on the home page with a hello): above Play, "Good morning / afternoon / evening, Name" (a plain Hello late at night) with a pencil; a tap opens the player's page to change the nickname or sign in. A long name shortens with an ellipsis on narrow phones.
 - 1.19.1 (owner: "remove the link to the other games for now"): the all-games button on the home page's top row is gone.
 - 1.19.0 (owner: a December calendar, a winter countdown to the new year with gifts on Hanukkah and Christmas):
