@@ -122,8 +122,7 @@ export class Game {
     this.heats = true;
     this.hat = null;
     this.twist = null;
-    // The arena (arena.js): the jar never overflows, it grows (growJar); `locked` while it isn't this player's turn.
-    this.arena = false;
+    // The arena (arena.js): `locked` before a match starts and once it's over.
     this.locked = false;
     this.rng = Math.random;
     this.engine = Engine.create({ gravity: { y: this.jar.gravity }, positionIterations: 8, velocityIterations: 6 });
@@ -343,6 +342,21 @@ export class Game {
       const rock = this.spawn(ROCK_TIER, 40 + this.rng() * (W - 80), this.isUpsideDown ? this.h + 20 + i * 40 : -20 - i * 40, { x: 0, y: 2 * this.fall });
       rock.plugin.jv = -1;
     }
+  }
+
+  /**
+   * Slime Attack (arena.js): rocks the other player threw land in this jar, falling in from the top one after
+   * another, spread over the width. A merge beside a rock cracks it (crackRocks).
+   */
+  throwRocks(n) {
+    if (this.over || n <= 0) return;
+    for (let i = 0; i < n; i++) {
+      const x = 40 + ((i * 0.618 + Math.random() * 0.3) % 1) * (W - 80);
+      const rock = this.spawn(ROCK_TIER, x, -24 - i * 44, { x: 0, y: 3 * this.fall });
+      rock.plugin.jv = -1;
+    }
+    this.text(W / 2, this.dangerY + 40, n > 1 ? `${n} rocks!` : 'A rock!', ROCK.color, 1);
+    sfx.rock();
   }
 
   /** A brick takes a knock; the second one breaks it. */
@@ -641,26 +655,6 @@ export class Game {
       }
       sfx.dot(dot.isBig);
     }
-  }
-
-  /**
-   * The arena's jar can't overflow (a match always lasts its five rounds): when the pile stays over the line, the
-   * bottom of the jar melts away, taking the lowest slimes with it (no points), and everything sinks down.
-   */
-  growJar() {
-    const floor = this.h - (this.h - this.dangerY) * 0.4;
-    for (const b of this.bodies()) {
-      if (b.position.y + b.plugin.r * 0.2 < floor) continue;
-      Composite.remove(this.world, b);
-      this.burst(b.position.x, b.position.y, b.plugin.frozen ? ICE : tierInfo(b.plugin.tier).color, 10, b.plugin.r);
-    }
-    for (const b of this.bodies()) Body.setVelocity(b, { x: b.velocity.x, y: b.velocity.y + 4 * this.fall });
-    this.danger = 0;
-    this.reportedDanger = 0;
-    this.cb.onDanger?.(0);
-    this.text(W / 2, this.dangerY + 70, 'The jar grows!', '#7ee8c7', 1);
-    sfx.shake();
-    this.cb.onGrow?.();
   }
 
   /** The snow jar: flakes drift down with a sway; slimes catch them; a snow-globe shake now and then. */

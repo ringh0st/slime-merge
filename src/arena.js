@@ -1,14 +1,18 @@
-// The Slime Arena (owner's design): two players share one jar and take turns. A turn is 10 seconds: drop as many
-// slimes as you like, and every point from merges in your turn (and the moment after, while they settle) is yours.
-// Five turns each; the higher total wins. The jar never overflows: it grows (Game.growJar), so a match always lasts
-// its five rounds. Players meet by a quick match (anyone waiting) or a five-digit code.
+// The Slime Arena: Slime Attack (owner: the 10-second turns in one shared jar weren't fun; she picked this from three
+// ideas). Both players play at the same time, each in their own jar, with the same slimes in the same order. Every
+// bigger merge throws rocks into the other player's jar (rocksFor: bigger merges and combos throw more). Rocks land
+// after a short warning, and a merge of your own while they're on the way knocks some back before they land. A rock
+// cracks when a merge happens beside it. Whoever's jar overflows first loses. After FEVER_MS every throw doubles, so a
+// match ends in a few minutes. Players meet by a quick match (anyone waiting) or a five-digit code.
 //
-// Nothing about a match is stored while it's played: the two games talk through a Supabase Realtime channel, and
-// whoever's turn it is runs the jar and sends it to the other, who watches it live. Messages have a type `t`:
+// Nothing about a match is stored while it's played: the two games talk through a Supabase Realtime channel. Each
+// runs its own jar and sends a picture of it now and then, for the small jar the other player watches. Messages
+// have a type `t`:
 //   hello   { id, name, hat }            who I am (sent on joining, and again in answer)
-//   start   { seed, first }              the host: the jar's seed and who plays first (an id)
-//   live    { jar, score }               the player whose turn it is: their jar now (Game.snapshot), 6 times a second
-//   handoff { n, state, points }         the end of turn n: the jar (Game.serialize) and the points it brought
+//   start   { seed, in }                 the host: the jars' seed, and how long until it starts
+//   live    { jar, score }               my jar now (Game.snapshot) and my score, a few times a second
+//   attack  { n }                        rocks I threw at you
+//   over    { score }                    my jar overflowed: you win
 //   emote   { e }                        a quick reaction (one of EMOTES)
 //   again   {}                           I want another match
 //   ping    {}                           I'm still here (every few seconds)
@@ -17,12 +21,11 @@
 import { RealtimeClient } from '@supabase/realtime-js';
 import { API_KEY, SERVER_URL, call, nameKey } from './records.js';
 
-export const TURN_MS = 10000;
-/** After a turn's 10 seconds, its merges settle for this long and still count for that player. */
-export const SETTLE_MS = 1800;
-export const ROUNDS = 5;
-export const TURNS = ROUNDS * 2;
 export const COUNTDOWN_MS = 3000;
+/** Rocks on their way wait this long before they land: time to see them coming and to knock some back. */
+export const WARN_MS = 3000;
+/** From this long into a match every throw counts double ("Fever!"), so a match doesn't go on for ever. */
+export const FEVER_MS = 100000;
 /** Without a sign of life for this long, the other player is taken to have left. */
 export const SILENCE_MS = 12000;
 /** How long joining may take: reaching the server, and then hearing the other player (owner: stuck on "Joining…"). */
@@ -34,6 +37,25 @@ export const ARENA_POINTS = { win: 3, draw: 1, lose: 0 };
 /** The weekly board's prizes for the top three, claimed the week after: goo, and the Champion hat to keep. */
 export const WEEKLY_PRIZES = [150, 100, 50];
 export const EMOTES = ['😀', '😱', '😎', '👏'];
+
+/**
+ * How many rocks a merge throws (by the slime it makes): none up to a Jelly, one for a Puff or a Butter, two for a
+ * Gloop or a Mallow, three for a Mochi, four for a King, and one more in a combo of three or more. `isFever` doubles it.
+ */
+export function rocksFor(tier, combo = 1, isFever = false) {
+  const base = [0, 0, 0, 0, 1, 1, 2, 2, 3, 4][tier] ?? 4;
+  const n = base + (combo >= 3 ? 1 : 0);
+  return isFever ? n * 2 : n;
+}
+
+/**
+ * Rocks of mine on their way meet rocks I throw: each one I throw knocks one of mine back first, and only the rest
+ * fly over. @returns { incoming, thrown } after the meeting
+ */
+export function meetRocks(incoming, thrown) {
+  const knocked = Math.min(incoming, thrown);
+  return { incoming: incoming - knocked, thrown: thrown - knocked, knocked };
+}
 
 /** A code to share: five digits, easy to say and to type. */
 export const newArenaCode = () => String(10000 + Math.floor(Math.random() * 90000));

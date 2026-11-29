@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ANSWER_MS, CONNECT_MS, COUNTDOWN_MS, EMOTES, SETTLE_MS, SILENCE_MS, TURNS, TURN_MS, findMatch, joinMatch, newArenaCode, outcomeOf } from './arena.js';
+import { ANSWER_MS, CONNECT_MS, COUNTDOWN_MS, EMOTES, FEVER_MS, SILENCE_MS, WARN_MS, findMatch, joinMatch, meetRocks, newArenaCode, rocksFor } from './arena.js';
 
 /** How long a friend who typed a code waits to hear the host. */
 const JOIN_WAIT_MS = 30000;
@@ -9,14 +9,13 @@ const IDLE = {
   code: null,
   isHost: false,
   foe: null,
-  first: null,
-  turn: 0,
-  isMine: false,
-  phase: null,
-  turnEndsAt: 0,
   startAt: 0,
-  rounds: [],
-  totals: { me: 0, foe: 0 },
+  scores: { me: 0, foe: 0 },
+  // Rocks on their way to my jar, and when they land; rocks I threw and knocked back, for the screen.
+  incoming: 0,
+  landsAt: 0,
+  thrown: 0,
+  knocked: 0,
   outcome: null,
   reason: null,
   problem: null,
@@ -25,23 +24,22 @@ const IDLE = {
   foeWantsAgain: false,
   match: 0,
 };
-/** A moment between turns to read "Your turn!" before the clock starts. */
-const HANDOVER_MS = 1200;
+/** How often my jar's picture and score go to the other player. */
+const LIVE_MS = 200;
 
 /**
- * A match in the Slime Arena (arena.js has the rules and the messages).
+ * A match in the Slime Arena: Slime Attack (arena.js has the rules and the messages).
  * status: 'idle' → 'finding' (quick match) or 'connecting' → 'waiting' → 'countdown' → 'playing' → 'done'.
- * While playing, `phase` is 'ready' (the turn is about to start), 'drop' (10 seconds of dropping) or 'settle' (the
- * last merges count), and `isMine` says whose turn it is.
  * @param me { name, hat }
- * @param jar { begin(seed, state), lock(), points() → points this turn, save() → the jar, snapshot() } on my turns
+ * @param jar { begin(seed), stop(), rocks(n), score(), snapshot() }: my own jar, which calls `merged(tier, combo)`
+ *   on every merge and `overflowed()` when it overflows (the hook's returned functions)
  */
 export function useArena(me, jar) {
   const [arena, setArena] = useState(IDLE);
   const live = useRef({ ...IDLE, id: Math.random().toString(36).slice(2, 10), heard: 0, seed: null });
   const link = useRef(null);
   const lobby = useRef(null);
-  // The other player's jar during their turn, as last heard (Game.snapshot); the jar view reads it every frame.
+  // The other player's jar, as last heard (Game.snapshot); the small jar reads it every frame.
   const foeJar = useRef(null);
   const who = useRef(me);
   const control = useRef(jar);
@@ -58,38 +56,18 @@ export function useArena(me, jar) {
   const send = (message) => link.current?.send(message);
   // `waiting`: I haven't been told to start yet (so the host sends the start again if it was lost).
   const hello = () => send({ t: 'hello', id: live.current.id, name: who.current.name || 'Player', hat: who.current.hat, waiting: live.current.status === 'waiting' });
-  const ownerOf = (turn) => (turn % 2 === 0 ? live.current.first : live.current.first === live.current.id ? live.current.foe?.id : live.current.id);
-
-  /** A turn begins (`state`: the jar handed over, null for the very first turn). */
-  const beginTurn = (turn, state) => {
-    const isMine = ownerOf(turn) === live.current.id;
-    live.current.handed = state;
-    foeJar.current = isMine ? null : foeJar.current;
-    set({ turn, isMine, phase: 'ready', turnEndsAt: Date.now() + HANDOVER_MS + TURN_MS });
-  };
 
   const finish = (outcome, reason) => {
     if (live.current.status === 'done') return;
-    set({ status: 'done', outcome, reason, phase: null });
+    control.current.stop();
+    set({ status: 'done', outcome, reason, incoming: 0 });
   };
 
-  /** The end of a turn: its points join the round it belongs to; after the last turn the match is over. */
-  const scoreTurn = (turn, points, mine) => {
-    const s = live.current;
-    const rounds = [...s.rounds];
-    const round = Math.floor(turn / 2);
-    rounds[round] = { ...(rounds[round] ?? { me: 0, foe: 0 }), [mine ? 'me' : 'foe']: points };
-    const totals = { me: s.totals.me + (mine ? points : 0), foe: s.totals.foe + (mine ? 0 : points) };
-    set({ rounds, totals });
-    if (turn + 1 >= TURNS) finish(outcomeOf(totals.me, totals.foe), 'rounds');
-    else beginTurn(turn + 1, mine ? null : s.handedNext);
-  };
-
-  const start = (seed, first, delay) => {
+  const start = (seed, delay) => {
     const startAt = Date.now() + delay;
     live.current.seed = seed;
     foeJar.current = null;
-    set({ status: 'countdown', startAt, first, turn: 0, rounds: [], totals: { me: 0, foe: 0 }, outcome: null, reason: null, wantsAgain: false, foeWantsAgain: false, match: live.current.match + 1 });
+    set({ status: 'countdown', startAt, scores: { me: 0, foe: 0 }, incoming: 0, landsAt: 0, thrown: 0, knocked: 0, outcome: null, reason: null, wantsAgain: false, foeWantsAgain: false, match: live.current.match + 1 });
   };
 
   const onMessage = (m) => {
@@ -101,12 +79,16 @@ export function useArena(me, jar) {
       set({ foe: { id: m.id, name: m.name, hat: m.hat } });
       if (isNew) hello();
       if (s.isHost) hostStart(m.waiting);
-    } else if (m.t === 'start' && !s.isHost && (s.status === 'waiting' || s.status === 'connecting')) start(m.seed, m.first, m.in ?? COUNTDOWN_MS);
-    else if (m.t === 'live' && s.status === 'playing' && !s.isMine) foeJar.current = m.jar ?? null;
-    else if (m.t === 'handoff' && s.status === 'playing' && !s.isMine && m.n === s.turn) {
-      // Their turn is over: its points are theirs, and the jar they left is where my turn starts.
-      s.handedNext = m.state;
-      scoreTurn(m.n, m.points, false);
+    } else if (m.t === 'start' && !s.isHost && (s.status === 'waiting' || s.status === 'connecting' || s.status === 'done')) start(m.seed, m.in ?? COUNTDOWN_MS);
+    else if (m.t === 'live' && s.status === 'playing') {
+      foeJar.current = m.jar ?? null;
+      if (typeof m.score === 'number') set({ scores: { ...s.scores, foe: m.score } });
+    } else if (m.t === 'attack' && s.status === 'playing' && m.n > 0) {
+      // Rocks thrown at me: they land after a warning (a new throw doesn't push back ones already on the way).
+      set({ incoming: s.incoming + m.n, landsAt: s.incoming ? s.landsAt : Date.now() + WARN_MS });
+    } else if (m.t === 'over' && (s.status === 'playing' || s.status === 'countdown')) {
+      set({ scores: { ...s.scores, foe: m.score ?? s.scores.foe } });
+      finish('win', 'overflow');
     } else if (m.t === 'emote' && EMOTES.includes(m.e)) set({ emote: { from: 'foe', e: m.e, id: Date.now() } });
     else if (m.t === 'again') {
       set({ foeWantsAgain: true });
@@ -127,21 +109,38 @@ export function useArena(me, jar) {
     if (!s.foe) return;
     if (s.status === 'waiting') {
       const seed = `arena-${s.code}-${Date.now()}`;
-      const first = Math.random() < 0.5 ? s.id : s.foe.id;
-      s.started = { seed, first };
-      send({ t: 'start', seed, first, in: COUNTDOWN_MS });
-      start(seed, first, COUNTDOWN_MS);
+      s.started = { seed };
+      send({ t: 'start', seed, in: COUNTDOWN_MS });
+      start(seed, COUNTDOWN_MS);
     } else if (foeWaiting && s.status === 'countdown' && s.started) send({ t: 'start', ...s.started, in: Math.max(0, s.startAt - Date.now()) });
   };
 
   const rematch = () => {
     const s = live.current;
     const seed = `arena-${s.code}-${Date.now()}`;
-    // Whoever went second last time goes first now.
-    const first = s.first === s.id ? s.foe.id : s.id;
-    s.started = { seed, first };
-    send({ t: 'start', seed, first, in: COUNTDOWN_MS });
-    start(seed, first, COUNTDOWN_MS);
+    s.started = { seed };
+    send({ t: 'start', seed, in: COUNTDOWN_MS });
+    start(seed, COUNTDOWN_MS);
+  };
+
+  /** My jar made a merge: big ones throw rocks, which first knock back rocks on their way to me. */
+  const merged = (tier, combo) => {
+    const s = live.current;
+    if (s.status !== 'playing') return;
+    const n = rocksFor(tier, combo, Date.now() - s.startAt > FEVER_MS);
+    if (!n) return;
+    const met = meetRocks(s.incoming, n);
+    if (met.thrown) send({ t: 'attack', n: met.thrown });
+    set({ incoming: met.incoming, landsAt: met.incoming ? s.landsAt : 0, thrown: s.thrown + met.thrown, knocked: s.knocked + met.knocked, lastThrow: { n: met.thrown, knocked: met.knocked, id: Date.now() } });
+  };
+
+  /** My jar overflowed: I lose. */
+  const overflowed = () => {
+    const s = live.current;
+    if (s.status !== 'playing') return;
+    send({ t: 'over', score: control.current.score() });
+    set({ scores: { ...s.scores, me: control.current.score() } });
+    finish('lose', 'overflow');
   };
 
   const leaveQuietly = () => {
@@ -171,7 +170,7 @@ export function useArena(me, jar) {
     });
   };
 
-  // The clock: the countdown, my turn's 10 seconds and its settling, my jar sent live, a silent other player.
+  // The clock: the countdown, rocks landing, my jar sent live, a silent other player.
   useEffect(() => {
     if (arena.status !== 'connecting' && arena.status !== 'waiting' && arena.status !== 'countdown' && arena.status !== 'playing') return undefined;
     const timer = setInterval(() => {
@@ -202,38 +201,21 @@ export function useArena(me, jar) {
       }
       if (s.status === 'countdown' && now >= s.startAt) {
         set({ status: 'playing' });
-        beginTurn(0, null);
+        control.current.begin(s.seed);
       }
       if (s.status !== 'playing') return;
-      if (s.isMine) {
-        const dropFrom = s.turnEndsAt - TURN_MS;
-        if (s.phase === 'ready' && now >= dropFrom) {
-          control.current.begin(s.seed, s.handed);
-          set({ phase: 'drop' });
-        } else if (s.phase === 'drop') {
-          send({ t: 'live', jar: control.current.snapshot() });
-          if (now >= s.turnEndsAt) {
-            control.current.lock();
-            set({ phase: 'settle' });
-          }
-        } else if (s.phase === 'settle') {
-          send({ t: 'live', jar: control.current.snapshot() });
-          if (now >= s.turnEndsAt + SETTLE_MS) {
-            const points = control.current.points();
-            const state = control.current.save();
-            send({ t: 'handoff', n: s.turn, state, points });
-            scoreTurn(s.turn, points, true);
-          }
-        }
-      } else if (s.phase === 'ready' && now >= s.turnEndsAt - TURN_MS) set({ phase: 'drop' });
-      else if (s.phase === 'drop' && now >= s.turnEndsAt) set({ phase: 'settle' });
-      // Keep saying hello now and then, so a quiet turn still shows I'm here.
-      if (now - (s.pingAt ?? 0) > 3000) {
-        s.pingAt = now;
-        send({ t: 'ping' });
+      if (s.incoming && now >= s.landsAt) {
+        control.current.rocks(s.incoming);
+        set({ incoming: 0, landsAt: 0 });
       }
-      if (now - s.heard > SILENCE_MS + (s.isMine ? 0 : SETTLE_MS)) finish('win', 'left');
-    }, 150);
+      if (now - (s.liveAt ?? 0) > LIVE_MS) {
+        s.liveAt = now;
+        const score = control.current.score();
+        send({ t: 'live', jar: control.current.snapshot(), score });
+        if (score !== s.scores.me) set({ scores: { ...s.scores, me: score } });
+      }
+      if (now - s.heard > SILENCE_MS) finish('win', 'left');
+    }, 100);
     return () => clearInterval(timer);
   }, [arena.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -272,6 +254,8 @@ export function useArena(me, jar) {
     arena,
     foeJar,
     me: live.current.id,
+    merged,
+    overflowed,
     /** Quick match: wait for anyone else looking, then play them. */
     quick() {
       live.current.skip = {};

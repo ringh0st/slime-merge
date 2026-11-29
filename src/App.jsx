@@ -1626,7 +1626,7 @@ export default function App() {
                       ⚔️
                     </span>
                     <span>
-                      <b>Slime Arena</b> One jar, two players, 10-second turns, 5 rounds. Win goo and climb the weekly board.
+                      <b>Slime Arena</b> Slime Attack: play a friend at the same time, and big merges throw rocks into their jar. First jar to overflow loses. Win goo and climb the weekly board.
                     </span>
                   </li>
                   <li>

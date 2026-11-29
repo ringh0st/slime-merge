@@ -41,7 +41,7 @@ SOMETHING NEW EVERY DAY
 • Golden slimes to find
 
 PLAY WITH FRIENDS
-• Slime Arena: one jar, two players, 10-second turns
+• Slime Arena: play at the same time, big merges throw rocks into the other jar, first to overflow loses
 • Share a code to play a friend, or find a player
 • Weekly boards with prizes for the top three
 

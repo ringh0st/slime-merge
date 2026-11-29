@@ -6385,3 +6385,91 @@ a.icon-btn {
 .name-roll .name-status {
   grid-column: 1 / -1;
 }
+
+/* Slime Attack (arena.js): the other player's jar small and live by their score, rocks coming, rocks thrown. */
+.arena-board.attack .arena-side {
+  min-height: 52px;
+}
+.arena-vs {
+  font: 700 17px 'Fredoka', system-ui, sans-serif;
+  color: var(--muted);
+}
+.arena-mini {
+  display: block;
+  flex: none;
+  border-radius: 10px;
+  background: var(--jar-tint);
+  box-shadow: inset 0 0 0 1.5px var(--glass-border), 0 2px 6px var(--shadow);
+  overflow: hidden;
+}
+.arena-turn.attack {
+  grid-template-columns: 1fr;
+  justify-items: center;
+  text-align: center;
+  min-height: 52px;
+}
+.arena-turn.attack b {
+  color: var(--accent-deep);
+  font-size: 19px;
+}
+.arena-turn.attack small {
+  color: var(--muted);
+  font-size: 14px;
+}
+.arena-turn.incoming b {
+  color: #d2456d;
+  animation: rockShake 0.5s ease-in-out infinite;
+}
+.arena-turn.incoming .arena-clock i {
+  background: linear-gradient(90deg, #ff8fae, #d2456d);
+}
+.arena.fever .arena-jar {
+  box-shadow: 0 0 0 3px #ffb35c, 0 0 24px rgba(255, 140, 60, 0.45);
+}
+@keyframes rockShake {
+  0%,
+  100% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(-2px);
+  }
+  75% {
+    transform: translateX(2px);
+  }
+}
+.arena-throw {
+  position: absolute;
+  left: 50%;
+  top: 30%;
+  display: grid;
+  justify-items: center;
+  font-size: 28px;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: rockThrow 1.1s ease-out both;
+}
+.arena-throw small {
+  font: 700 17px 'Fredoka', system-ui, sans-serif;
+  color: var(--accent-deep);
+}
+@keyframes rockThrow {
+  0% {
+    transform: translate(-50%, 40px) scale(0.6);
+    opacity: 0;
+  }
+  20% {
+    transform: translate(-50%, 0) scale(1.1);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(-10%, -160px) scale(0.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .arena-turn.incoming b,
+  .arena-throw {
+    animation: none;
+  }
+}

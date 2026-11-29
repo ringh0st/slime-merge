@@ -329,18 +329,16 @@ The owner asked for a Snow jar ("be creative"). It opens at 45,000 points, betwe
 - **Looks:** snow piles on the floor of the jar, and the jar is frosty blue with snow on its rim.
 - It is not one of the daily jars (`DAILY_JARS` keeps the first seventeen, so days already picked don't change).
 
-## The Slime Arena (1.16.0)
+## The Slime Arena: Slime Attack (1.22.0)
 
-The owner's design: in the arena, both players take turns in **one shared jar** (`src/arena.js`, `src/useArena.js`, `components/Arena.jsx`). It replaces the old live fight.
+The owner didn't like the 10-second turns in one shared jar (1.16.0) and picked **Slime Attack** from three ideas (`src/arena.js`, `src/useArena.js`, `components/Arena.jsx`). Both players play at the same time, each in their own jar, with the same slimes in the same order (one seed).
 
-- **A match:** a turn is 10 seconds, and you drop as many slimes as you like. Every point from merges in your turn (and the moment after, while they settle) is yours. Five turns each, and the higher total wins.
-- **Who plays first** is random, and it swaps for a rematch.
-- **The jar can't overflow:** when the pile stays over the line, the bottom melts away ("The jar grows!", `growJar`), so a match always lasts its five rounds.
-- **How turns pass:** whoever's turn it is runs the jar and sends it live to the other player, who watches it (GhostJar). At the end of the turn the whole jar is handed over (`serialize`/`restore`, the same seed for both), and the next turn starts from exactly that jar.
+- **Rocks:** every bigger merge throws rocks into the other player's jar (`rocksFor`: one for a Puff or a Butter, two for a Gloop or a Mallow, three for a Mochi, four for a King, one more in a combo of 3+). Rocks wait 3 s with a warning over the jar ("🪨🪨 coming!" and a bar), then fall in (`throwRocks` in engine.js). A merge of your own while they're on the way knocks them back first (`meetRocks`); a rock cracks when a merge happens beside it, as in Classic.
+- **The end:** whoever's jar overflows first loses (no second chance in the arena). From 100 s every throw counts double ("Fever!", `FEVER_MS`), so a match ends in a few minutes.
+- **Watching:** the other player's jar shows small and live beside their score (GhostJar, a picture of their jar 5 times a second with their score).
 - **Finding a player:** **Quick match** pairs players waiting in the arena's lobby (Supabase Realtime presence), or **Play a friend** shares a five-digit code.
-- **Rewards:** a win pays 30 goo. Every match's points count toward the level. The weekly arena board gives 3 points a win and 1 a draw, and starts over every Monday. The next week, the top three get 150, 100 or 50 goo and the **Champion laurel** hat (`slime_arena_result`, `slime_arena_board` and `slime_arena_prize` in slime_records.sql: a match counts once per player, under a name they own, at most 40 a day).
-- **Testing:** `?localfight` on the dev address links two tabs of one browser without the server. Two full matches were played this way, ten turns each, both tabs agreeing on every round.
-- **Removed:** the old live fight (two jars, rocks for combos).
+- **Rewards:** a win pays 30 goo. Every match's score counts toward the level. The weekly arena board gives 3 points a win and 1 a draw, and starts over every Monday. The next week, the top three get 150, 100 or 50 goo and the **Champion laurel** hat (`slime_arena_result`, `slime_arena_board` and `slime_arena_prize` in slime_records.sql: a match counts once per player, under a name they own, at most 40 a day).
+- **Testing:** `?localfight` on the dev address links two tabs of one browser without the server (a match, rocks landing, an overflow ending it on both tabs, and a rematch were played this way).
 
 Also from the fourth play test (month 1: 6.5/10):
 - **Twists:** every block of ten weeks shows each twist once, in a shuffled order, never the same twist two weeks running.
@@ -393,6 +391,7 @@ Also from the fourth play test (month 1: 6.5/10):
 - 1.20.1 (owner: in the Gumball jar big slimes went through the pins, which looked like a bug): big slimes still pass the pins on purpose (so they can't wedge, 1.x play-test), but now a pin being passed ducks out of the way, fading to a faint dashed ring until the slime is clear (`pegFade` in engine.js).
 - 1.21.0 (owner: Slime Merge is for all ages, on the App Store and Google Play): it follows the stores' rules for children (`age.js`, `AgeAsk.jsx`). Before a player types a nickname or signs in, a neutral "How old are you?" is asked once (3 to 17+, every age one plain button); only "child" (under 13) or "older" is kept, on the device. A child rolls a nickname from friendly words with 🎲 instead of typing one, and sees no sign-in and no goo for real money (a player already signed in keeps their account). Random names for new players stay as before. LISTING.md has the new review notes and the Google Play answers.
 - 1.21.1 (owner: two phones on quick match didn't find each other): players paired by their place in the lobby's line without asking, so a phone asleep or a tab left open at the front held the line, and a player passed over once was passed over for good, so two real phones could miss each other for ever. Now each player asks the one who has waited longest "shall we play?" and they pair on a yes (`findMatch`: ask/yes/busy); one that doesn't answer in 3 s is passed over for 20 s, then tried again. A phone that comes back from sleep or another app joins the lobby (or its code match) again at once, and a friend who typed a code waits 30 s for the host instead of 12.
+- 1.22.0 (owner: the Arena's 10-second turns weren't fun): the Arena is now **Slime Attack** (see The Slime Arena above): both play at once in their own jars, big merges throw rocks into the other jar, first to overflow loses. The old shared-jar code (turns, rounds, `growJar`) is gone.
 - 1.19.2 (owner: the player's name on the home page with a hello): above Play, "Good morning / afternoon / evening, Name" (a plain Hello late at night) with a pencil; a tap opens the player's page to change the nickname or sign in. A long name shortens with an ellipsis on narrow phones.
 - 1.19.1 (owner: "remove the link to the other games for now"): the all-games button on the home page's top row is gone.
 - 1.19.0 (owner: a December calendar, a winter countdown to the new year with gifts on Hanukkah and Christmas):

@@ -197,7 +197,7 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
           <b>Slime Arena</b>
           <span className="chip fresh">Play</span>
         </span>
-        <small>One jar, two players, 10-second turns · win goo and climb the weekly board</small>
+        <small>Play at the same time: big merges throw rocks at the other jar · win goo and climb the weekly board</small>
       </button>
 
 
