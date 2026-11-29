@@ -13,12 +13,15 @@ import { isNative, setupNative } from './native.js';
 import { applyTheme, currentTheme } from './theme.js';
 import { wearLook } from './looks.js';
 import { loadNewerVersion } from './update.js';
+import { startInsights } from './insights.js';
 
 // Before the first paint, so a night-mode player never sees a flash of light.
 applyTheme(currentTheme());
 // The slime look bought in the shop (palette and face extra), before anything is drawn.
 wearLook();
 setupNative();
+// Anonymous counts for the owner's Insights (no names, accounts or ids; see insights.js).
+startInsights();
 
 createRoot(document.getElementById('root')).render(
   <StrictMode>

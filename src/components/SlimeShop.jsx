@@ -4,6 +4,7 @@ import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
 import LookPreview from './LookPreview.jsx';
+import { track } from '../insights.js';
 import { lookById } from '../game/shop.js';
 import { HATS } from '../game/goals.js';
 import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
@@ -77,7 +78,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
           <ul className="shop-grid">
             {shelf.map(lookById).map((item) => (
               <li key={item.id} className={owned.includes(item.id) ? 'on' : ''}>
-                <button className="shop-art" onClick={() => setPreview(item)} aria-label={`See ${item.name} up close`}>
+                <button className="shop-art" onClick={() => track('preview', item.id) || setPreview(item)} aria-label={`See ${item.name} up close`}>
                   <LookArt look={item} size={84} />
                   <i className="shop-zoom" aria-hidden="true">
                     ⤢

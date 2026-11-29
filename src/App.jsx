@@ -47,6 +47,7 @@ import SlimeIcon from './components/SlimeIcon.jsx';
 import Splash from './components/Splash.jsx';
 import { randomNickname } from './nickname.js';
 import { ageGroup, keepAge } from './age.js';
+import { bucket, startInsights, track, trackOnce } from './insights.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { store } from './storage.js';
@@ -357,7 +358,11 @@ export default function App() {
   });
   // The player's age group, asked once before typing a name or signing in (age.js).
   const [age, setAge] = useState(ageGroup);
-  const answerAge = (years) => setAge(keepAge(years));
+  const answerAge = (years) => {
+    const group = keepAge(years);
+    setAge(group);
+    track('age', group);
+  };
   const [saved, setSaved] = useState(false);
   // 'saving' | 'failed' | null: how the automatic save of this game's score is going.
   const [autoSave, setAutoSave] = useState(null);
@@ -465,6 +470,7 @@ export default function App() {
       return result.door;
     }
     const { log, door } = result;
+    track('cal_door', String(door.day));
     setCalendarSaved(log);
     store.set('slime.calendar', log);
     setGoo((g) => {
@@ -751,6 +757,16 @@ export default function App() {
       },
       onGameOver: (finalScore, top, run, wasLeft) => {
         countGame();
+        // Anonymous counts for the owner's Insights (insights.js): which jar, how long, how big, which kind of game.
+        track('game', game.jar.id);
+        track('game_min', bucket(game.simTime / 60000, [1, 2, 4, 8]));
+        track('top', String(top));
+        track('mode', dailyRunRef.current ? 'daily' : challengeRef.current ? 'challenge' : twistRunRef.current ? 'twist' : 'jar');
+        if (wasLeft) track('left_mid_game', game.jar.id);
+        trackOnce('first_game');
+        if (top >= 5) trackOnce('made_butter');
+        if (top >= 8) trackOnce('made_mochi');
+        if (dailyRunRef.current) trackOnce('daily_jar');
         store.set('slime.run', null);
         setSavedRun(null);
         store.set('slime.coached', true);
@@ -780,6 +796,7 @@ export default function App() {
           store.set('slime.hat', newHats[0]);
         }
         const newJars = JARS.filter((j) => isJarOpen(j, nextLife.points) && !isJarOpen(j, lifeRef.current.points));
+        if (newJars.length) trackOnce('second_jar');
         const starsBefore = starJar ? jarStarsOf(lifeRef.current, starJar) : [];
         const newStars = starJar ? JAR_STARS.filter((star, i) => jarStarsOf(nextLife, starJar)[i] && !starsBefore[i]) : [];
         setLife(nextLife);
@@ -807,6 +824,7 @@ export default function App() {
           store.set('slime.tasks', tasksNews.log);
           setTaskLog(tasksNews.log);
           gooGained += tasksNews.goo;
+          if (tasksNews.allDone) track('tasks_all');
         }
         // The daily jar's goo, plus the jar points as goo once every jar is open (they'd buy nothing then).
         const allJarsOpen = JARS.every((j) => isJarOpen(j, lifeRef.current.points));
@@ -825,6 +843,8 @@ export default function App() {
           store.set('slime.owned', longer.owned);
           setOwned(longer.owned);
           gooGained += longer.goo;
+          if (longer.news?.chest) track('weekly_chest');
+          if (day) track('streak', bucket(streakNow, [2, 4, 8, 15, 31]));
         }
         // Level ups since the last one paid (a first run pays every level reached so far, as a welcome).
         const levelNow = levelFor(nextLife.points).level;
@@ -1814,7 +1834,10 @@ export default function App() {
                 canBuyGoo={!isNative && age !== 'child'}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
-                onBuyGoo={buyGoo}
+                onBuyGoo={(id) => {
+                  track('goo_pack', id);
+                  return buyGoo(id);
+                }}
                 onBuyFreeze={() => {
                   const held = freezeLog(extras.freezes).held;
                   if (goo < FREEZE_PRICE || held >= MAX_FREEZES) return;
@@ -1827,6 +1850,8 @@ export default function App() {
                 }}
                 onBuy={(item) => {
                   if (goo < item.price || owned.includes(item.id)) return;
+                  track('buy', item.id);
+                  trackOnce('first_buy');
                   sfx.discover();
                   haptic('success');
                   setGoo(goo - item.price);
@@ -1844,6 +1869,7 @@ export default function App() {
                 }}
                 onWear={(item) => {
                   sfx.click();
+                  track('wear', item.id ?? 'plain');
                   wearLook(item.kind === 'palette' ? { palette: item.id } : { face: item.id });
                   setWorn(wornLook());
                 }}
@@ -1957,6 +1983,7 @@ export default function App() {
                   });
                   setRescueAsk(false);
                   haptic('success');
+                  track('rescue', 'yes');
                   gameRef.current.clearTop();
                 }}
                 aria-label={`Clear the top for ${rescueCost} goo`}
@@ -1971,6 +1998,7 @@ export default function App() {
                 autoFocus
                 onClick={() => {
                   setRescueAsk(false);
+                  track('rescue', 'no');
                   gameRef.current.declineRescue();
                 }}
               >

@@ -6553,3 +6553,74 @@ button.shop-art {
   gap: 0 2px;
   padding: 8px 0;
 }
+
+/* The admin page's Insights tab: counts as bars, the last 7 and 30 days side by side. */
+.insights {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+.insights .shop-head {
+  margin-top: 14px;
+}
+.insights .sub {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+.insight-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin: 8px 0 4px;
+  font-weight: 700;
+}
+.insight-head small {
+  color: var(--muted);
+  font-weight: 400;
+}
+.insight-bars {
+  list-style: none;
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+}
+.insight-bars li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px 52px;
+  gap: 6px;
+  align-items: center;
+  padding: 4px 8px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--accent) 20%, transparent) var(--w), var(--glass) 0);
+  font-size: 15px;
+}
+.insight-bars li span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.insight-bars li b {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.insight-bars li b + b {
+  color: var(--accent-deep);
+}
+.insight-none {
+  color: var(--muted);
+}
+.stats .task-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, auto);
+  justify-content: center;
+  gap: 4px 6px;
+}
+.stats .task-tabs button {
+  padding-inline: 6px;
+  font-size: 18px;
+}
+.insight-head small {
+  flex: none;
+  white-space: nowrap;
+}

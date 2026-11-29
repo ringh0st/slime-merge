@@ -5,7 +5,7 @@ import { store } from './storage.js';
 import { isBlockedName } from './nameRules.js';
 
 export const SERVER_URL = 'https://wapxwfpgrijxaclsbwkq.supabase.co';
-const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
+export const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
 export const API_KEY = 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
 
 export const PERIODS = [
@@ -143,6 +143,9 @@ export async function loadDaily(day, club = null) {
 export const countVisit = (isNew) => call('slime_seen', { p_new: isNew }).catch(() => {});
 /** A game was finished. */
 export const countGame = () => call('slime_played', { p_fight: false }).catch(() => {});
+/** The owner's Insights (supabase/slime_insights.sql): { returns, events }, or null when the password is wrong. */
+export const loadInsights = (password) => call('slime_insights', { p_password: password });
+
 /** The numbers for the owner's stats page, or null when the password is wrong. */
 export const loadStats = (password) => call('slime_stats', { p_password: password });
 

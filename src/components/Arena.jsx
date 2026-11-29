@@ -8,6 +8,7 @@ import { JARS } from '../game/jars.js';
 import { useArena } from '../useArena.js';
 import { ARENA_POINTS, EMOTES, FEVER_MS, WARN_MS, WIN_GOO, loadArenaBoard, tidyArenaCode } from '../arena.js';
 import { sfx } from '../game/audio.js';
+import { track } from '../insights.js';
 
 /** The arena's jar: as big as fits under the scores and the other player's small jar, at most the usual jar. */
 function jarSize() {
@@ -145,7 +146,10 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
   useEffect(() => {
     setIsLongSearch(false);
     if (arena.status !== 'finding') return undefined;
-    const timer = setTimeout(() => setIsLongSearch(true), 15000);
+    const timer = setTimeout(() => {
+      setIsLongSearch(true);
+      track('arena', 'nobody_found');
+    }, 15000);
     return () => clearTimeout(timer);
   }, [arena.status]);
   const isMatch = arena.status === 'playing' || arena.status === 'countdown';

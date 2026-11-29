@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANSWER_MS, CONNECT_MS, COUNTDOWN_MS, EMOTES, FEVER_MS, SILENCE_MS, WARN_MS, findMatch, joinMatch, meetRocks, newArenaCode, rocksFor } from './arena.js';
+import { bucket, track, trackOnce } from './insights.js';
 
 /** How long a friend who typed a code waits to hear the host. */
 const JOIN_WAIT_MS = 30000;
@@ -60,6 +61,11 @@ export function useArena(me, jar) {
   const finish = (outcome, reason) => {
     if (live.current.status === 'done') return;
     control.current.stop();
+    // Anonymous counts for the owner's Insights: how matches end, and how long they last.
+    if (live.current.status === 'playing') {
+      track('arena_end', `${outcome}-${reason}`);
+      track('arena_min', bucket((Date.now() - live.current.startAt) / 60000, [1, 2, 3, 5]));
+    }
     set({ status: 'done', outcome, reason, incoming: 0 });
   };
 
@@ -200,6 +206,8 @@ export function useArena(me, jar) {
         hello();
       }
       if (s.status === 'countdown' && now >= s.startAt) {
+        track('arena', s.partner ? 'match_quick' : 'match_code');
+        trackOnce('arena_match');
         set({ status: 'playing' });
         control.current.begin(s.seed);
       }
@@ -258,12 +266,19 @@ export function useArena(me, jar) {
     overflowed,
     /** Quick match: wait for anyone else looking, then play them. */
     quick() {
+      track('arena', 'quick');
       live.current.skip = {};
       findAgain();
     },
     /** Play a friend: open a match with a code to share. */
-    host: () => connect(newArenaCode(), true),
-    join: (code) => connect(code, false),
+    host: () => {
+      track('arena', 'friend_code');
+      connect(newArenaCode(), true);
+    },
+    join: (code) => {
+      track('arena', 'join_code');
+      connect(code, false);
+    },
     emote(e) {
       send({ t: 'emote', e });
       set({ emote: { from: 'me', e, id: Date.now() } });
