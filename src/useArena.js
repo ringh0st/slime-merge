@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ANSWER_MS, CONNECT_MS, COUNTDOWN_MS, EMOTES, SETTLE_MS, SILENCE_MS, TURNS, TURN_MS, findMatch, joinMatch, newArenaCode, outcomeOf } from './arena.js';
 
+/** How long a friend who typed a code waits to hear the host. */
+const JOIN_WAIT_MS = 30000;
+
 const IDLE = {
   status: 'idle',
   code: null,
@@ -180,10 +183,11 @@ export function useArena(me, jar) {
         set({ ...IDLE, match: s.match, problem: 'Couldn’t reach the arena. Check your internet and try again.' });
         return;
       }
-      if (s.status === 'waiting' && !s.foe && now - s.connectAt > ANSWER_MS) {
+      // A friend joining by code waits longer than a quick match (the host may be busy sending the code).
+      if (s.status === 'waiting' && !s.foe && now - s.connectAt > (s.partner || s.isHost ? ANSWER_MS : JOIN_WAIT_MS)) {
         if (s.partner) {
           // A quick match whose other player never answered: look again, passing them over.
-          s.skip = [...(s.skip ?? []), s.partner];
+          s.skip = { ...s.skip, [s.partner]: Date.now() };
           findAgain();
         } else if (!s.isHost) {
           leaveQuietly();
@@ -245,9 +249,22 @@ export function useArena(me, jar) {
         connect(code, isHost, partner);
       },
       (status) => status === 'failed' && set({ ...IDLE, problem: 'Couldn’t reach the arena. Check your internet and try again.' }),
-      live.current.skip ?? [],
+      live.current.skip ?? {},
     );
   }
+
+  // A phone put down or switched to another app (to send the code, say) loses its connection while asleep. Coming
+  // back, a player still looking or waiting for the other player joins again at once.
+  useEffect(() => {
+    const onShow = () => {
+      if (document.visibilityState !== 'visible') return;
+      const s = live.current;
+      if (s.status === 'finding') findAgain();
+      else if (s.status === 'waiting' && !s.foe) connect(s.code, s.isHost, s.partner);
+    };
+    document.addEventListener('visibilitychange', onShow);
+    return () => document.removeEventListener('visibilitychange', onShow);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => leaveQuietly, []);
 
@@ -257,7 +274,7 @@ export function useArena(me, jar) {
     me: live.current.id,
     /** Quick match: wait for anyone else looking, then play them. */
     quick() {
-      live.current.skip = [];
+      live.current.skip = {};
       findAgain();
     },
     /** Play a friend: open a match with a code to share. */

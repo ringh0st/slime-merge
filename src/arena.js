@@ -76,54 +76,106 @@ export function joinMatch(code, onMessage, onStatus) {
   };
 }
 
+/** How long a quick-match player has to answer "shall we play?" before they're passed over (a phone asleep, say). */
+export const ASK_MS = 3000;
+/** A player passed over is tried again after this long (they may have woken up). */
+export const SKIP_MS = 20000;
+
 /**
- * Quick match: waits in the arena's lobby with everyone else looking for a match. Players there are paired in the
- * order they came (first with second, third with fourth…); each pair's match code comes from their two ids, so both
- * find it without a word. @returns {{ leave() }}; `onPair({ code, isHost })` once paired.
+ * Quick match: waits in the arena's lobby with everyone else looking for a match. Each player asks the one who has
+ * waited longest "shall we play?" and they pair only once that player answers yes, so a phone that went to sleep (or
+ * a tab left open) is passed over after a moment instead of holding everyone up. (Before, players paired by place in
+ * the line without asking, and one passed over was passed over for good: two real phones could miss each other for
+ * ever. Owner: "I tried on both devices, why is it not finding them?")
+ * Messages on the lobby channel: ask { from, to }, yes { from, to }, busy { from, to } (and `here` between local tabs).
+ * @param skip { [id]: when it was passed over } @returns {{ leave() }}; `onPair({ code, isHost, partner })` once paired.
  */
-export function findMatch(me, onPair, onStatus, skip = []) {
+export function findMatch(me, onPair, onStatus, skip = {}) {
+  let paired = false;
+  let asking = null;
+  const pairWith = (partner) => {
+    if (paired) return;
+    paired = true;
+    clearTimeout(asking?.timer);
+    const [a, b] = [me.id, partner].sort();
+    onPair({ code: `${a}-${b}`, isHost: me.id === a, partner });
+  };
+
+  let send;
+  let waitingIds = () => [];
+  /** Asks the player who has waited longest (not passed over lately); a "yes" pairs us. */
+  const tryPair = () => {
+    if (paired || asking) return;
+    const now = Date.now();
+    const partner = waitingIds().find((id) => id !== me.id && !(now - (skip[id] ?? -Infinity) < SKIP_MS));
+    if (!partner) return;
+    asking = {
+      to: partner,
+      timer: setTimeout(() => {
+        skip[partner] = Date.now();
+        asking = null;
+        tryPair();
+      }, ASK_MS),
+    };
+    send({ t: 'ask', from: me.id, to: partner });
+  };
+  const onMessage = (m) => {
+    if (m.to !== me.id || paired) return;
+    if (m.t === 'ask') {
+      // A player who isn't asking someone else says yes (also when both asked each other at once); one waiting for
+      // another player's answer says busy, and the asker tries again in a moment.
+      if (asking && asking.to !== m.from) return send({ t: 'busy', from: me.id, to: m.from });
+      send({ t: 'yes', from: me.id, to: m.from });
+      pairWith(m.from);
+    } else if (m.t === 'yes' && asking?.to === m.from) pairWith(m.from);
+    else if (m.t === 'busy' && asking?.to === m.from) {
+      clearTimeout(asking.timer);
+      asking = null;
+    }
+  };
+
   if (isLocal()) {
-    // Two local tabs: the first to look waits, the second pairs with it.
     const tabs = new BroadcastChannel('slime-arena-lobby');
-    let paired = false;
-    tabs.onmessage = (event) => {
-      if (paired || event.data.id === me.id || skip.includes(event.data.id)) return;
-      paired = true;
-      const [a, b] = [me.id, event.data.id].sort();
-      if (event.data.t === 'looking') tabs.postMessage({ t: 'looking', id: me.id });
-      onPair({ code: `${a}-${b}`, isHost: me.id === a, partner: event.data.id });
+    const here = new Map();
+    send = (message) => tabs.postMessage(message);
+    waitingIds = () => [...here.entries()].sort((p, q) => p[1] - q[1]).map(([id]) => id);
+    tabs.onmessage = ({ data }) => {
+      if (data.t === 'here') {
+        if (!here.has(data.id)) send({ t: 'here', id: me.id, at: here.get(me.id) });
+        here.set(data.id, data.at);
+        tryPair();
+      } else onMessage(data);
     };
     setTimeout(() => {
+      here.set(me.id, Date.now());
       onStatus('open');
-      tabs.postMessage({ t: 'looking', id: me.id });
+      send({ t: 'here', id: me.id, at: here.get(me.id) });
     }, 50);
     return { leave: () => tabs.close() };
   }
   const client = new RealtimeClient(`${SERVER_URL}/realtime/v1`, { params: { apikey: API_KEY } });
-  const channel = client.channel('slime-arena-lobby', { config: { presence: { key: me.id } } });
-  let paired = false;
-  channel.on('presence', { event: 'sync' }, () => {
-    if (paired) return;
-    // Players who didn't answer before (`skip`: a tab left open in the background, say) are passed over.
-    const waiting = Object.entries(channel.presenceState())
-      .filter(([id]) => !skip.includes(id))
+  const channel = client.channel('slime-arena-lobby', { config: { presence: { key: me.id }, broadcast: { self: false } } });
+  send = (message) => channel.send({ type: 'broadcast', event: 'lobby', payload: message }).catch(() => {});
+  waitingIds = () =>
+    Object.entries(channel.presenceState())
       .map(([id, metas]) => ({ id, at: metas[0]?.at ?? 0 }))
-      .sort((p, q) => p.at - q.at || (p.id < q.id ? -1 : 1));
-    const mine = waiting.findIndex((p) => p.id === me.id);
-    const partner = mine < 0 ? null : waiting[mine % 2 === 0 ? mine + 1 : mine - 1];
-    if (!partner) return;
-    paired = true;
-    const [a, b] = [me.id, partner.id].sort();
-    onPair({ code: `${a}-${b}`, isHost: me.id === a, partner: partner.id });
-  });
+      .sort((p, q) => p.at - q.at || (p.id < q.id ? -1 : 1))
+      .map((p) => p.id);
+  channel.on('broadcast', { event: 'lobby' }, ({ payload }) => onMessage(payload));
+  channel.on('presence', { event: 'sync' }, tryPair);
   channel.subscribe((status) => {
     if (status === 'SUBSCRIBED') {
       onStatus('open');
       channel.track({ at: Date.now() });
     } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') onStatus('failed');
   });
+  // Now and then look again, for a player passed over who has woken up.
+  const again = setInterval(tryPair, 4000);
   return {
     leave: () => {
+      paired = true;
+      clearInterval(again);
+      clearTimeout(asking?.timer);
       client.removeChannel(channel).catch(() => {});
       client.disconnect();
     },
