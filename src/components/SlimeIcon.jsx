@@ -6,7 +6,7 @@ import { useLookVersion } from '../looks.js';
  * A slime (or a special piece) as a small picture. `hat` and `frozen` dress it as in the jar; `color` and `face` show
  * a shop look instead of the one worn (previews).
  */
-export default function SlimeIcon({ tier, size = 40, className = '', hat = null, frozen = false, golden = false, color, face }) {
+export default function SlimeIcon({ tier, size = 40, className = '', hat = null, frozen = false, golden = false, painted = false, color, face }) {
   const ref = useRef(null);
   const look = useLookVersion();
   useEffect(() => {
@@ -29,7 +29,8 @@ export default function SlimeIcon({ tier, size = 40, className = '', hat = null,
       color,
       face,
       golden,
+      painted,
     });
-  }, [tier, size, hat, frozen, golden, color, face, look]);
+  }, [tier, size, hat, frozen, golden, painted, color, face, look]);
   return <canvas ref={ref} className={`slime-icon ${className}`} style={{ width: size, height: size }} aria-hidden="true" />;
 }

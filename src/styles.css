@@ -5557,3 +5557,31 @@ a.icon-btn {
 .sheet .card + .card {
   margin-top: 12px;
 }
+
+/* The second chance when the jar overflows: the goo price sits in the button. */
+.rescue-card h2 {
+  margin-bottom: 4px;
+}
+.rescue-buy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.rescue-buy svg {
+  flex: none;
+}
+
+/* The Starry Night jar: the game paints its sky on the canvas, and the picker's pictures are the same painting
+   (starryPicture); this night blue shows only while they load. */
+.jar.jar-starry,
+.jar-mini.jar-starry,
+:root[data-theme='dark'] .jar.jar-starry,
+:root[data-theme='dark'] .jar-mini.jar-starry {
+  background-color: #24479a;
+  background-image: none;
+  background-size: cover;
+  background-position: center 30%;
+  border-color: rgba(247, 201, 72, 0.7);
+}

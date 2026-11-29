@@ -133,6 +133,9 @@ export const JARS = [
   { id: 'line', sound: { type: 'square' }, name: 'Line jar', blurb: 'Fill a row to clear it', unlockAt: 135000, gravity: 1.05, air: 0.012, bounce: 0.08, friction: 0.35, hasRows: true, isPixel: true },
   // A squad of little aliens marches under the line: land on them for points.
   { id: 'alien', sound: { type: 'square' }, name: 'Alien jar', blurb: 'Squash the marching aliens', unlockAt: 150000, gravity: 1.05, air: 0.012, bounce: 0.2, friction: 0.3, hasAliens: true, isPixel: true },
+  // The Starry Night jar (owner): painted like Van Gogh's night sky, slimes too, and the sky's swirls carry the
+  // pieces round. Last on the road for now, so it is something to reach for.
+  { id: 'starry', sound: { pitch: 0.95, wet: 0.5 }, name: 'Starry Night jar', blurb: 'Swirling skies turn the slimes', unlockAt: 170000, gravity: 1.0, air: 0.014, bounce: 0.12, friction: 0.3, hasSwirls: true, isPainted: true },
 ];
 
 export const jarById = (id) => JARS.find((jar) => jar.id === id) ?? JARS[0];

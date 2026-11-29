@@ -110,6 +110,9 @@ export const ownedHats = (owned) => owned.filter((id) => lookById(id)?.kind === 
 
 export const SHELF_SIZE = 6;
 
+/** A second chance when the jar overflows (owner): the top of the pile pops and the game goes on. Once a game. */
+export const RESCUE_PRICE = 200;
+
 /**
  * This week's shelf: six looks the player didn't own when the week began, two of each kind where it can, picked by
  * the week (so it stays put all week, even after buying). Saved as { week, ids }; a new week makes a new one.

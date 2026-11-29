@@ -445,6 +445,33 @@ function fuse(ctx, r, t, lit) {
  *       frozen (in an ice block), hat (a HAT_ART id; forceHat puts it on small slimes too, for icons),
  *       fuse (0 = not lit … 1 = about to go off)
  */
+/**
+ * The Starry Night jar's slimes (owner: "the bubbles also fit that style"): thick paint laid on in short curved
+ * strokes that swirl round the middle, lighter toward the top, darker below, like Van Gogh's brushwork.
+ */
+function paintStrokes(ctx, r, s, seed) {
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = Math.max(1.6, r * 0.16);
+  const rings = r < 16 ? 2 : r < 34 ? 3 : 4;
+  for (let ring = 1; ring <= rings; ring++) {
+    const rr = (r * (ring - 0.25)) / rings;
+    const n = 2 + ring * 2;
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + seed * 0.7 + ring * 1.3;
+      // Lit from the top left: strokes there are pale, the bottom right ones deep.
+      const lit = -Math.cos(a + Math.PI / n + 0.8);
+      ctx.strokeStyle = lit > 0.3 ? s.light : lit < -0.3 ? s.dark : i % 2 ? s.light : s.base;
+      ctx.globalAlpha = 0.6 + 0.3 * Math.abs(lit);
+      ctx.beginPath();
+      ctx.arc(0, 0, rr * (0.94 + 0.06 * Math.sin(i * 2.1 + seed)), a, a + (Math.PI * 2) / n - 0.22);
+      ctx.stroke();
+    }
+  }
+  ctx.globalAlpha = 1;
+  ctx.restore();
+}
+
 export function drawSlime(ctx, x, y, r, tier, opts = {}) {
   const { j = 0, t = 0, seed = 0, lookX = 0, lookY = 0, blink = false, worried = false, alpha = 1, px = 1 } = opts;
   const rock = tier === -1;
@@ -485,6 +512,7 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
   rim.addColorStop(1, 'rgba(255,255,255,0)');
   ctx.fillStyle = rim;
   ctx.fillRect(-r * 1.2, -r * 1.2, r * 2.4, r * 2.4);
+  if (opts.painted && !rainbow) paintStrokes(ctx, r, s, seed);
   if (rock) {
     ctx.strokeStyle = 'rgba(60,60,80,0.35)';
     ctx.lineWidth = Math.max(1, r * 0.06);
@@ -498,6 +526,17 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
     ctx.stroke();
   }
   ctx.restore();
+
+  // A painted slime gets a dark brush outline.
+  if (opts.painted) {
+    ctx.save();
+    blobPath(ctx, r, t, seed, 0.02);
+    ctx.strokeStyle = s.dark;
+    ctx.globalAlpha = 0.9;
+    ctx.lineWidth = Math.max(1.2, r * 0.08);
+    ctx.stroke();
+    ctx.restore();
+  }
 
   // Specular highlight
   if (bomb) fuse(ctx, r, t, opts.fuse ?? 0);

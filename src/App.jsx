@@ -17,7 +17,7 @@ import { gooForLevels, levelFor } from './game/level.js';
 import SlimeShop from './components/SlimeShop.jsx';
 import GooIcon from './components/GooIcon.jsx';
 import { ALL_TASKS_BONUS, tasksAfterGame, tasksToday } from './game/tasks.js';
-import { dailyGoo, lookById, ownedHats, weeklyShelf } from './game/shop.js';
+import { RESCUE_PRICE, dailyGoo, lookById, ownedHats, weeklyShelf } from './game/shop.js';
 import { extrasAfterGame } from './game/afterGame.js';
 import { seasonAt, seasonLog } from './game/season.js';
 import { twistForWeek, twistLog, weekKey } from './game/twist.js';
@@ -562,6 +562,12 @@ export default function App() {
   }, [phase, club, playerName]);
 
   const lastWarn = useRef(0);
+  // The second chance on offer (the jar waits), and the goo the game's callbacks see.
+  const [rescueAsk, setRescueAsk] = useState(false);
+  const gooRef = useRef(goo);
+  useEffect(() => {
+    gooRef.current = goo;
+  }, [goo]);
   const bestRef = useRef(best);
   const phaseRef = useRef(phase);
   useEffect(() => {
@@ -616,6 +622,13 @@ export default function App() {
         }
       },
       onHelpers: setHelpers,
+      // A second chance only in a normal game (the daily jar, a friend's challenge and the twist are the same jar
+      // for everyone, so their boards stay fair) and only with the goo for it.
+      canRescue: () => !dailyRunRef.current && !challengeRef.current && !twistRunRef.current && gooRef.current >= RESCUE_PRICE,
+      onRescueAsk: () => {
+        setRescueAsk(true);
+        haptic('error');
+      },
       onDrop: (drops) =>
         setCoach((step) => (step === 'aim' ? 'merge' : step === 'line' && drops >= 7 ? 'helpers' : step === 'helpers' && drops >= 10 ? null : step)),
       onBoom: () => {
@@ -945,7 +958,7 @@ export default function App() {
           e.preventDefault();
           g.drop();
         } else if (e.key === 'h') g.hold();
-        else if (e.key === 'Escape' || e.key === 'p') togglePause();
+        else if ((e.key === 'Escape' || e.key === 'p') && !g.asking) togglePause();
       } else if (phase === 'paused' && (e.key === 'Escape' || e.key === 'p')) togglePause();
       else if ((phase === 'home' || phase === 'over') && e.key === 'Enter' && e.target.tagName !== 'INPUT' && e.target.tagName !== 'BUTTON') start(null);
     };
@@ -999,7 +1012,9 @@ export default function App() {
   /** The Home button at the top: from a game (its score is kept) or from any page. */
   const goHome = () => {
     sfx.click();
+    setRescueAsk(false);
     if (isInGame) {
+      gameRef.current.asking = false;
       gameRef.current.setPaused(false);
       {
         // Going home doesn't end the game: it waits there to be continued. What was scored so far already
@@ -1332,7 +1347,7 @@ export default function App() {
               {Icon.home}
             </button>
           )}
-          {(phase === 'play' || phase === 'paused') && (
+          {(phase === 'play' || phase === 'paused') && !rescueAsk && (
             <button className="icon-btn" onClick={togglePause} aria-label="Pause">
               {Icon.pause}
             </button>
@@ -1463,6 +1478,40 @@ export default function App() {
           </div>
           <div className="floor" style={{ width: jarW }} />
         </div>
+          {rescueAsk && (
+            <div className="overlay">
+              <div className="card small rescue-card" role="dialog" aria-labelledby="rescue-title">
+                <h2 id="rescue-title">Almost full!</h2>
+                <p className="sub">Clear the top of the jar and keep playing. Once a game.</p>
+                <button
+                  className="btn rescue-buy"
+                  autoFocus
+                  onClick={() => {
+                    if (gooRef.current < RESCUE_PRICE) return;
+                    setGoo((g) => {
+                      store.set('slime.goo', g - RESCUE_PRICE);
+                      return g - RESCUE_PRICE;
+                    });
+                    setRescueAsk(false);
+                    haptic('success');
+                    gameRef.current.clearTop();
+                  }}
+                >
+                  Clear the top <GooIcon size={22} /> {RESCUE_PRICE}
+                </button>
+                <button
+                  className="btn ghost"
+                  onClick={() => {
+                    setRescueAsk(false);
+                    gameRef.current.declineRescue();
+                  }}
+                >
+                  No thanks
+                </button>
+                <p className="hint always">You have {goo.toLocaleString()} goo</p>
+              </div>
+            </div>
+          )}
           {phase === 'paused' && (
             <div className="overlay">
               <div className="card small">

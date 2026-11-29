@@ -3,6 +3,7 @@ import { TIERS, ROCK, POINTS, DROP_WEIGHTS, ROCK_TIER, RAINBOW_TIER, BOMB_TIER, 
 import { JARS } from './jars.js';
 import { randomFrom } from './random.js';
 import { drawSlime } from './draw.js';
+import { paintStarrySky, swirlsOf } from './starry.js';
 import { sfx } from './audio.js';
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
@@ -14,6 +15,11 @@ export const DANGER_Y = 100;
 const DROP_Y = 48;
 const STEP = 1000 / 120;
 const OVER_MS = 2600;
+/** The second chance pops every piece whose top is in this upper share of the jar, and at least RESCUE_MIN pieces. */
+const RESCUE_SHARE = 0.4;
+const RESCUE_MIN = 4;
+/** The Starry jar's swirls: how hard they turn a piece inside them (strongest in the middle), small pieces most. */
+const SWIRL_PULL = 0.05;
 const COMBO_MS = 1200;
 // Special pieces: none in the first few drops, one for sure early on (so every game meets them), then about one
 // drop in seven.
@@ -505,6 +511,9 @@ export class Game {
     this.hadSpecial = false;
     this.helpers = { shake: 1, pop: 1 };
     this.charge = 0;
+    // The second chance: taken this game (only one), and the jar waiting for the answer.
+    this.rescued = false;
+    this.asking = false;
     this.nextBubble = 2500;
     this.dots = this.jar.hasDots ? this.freshDots() : [];
     this.flakes = [];
@@ -549,6 +558,7 @@ export class Game {
       helpers: this.helpers,
       charge: this.charge,
       hadSpecial: this.hadSpecial,
+      rescued: this.rescued,
       run: this.run,
       rngCalls: this.rngCalls,
       bodies: this.bodies()
@@ -573,6 +583,7 @@ export class Game {
       helpers: { ...saved.helpers },
       charge: saved.charge,
       hadSpecial: saved.hadSpecial,
+      rescued: Boolean(saved.rescued),
       run: { ...saved.run },
     });
     for (const [tier, x, y, frozen, golden] of saved.bodies) {
@@ -1056,6 +1067,55 @@ export class Game {
     this.texts.push({ x: Math.min(W - 50, Math.max(50, x)), y: Math.max(40, y), s, color, combo, life: 1 });
   }
 
+  /** The jar is about to overflow and a second chance can be bought: everything holds still until the answer. */
+  askRescue() {
+    this.asking = true;
+    this.canDrop = false;
+    this.setPaused(true);
+    sfx.warn(1);
+    this.cb.onRescueAsk?.();
+  }
+
+  /**
+   * The second chance (owner: "remove some lines"): the top of the pile pops, every piece whose top is in the upper
+   * part of the jar (the same share of the jar in every jar, so it is worth the same everywhere), at least four.
+   * The score stays; the popped pieces give no points.
+   */
+  clearTop() {
+    if (!this.asking) return;
+    this.asking = false;
+    this.rescued = true;
+    const reach = (this.h - Math.round(DANGER_Y * this.rScale)) * RESCUE_SHARE;
+    // How far below the danger line each piece's top is (the line is at the bottom in an upside-down jar).
+    const pieces = this.bodies()
+      .filter((b) => b.plugin.kind !== 'alien' && b.plugin.kind !== 'brick')
+      .map((b) => ({ b, d: (b.position.y - b.plugin.r * this.fall - this.dangerY) * this.fall }))
+      .sort((p, q) => p.d - q.d);
+    const popped = pieces.filter(({ d }, i) => d < reach || i < RESCUE_MIN);
+    for (const { b } of popped) {
+      Composite.remove(this.world, b);
+      this.burst(b.position.x, b.position.y, b.plugin.frozen ? ICE : tierInfo(b.plugin.tier).color, 14, b.plugin.r);
+      this.ring(b.position.x, b.position.y, b.plugin.r, '#FFFFFF');
+    }
+    this.text(W / 2, this.dangerY + 80 * this.fall, 'Second chance!', '#7ee8c7', 1);
+    this.danger = 0;
+    this.reportedDanger = 0;
+    this.cb.onDanger?.(0);
+    this.canDrop = true;
+    this.dropReadyAt = this.simTime;
+    sfx.line();
+    this.cb.onBoom?.();
+    this.setPaused(false);
+  }
+
+  /** No second chance: the game ends as it would have. */
+  declineRescue() {
+    if (!this.asking) return;
+    this.asking = false;
+    this.setPaused(false);
+    this.gameOver();
+  }
+
   /**
    * The game ends: the jar overflowed, or (`wasLeft`) the player left it from the pause card. A left game still
    * counts, so its score is kept, but there is no sad sound and no game-over card.
@@ -1134,6 +1194,7 @@ export class Game {
     }
     if (this.jar.hasDots) this.eatDots(list);
     if (this.jar.hasSnow) this.snowfall(list, dt);
+    if (this.jar.hasSwirls) this.turnSwirls(list, dt);
     if (this.jar.hasAliens) this.march(dt);
     if (this.jar.hasRows && this.mode === 'play') this.checkRows(list);
     if (this.rowFlash && (this.rowFlash.life -= dt / 350) <= 0) this.rowFlash = null;
@@ -1173,6 +1234,8 @@ export class Game {
       }
       if (this.danger >= OVER_MS) {
         if (this.arena) this.growJar();
+        // A second chance, once a game (owner): the jar waits while the player decides (clearTop or gameOver).
+        else if (!this.rescued && this.cb.canRescue?.()) this.askRescue();
         else this.gameOver();
       }
     } else if (this.mode === 'demo') {
@@ -1182,6 +1245,22 @@ export class Game {
         this.nextDemo = 700;
         const t = Math.floor(Math.random() * 4);
         this.spawn(t, 80 + Math.random() * (W - 160), this.isUpsideDown ? this.h + 40 : -40);
+      }
+    }
+  }
+
+  /** The Starry jar: a piece inside one of the sky's swirls is carried round it, gently. */
+  turnSwirls(list, dt) {
+    const step = dt / 16;
+    for (const s of swirlsOf(this.h)) {
+      const reach = s.r;
+      for (const b of list) {
+        const ox = b.position.x - s.x;
+        const oy = b.position.y - s.y;
+        const d = Math.hypot(ox, oy);
+        if (d > reach || d < 1 || b.plugin.merging) continue;
+        const push = SWIRL_PULL * step * (1 - d / reach) * Math.min(1.6, 30 / b.plugin.r);
+        Body.setVelocity(b, { x: b.velocity.x - (oy / d) * push * s.dir, y: b.velocity.y + (ox / d) * push * s.dir });
       }
     }
   }
@@ -1467,6 +1546,7 @@ export class Game {
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     ctx.clearRect(0, 0, target.width, target.height);
     ctx.setTransform(k, 0, 0, k, 0, 0);
+    if (this.jar.isPainted) paintStarrySky(ctx, this.h, k, now);
 
     const lvl = Math.min(1, this.danger / OVER_MS);
     const play = this.mode === 'play';
@@ -1507,6 +1587,7 @@ export class Game {
         frozen: this.current.frozen,
         golden: this.current.golden,
         hat: this.hat,
+        painted: this.jar.isPainted,
       });
     }
 
@@ -1532,6 +1613,7 @@ export class Game {
         frozen: p.frozen,
         golden: p.golden,
         hat: this.hat,
+        painted: this.jar.isPainted,
         // A lit fuse flashes faster and faster.
         fuse: p.fuseAt ? 1 - Math.max(0, p.fuseAt - this.simTime) / BOMB_FUSE_MS : 0,
       });

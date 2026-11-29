@@ -6,8 +6,8 @@ import { randomFrom } from './game/random.js';
 const DAY_MS = 86400000;
 
 // The jars the daily jar is picked from: the first seventeen, so a jar added later doesn't change the days already
-// picked (the Snow jar isn't a daily jar).
-const DAILY_JARS = JARS.filter((jar) => jar.id !== 'snow');
+// picked (the Snow jar isn't a daily jar, and the Starry Night jar came later).
+const DAILY_JARS = JARS.filter((jar) => jar.id !== 'snow' && jar.id !== 'starry');
 const jarIndexFor = (day) => Math.floor(randomFrom(`jar-${day}`)() * DAILY_JARS.length);
 
 /**
