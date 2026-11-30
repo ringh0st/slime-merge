@@ -4,9 +4,9 @@ Everything App Store Connect asks for on the app's page, ready to paste. The lim
 
 ## Name [30]
 
-Slime Merge
+Wobblo: Slime Merge
 
-(If the name is taken: `Slime Merge: Jelly Drop`.)
+(Owner's pick: "Slime Merge" alone is taken. "Wobblo" is a word no other app uses, so typing it finds only this game, and "Slime Merge" after it is found by people searching for slime or merge games. The name under the icon on the phone stays "Slime Merge".)
 
 ## Subtitle [30]
 

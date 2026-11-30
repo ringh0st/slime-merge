@@ -28,7 +28,7 @@ The iOS app is already in this repo (`ios/`), and GitHub builds, signs and uploa
 [appstoreconnect.apple.com](https://appstoreconnect.apple.com) → **Apps** → **+** → **New App**:
 
 - Platform: **iOS**
-- Name: `Slime Merge`. Names must be unique on the store; if it's taken, try something like `Slime Merge: Jelly Drop`.
+- Name: `Wobblo: Slime Merge` ("Slime Merge" alone is taken).
 - Primary language: English
 - Bundle ID: `com.ringh0st.slimemerge`
 - SKU: `slimemerge`
