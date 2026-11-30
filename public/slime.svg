@@ -1,14 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
-  <defs>
-    <radialGradient id="g" cx="0.35" cy="0.3" r="0.8">
-      <stop offset="0" stop-color="#ffe0ee"/>
-      <stop offset="0.5" stop-color="#ff9cc6"/>
-      <stop offset="1" stop-color="#c46d9a"/>
-    </radialGradient>
-  </defs>
-  <path d="M8 44c0-16 10-30 24-30s24 14 24 30c0 6-6 10-24 10S8 50 8 44z" fill="url(#g)"/>
-  <ellipse cx="22" cy="24" rx="6" ry="3.5" fill="#fff" opacity=".8" transform="rotate(-30 22 24)"/>
-  <ellipse cx="25" cy="38" rx="3" ry="3.6" fill="#2a1d3a"/>
-  <ellipse cx="39" cy="38" rx="3" ry="3.6" fill="#2a1d3a"/>
-  <path d="M28 44q4 4 8 0" stroke="#2a1d3a" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-</svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024" width="1024" height="1024"><defs>
+  <radialGradient id="pinkBody" cx="38%" cy="30%" r="80%"><stop offset="0" stop-color="#ffd6ea"/><stop offset=".45" stop-color="#ff8ec4"/><stop offset="1" stop-color="#d9478f"/></radialGradient>
+  <radialGradient id="mintBody" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#e2fff3"/><stop offset=".5" stop-color="#6fe6bd"/><stop offset="1" stop-color="#1fa883"/></radialGradient>
+  <radialGradient id="blueBody" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#e3f2ff"/><stop offset=".5" stop-color="#7cc4ff"/><stop offset="1" stop-color="#3a7fe0"/></radialGradient>
+  <radialGradient id="butterBody" cx="35%" cy="30%" r="80%"><stop offset="0" stop-color="#fff7d1"/><stop offset=".5" stop-color="#ffd44d"/><stop offset="1" stop-color="#f09a1a"/></radialGradient>
+  <radialGradient id="grapeBody" cx="35%" cy="28%" r="85%"><stop offset="0" stop-color="#f1e3ff"/><stop offset=".5" stop-color="#b07cff"/><stop offset="1" stop-color="#6a3fd8"/></radialGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff3a8"/><stop offset=".5" stop-color="#ffcf3d"/><stop offset="1" stop-color="#e68a00"/></linearGradient>
+  <filter id="soft" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="18" stdDeviation="18" flood-color="#3a0f4d" flood-opacity=".35"/></filter>
+  <filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="14"/></filter>
+</defs>
+<defs><radialGradient id="bgB" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#99f6e4"/><stop offset=".55" stop-color="#22c5b5"/><stop offset="1" stop-color="#0f766e"/></radialGradient></defs><rect width="1024" height="1024" fill="url(#bgB)"/><path d="M62 880.0 C62 440.0 264.5 260 512 260 C759.5 260 962 440.0 962 880.0 C962 1040.0 737.0 1060 512 1060 C287.0 1060 62 1040.0 62 880.0 Z" fill="url(#pinkBody)" stroke="#a8246a" stroke-width="14" filter="url(#soft)"/>
+    <ellipse cx="323.0" cy="440.0" rx="99.0" ry="52.0" transform="rotate(-25 323.0 440.0)" fill="#fff" opacity=".85"/><circle cx="458.0" cy="372.0" r="22.5" fill="#fff" opacity=".8"/><ellipse cx="393.0" cy="640" rx="51.0" ry="68.0" fill="#2b1838"/><circle cx="376.0" cy="616.2" r="18.7" fill="#fff"/><circle cx="406.6" cy="660.4" r="8.5" fill="#fff"/><path d="M580.0 640 q51.0 -51.0 102.0 0" stroke="#2b1838" stroke-width="27.2" fill="none" stroke-linecap="round"/><ellipse cx="299.5" cy="725.0" rx="51.0" ry="27.2" fill="#ff5c9a" opacity=".5"/><ellipse cx="724.5" cy="725.0" rx="51.0" ry="27.2" fill="#ff5c9a" opacity=".5"/><path d="M518.8 755.6 q10.2 74.8 47.6 57.8 q23.8 -13.6 10.2 -68.0 z" fill="#ff5c8a" stroke="#2b1838" stroke-width="13.6" stroke-linejoin="round"/><path d="M447.4 728.4 q64.6 68.0 129.2 0" stroke="#2b1838" stroke-width="23.8" fill="none" stroke-linecap="round"/><path transform="translate(690 170) rotate(15) scale(2.3)" d="M0 -40 L11 -12 L41 -12 L17 6 L26 36 L0 18 L-26 36 L-17 6 L-41 -12 L-11 -12 Z" fill="url(#gold)" stroke="#b35c00" stroke-width="5" stroke-linejoin="round" filter="url(#soft)"/><path transform="translate(150 170) scale(1.2)" d="M0 -40 C6 -8 8 -6 40 0 C8 6 6 8 0 40 C-6 8 -8 6 -40 0 C-8 -6 -6 -8 0 -40Z" fill="#fff6c8"/><path transform="translate(880 250) scale(0.8)" d="M0 -40 C6 -8 8 -6 40 0 C8 6 6 8 0 40 C-6 8 -8 6 -40 0 C-8 -6 -6 -8 0 -40Z" fill="#fff"/><path transform="translate(250 90) scale(0.5)" d="M0 -40 C6 -8 8 -6 40 0 C8 6 6 8 0 40 C-6 8 -8 6 -40 0 C-8 -6 -6 -8 0 -40Z" fill="#fff"/></svg>
