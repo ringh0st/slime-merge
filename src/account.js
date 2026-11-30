@@ -3,6 +3,9 @@
 // progress is combined with the account's copy and saved there after every game (supabase/slime_accounts.sql).
 import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import { App as NativeApp } from '@capacitor/app';
+import { Browser } from '@capacitor/browser';
+import { isNative } from './native.js';
 import { SERVER_URL, API_KEY, moveNames } from './records.js';
 import { store } from './storage.js';
 import { DB_SCHEMA, STORE_PREFIX, isStaging } from './stage.js';
@@ -26,9 +29,46 @@ export function enabledProviders() {
   return providers;
 }
 
-/** Sign in with Google or Apple: the page goes to the provider and comes back here. */
-export const signIn = (provider) => supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}${window.location.pathname}` } });
+/** Where sign-in brings the store app back (the URL scheme in ios/App/App/Info.plist and AndroidManifest.xml). */
+export const NATIVE_AUTH_REDIRECT = 'com.ringh0st.slimemerge://auth';
+
+/**
+ * Sign in with Google or Apple. On the website the page goes to the provider and comes back here. In the store app
+ * (owner: "I want apple and google sign in" in the app) the provider opens in a secure Safari sheet and comes back
+ * through the app's own link (`listenForSignIn`), the way Lumipals does it.
+ */
+export async function signIn(provider) {
+  if (!isNative) return supabase.auth.signInWithOAuth({ provider, options: { redirectTo: `${window.location.origin}${window.location.pathname}` } });
+  const { data, error } = await supabase.auth.signInWithOAuth({ provider, options: { redirectTo: NATIVE_AUTH_REDIRECT, skipBrowserRedirect: true } });
+  if (error) return { error };
+  await Browser.open({ url: data.url, presentationStyle: 'popover' });
+  return { error: null };
+}
 export const signOut = () => supabase.auth.signOut();
+
+/**
+ * Deletes the signed-in player's Rinimini Games account and everything kept with it (Apple's rule: an app that
+ * makes accounts lets players delete them in the app). The same server function Lumipals uses (delete_my_account);
+ * the progress on this phone stays.
+ */
+export async function deleteAccount() {
+  const { error } = await supabase.rpc('delete_my_account');
+  if (error) return error.message;
+  await supabase.auth.signOut();
+  return null;
+}
+
+/** In the store app, sign-in comes back as com.ringh0st.slimemerge://auth?code=…: finish it and close the sheet. */
+function listenForSignIn() {
+  if (!isNative) return () => {};
+  const listener = NativeApp.addListener('appUrlOpen', async ({ url }) => {
+    if (!url.startsWith(NATIVE_AUTH_REDIRECT)) return;
+    const code = new URL(url).searchParams.get('code');
+    if (code) await supabase.auth.exchangeCodeForSession(code).catch(() => {});
+    Browser.close().catch(() => {});
+  });
+  return () => listener.then((handle) => handle.remove());
+}
 
 /** This phone's progress, as kept in an account. */
 export const localSave = () => Object.fromEntries(SAVE_KEYS.map((key) => [key, store.get(`slime.${key}`, null)]).filter(([, value]) => value != null));
@@ -96,7 +136,11 @@ export function useAccount() {
     };
     supabase.auth.getSession().then(({ data }) => take(data.session));
     const { data } = supabase.auth.onAuthStateChange((_event, session) => take(session));
-    return () => data.subscription.unsubscribe();
+    const stopListening = listenForSignIn();
+    return () => {
+      data.subscription.unsubscribe();
+      stopListening();
+    };
   }, []);
   return state;
 }

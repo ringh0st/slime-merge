@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { enabledProviders, signIn, signOut } from '../account.js';
+import { deleteAccount, enabledProviders, signIn, signOut } from '../account.js';
 
 /**
  * The Rinimini Games account page: one sign-in (Google, or Apple once it's switched on) for all of Rinimini's games.
@@ -8,6 +8,8 @@ import { enabledProviders, signIn, signOut } from '../account.js';
 export default function Account({ user, onClose }) {
   const [providers, setProviders] = useState({});
   const [problem, setProblem] = useState('');
+  // Deleting the account asks first: null, 'ask' or 'deleting'.
+  const [deleting, setDeleting] = useState(null);
   useEffect(() => {
     enabledProviders().then(setProviders);
   }, []);
@@ -30,6 +32,38 @@ export default function Account({ user, onClose }) {
           <button className="btn ghost" onClick={() => signOut()}>
             Sign out
           </button>
+          {/* Apple's rule: an account made in the app can be deleted in the app. */}
+          {deleting ? (
+            <div className="delete-ask" role="alertdialog" aria-labelledby="delete-what">
+              <p id="delete-what">
+                Delete your Rinimini Games account? Your saved progress in the account goes too, for Slime Merge and Lumipals. Your slimes on this phone stay.
+              </p>
+              <button
+                className="btn danger"
+                disabled={deleting === 'deleting'}
+                onClick={async () => {
+                  setDeleting('deleting');
+                  const failed = await deleteAccount();
+                  setDeleting(null);
+                  if (failed) setProblem('Couldn’t delete the account. Check your internet and try again.');
+                }}
+              >
+                {deleting === 'deleting' ? 'Deleting…' : 'Yes, delete it'}
+              </button>
+              <button className="btn ghost" onClick={() => setDeleting(null)}>
+                Keep it
+              </button>
+            </div>
+          ) : (
+            <button className="link-btn" onClick={() => setDeleting('ask')}>
+              Delete my account
+            </button>
+          )}
+          {problem && (
+            <p className="problem" role="alert">
+              {problem}
+            </p>
+          )}
         </>
       ) : (
         <>

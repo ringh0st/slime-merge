@@ -47,14 +47,16 @@ import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
 import Splash from './components/Splash.jsx';
 import { randomNickname } from './nickname.js';
-import { ageGroup, keepAge } from './age.js';
+import { ageGroup, canFixAge, forgetAge, keepAge } from './age.js';
 import { bucket, startInsights, track, trackOnce } from './insights.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
 import { isArenaOpen, isStaging } from './stage.js';
 
-/** Sign-in and goo for money: on the website only (not in the store apps, not on the staging copy). */
-const hasAccounts = !isNative && !isStaging;
+/** Sign-in: on the website and in the store apps, not on the staging copy (it never touches real accounts). */
+const hasAccounts = !isStaging;
+/** Goo for real money: on the website only (in the store apps it would have to be the stores' own purchases). */
+const canSellGoo = !isNative && !isStaging;
 import { store } from './storage.js';
 import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore, startGame } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
@@ -1837,7 +1839,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (
@@ -1852,7 +1854,7 @@ export default function App() {
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
                 onEarn={() => start(null)}
-                canBuyGoo={hasAccounts && age !== 'child'}
+                canBuyGoo={canSellGoo && age !== 'child'}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
                 onBuyGoo={(id) => {

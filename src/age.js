@@ -20,3 +20,13 @@ export function keepAge(years) {
   store.set(KEY, group);
   return group;
 }
+
+/**
+ * A wrong answer can be fixed once (owner typed 41, the old buttons took the 4): the age is asked again. After that
+ * it stays, so a child can't keep trying ages until the limits go away.
+ */
+export const canFixAge = () => !store.get('slime.ageFixed', false);
+export function forgetAge() {
+  store.set('slime.ageFixed', true);
+  store.set(KEY, null);
+}

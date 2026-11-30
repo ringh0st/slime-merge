@@ -6350,26 +6350,27 @@ a.icon-btn {
   font-weight: 800;
   font-size: 1.1rem;
 }
-.age-grid {
-  display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+.age-row {
+  display: flex;
   gap: 8px;
   width: 100%;
-  max-width: 320px;
+  max-width: 240px;
 }
-.age-btn {
-  min-height: 44px;
-  border-radius: 14px;
+.age-input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 14px;
+  border-radius: 999px;
   border: 2px solid var(--line);
   background: var(--glass-strong);
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  font-size: 1.05rem;
-  cursor: pointer;
+  color: var(--ink);
+  font: 700 22px 'Fredoka', system-ui, sans-serif;
+  text-align: center;
 }
-.age-btn:active {
-  transform: translateY(1px);
+.age-row .btn.save {
+  min-width: 0;
+  width: auto;
+  padding-inline: 20px;
 }
 /* A child's nickname: rolled from friendly words, not typed. The name on its own row, then the dice, Save and ✕. */
 .save-score.name-roll {
@@ -6734,4 +6735,33 @@ body.staging::after {
   .soon-rock {
     animation: none;
   }
+}
+
+/* Deleting the account (Account.jsx): a quiet link, then a question with a red button. */
+.link-btn {
+  border: 0;
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 15px;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 6px;
+}
+.delete-ask {
+  display: grid;
+  gap: 8px;
+  justify-items: center;
+  padding: 12px;
+  border-radius: 16px;
+  background: color-mix(in oklab, #e5484d 10%, transparent);
+}
+.delete-ask p {
+  margin: 0;
+  font-size: 15px;
+  text-align: center;
+}
+.btn.danger {
+  background: #d93d42;
+  box-shadow: 0 6px 0 #a5262b;
 }

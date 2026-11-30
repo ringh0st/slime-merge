@@ -77,7 +77,7 @@ Apple makes the smaller iPhone sizes from these. The app is iPhone only, so no i
 
 ## App Review notes (App Review Information → Notes)
 
-No account or sign-in is needed. Tap Play to start.
+No account or sign-in is needed. Tap Play to start. Signing in (Me page, the person button at the top) is optional, with Sign in with Apple or Google, only for players 13 and over, and the account can be deleted there (Delete my account).
 
 The game is for all ages. Every player starts with a random friendly nickname (like "HappyMochi42"). Before a player types their own nickname, a neutral age question is asked once (only "under 13" or "13 and over" is kept, on the device). Players under 13 can only roll a new random name from friendly words; they can't type one. Typed names are checked against a list of blocked words, a player can report a name by tapping it on a board, and the developer can hide a name, ask the player to change it, or change it to a random friendly name. The app has no chat.
 

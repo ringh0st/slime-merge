@@ -82,7 +82,8 @@ In App Store Connect → your app → the **iOS App 1.0** page, fill in:
   - **Identifiers → User ID** (the random key that makes a nickname yours), for **App Functionality**.
   - **Usage Data → Product Interaction** (the anonymous daily counts: opens, games, jars, shop, Arena, first steps, coming back), for **Analytics**.
   - **Diagnostics → Crash Data** (anonymous counts of errors by app version), for **Analytics**.
-  The app has no sign-in and sells nothing, so nothing else applies. (The website's sign-in and goo purchases aren't in the app.)
+  - **Contact Info → Email Address** and **Contact Info → Name** (optional sign-in with Apple or Google, 13 and over), for **App Functionality**, **linked** to the user, not used for tracking.
+  The app sells nothing, so nothing else applies. Accounts can be deleted in the app (Me → Delete my account), as Apple requires. (The website's goo purchases aren't in the app.)
 - **Age rating** questionnaire: no violence, no mature themes, no gambling, no ads, no chat. Players' **nicknames** are shown publicly: answer **yes** to user-generated content where it asks. They are filtered, can be reported in the game, and you can hide a name, ask its player to change it, or change it on the admin page (`?stats` → Names). Take the rating Apple gives (4+ or 9+).
 - **Category**: Games → Puzzle, secondary Games → Casual. Not the **Kids** category: it needs a parental gate before every link out of the app and has stricter rules for public nicknames.
 - **Price**: Free (Pricing and Availability in the sidebar). Pick the countries, or leave all.

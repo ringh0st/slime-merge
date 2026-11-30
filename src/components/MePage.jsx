@@ -11,7 +11,7 @@ import { levelFor } from '../game/level.js';
  * @param account { user, isReady } or null (the store apps have no sign-in yet)
  * @param age 'child' | 'older' | null (age.js): a child sees no sign-in; before the first sign-in the age is asked.
  */
-export default function MePage({ name, onName, isNameTaken, hat, life, account, age, onAge, onClose }) {
+export default function MePage({ name, onName, isNameTaken, hat, life, account, age, onAge, onFixAge, onClose }) {
   const { level } = levelFor(life.points);
   const [isAsking, setIsAsking] = useState(false);
   const isSignedIn = Boolean(account?.user);
@@ -36,11 +36,35 @@ export default function MePage({ name, onName, isNameTaken, hat, life, account, 
             <small>Best</small>
           </li>
         </ul>
-        {account?.isReady && !isSignedIn && !age && (isAsking ? <AgeAsk onAge={onAge} onCancel={() => setIsAsking(false)} /> : (
-          <button className="btn alt" onClick={() => setIsAsking(true)}>
-            Save to an account
+        {!age && isAsking ? (
+          <AgeAsk
+            onAge={(years) => {
+              setIsAsking(false);
+              onAge(years);
+            }}
+            onCancel={() => setIsAsking(false)}
+          />
+        ) : (
+          account?.isReady &&
+          !isSignedIn &&
+          !age && (
+            <button className="btn alt" onClick={() => setIsAsking(true)}>
+              Save to an account
+            </button>
+          )
+        )}
+        {/* A wrong age can be fixed once (age.js). */}
+        {age && onFixAge && !isSignedIn && (
+          <button
+            className="link-btn"
+            onClick={() => {
+              onFixAge();
+              setIsAsking(true);
+            }}
+          >
+            Wrong age?
           </button>
-        ))}
+        )}
         {!showAccount && onClose && (
           <button className="btn ghost" onClick={onClose}>
             Back
