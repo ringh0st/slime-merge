@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
+import { sfx } from '../game/audio.js';
+import { haptic } from '../native.js';
 import GooIcon from './GooIcon.jsx';
 import LookArt from './LookArt.jsx';
 import Snowfall from './Snowfall.jsx';
@@ -50,6 +53,86 @@ function Candles({ day }) {
   );
 }
 
+/** The present's colors: icy for a plain day, blue and silver for Hanukkah, red and green for Christmas, gold for the eve. */
+const WRAPS = {
+  plain: ['#7cc4ff', '#3a7fe0', '#ffd45e'],
+  hanukkah: ['#6aa8ff', '#2d5fc4', '#e9eef7'],
+  christmas: ['#ff6b7a', '#c4283c', '#3fbf7f'],
+  newyear: ['#ffd45e', '#e69a12', '#ffffff'],
+};
+
+/** A wrapped present: a box, a lid with a bow, ribbons; `isOpen` throws the lid off. */
+function Present({ holiday, isOpen }) {
+  const [box, deep, ribbon] = WRAPS[holiday] ?? WRAPS.plain;
+  return (
+    <svg className={`present ${isOpen ? 'open' : ''}`} viewBox="0 0 200 200" width="190" height="190" aria-hidden="true">
+      <g className="present-box">
+        <rect x="30" y="86" width="140" height="100" rx="14" fill={box} stroke={deep} strokeWidth="6" />
+        <rect x="88" y="86" width="24" height="100" fill={ribbon} />
+        <rect x="30" y="86" width="140" height="22" fill={deep} opacity=".25" />
+      </g>
+      <g className="present-lid">
+        <rect x="20" y="62" width="160" height="34" rx="10" fill={box} stroke={deep} strokeWidth="6" />
+        <rect x="88" y="62" width="24" height="34" fill={ribbon} />
+        <path d="M100 62 C80 30 52 34 58 50 C62 62 86 62 100 62 C114 62 138 62 142 50 C148 34 120 30 100 62Z" fill={ribbon} stroke={deep} strokeWidth="5" strokeLinejoin="round" />
+        <circle cx="100" cy="60" r="9" fill={ribbon} stroke={deep} strokeWidth="5" />
+      </g>
+    </svg>
+  );
+}
+
+/** Confetti: a handful of bits in winter colors flying out from the middle. */
+const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
+  angle: (i / 26) * 360 + (i % 3) * 7,
+  far: 120 + (i % 5) * 34,
+  color: ['#ffe08a', '#ff8ec4', '#7cc4ff', '#6fe6bd', '#ffffff'][i % 5],
+  delay: (i % 4) * 0.03,
+}));
+
+/**
+ * Opening a door (owner: "a better gift opening effect"): the screen dims, a wrapped present drops in and wiggles,
+ * then bursts open (lid off, light rays, confetti, a jingle) and the prize rises out big, with the words and buttons
+ * under it. A tap on the present opens it at once; reduced motion skips straight to the prize.
+ */
+function GiftBurst({ door, children, onClose }) {
+  const isCalm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const [stage, setStage] = useState(isCalm ? 'open' : 'drop');
+  useEffect(() => {
+    if (stage !== 'drop') return undefined;
+    const wiggle = setTimeout(() => sfx.giftWiggle(), 650);
+    const open = setTimeout(() => setStage('open'), 1300);
+    return () => {
+      clearTimeout(wiggle);
+      clearTimeout(open);
+    };
+  }, [stage]);
+  useEffect(() => {
+    if (stage !== 'open') return;
+    sfx.giftOpen();
+    haptic('success');
+  }, [stage]);
+  // Drawn at the top of the page, over everything (the calendar card's own animation would trap a fixed overlay).
+  return createPortal(
+    <div className={`overlay cal-reveal gift-burst ${stage}`} onClick={() => (stage === 'drop' ? setStage('open') : onClose())}>
+      <div className="gift-stage" aria-hidden={stage === 'drop'}>
+        <span className="prize-rays" aria-hidden="true" />
+        <span className="gift-confetti" aria-hidden="true">
+          {CONFETTI.map((bit, i) => (
+            <i key={i} style={{ '--a': `${bit.angle}deg`, '--far': `${bit.far}px`, '--c': bit.color, animationDelay: `${bit.delay}s` }} />
+          ))}
+        </span>
+        <Present holiday={door.holiday} isOpen={stage === 'open'} />
+        {stage === 'open' && (
+          <div className="card small prize-card" role="dialog" aria-labelledby="prize-title" onClick={(event) => event.stopPropagation()}>
+            {children}
+          </div>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}
+
 /**
  * The winter countdown: December's 31 doors under a night sky with snow and northern lights, counting down to the
  * new year. Today's door glows; a tap swings it open and the prize pops out. Missed doors can still be opened.
@@ -74,7 +157,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
     setTimeout(() => {
       setIsWorn(false);
       setShown(door);
-    }, 650);
+    }, 450);
   };
 
   return (
@@ -117,6 +200,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
               >
                 <span className="door-inside" aria-hidden="true">
                   <Prize door={door} size={door.day === 31 ? 48 : 34} />
+                  {isOpen && <small className="door-day">{door.day}</small>}
                 </span>
                 <span className="door-front" aria-hidden="true">
                   {door.holiday === 'hanukkah' && <Candles day={door.day} />}
@@ -134,32 +218,29 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
       <p className="hint always">A new door every day of December. Missed one? It waits for you until January 7.</p>
 
       {shown && (
-        <div className="overlay cal-reveal" onClick={() => setShown(null)}>
-          <div className="card small prize-card" role="dialog" aria-labelledby="prize-title" onClick={(e) => e.stopPropagation()}>
-            <span className="prize-rays" aria-hidden="true" />
-            <p className="cal-eyebrow">December {shown.day}</p>
-            <div className="prize-big">
-              <Prize door={shown} size={96} />
-            </div>
-            <h2 id="prize-title">{shown.look ? lookById(shown.look).name : `+${shown.goo} goo`}</h2>
-            <p className="sub">{prizeLine(shown, opened, upTo, today)}</p>
-            {shown.look && !preview && (
-              <button
-                className="btn alt"
-                disabled={isWorn}
-                onClick={() => {
-                  onWear(lookById(shown.look));
-                  setIsWorn(true);
-                }}
-              >
-                {isWorn ? 'Wearing it!' : 'Wear it now'}
-              </button>
-            )}
-            <button className="btn ghost" autoFocus onClick={() => setShown(null)}>
-              {preview ? 'Nice (preview)' : 'Collect'}
-            </button>
+        <GiftBurst door={shown} onClose={() => setShown(null)}>
+          <p className="cal-eyebrow">December {shown.day}</p>
+          <div className="prize-big">
+            <Prize door={shown} size={96} />
           </div>
-        </div>
+          <h2 id="prize-title">{shown.look ? lookById(shown.look).name : `+${shown.goo} goo`}</h2>
+          <p className="sub">{prizeLine(shown, opened, upTo, today)}</p>
+          {shown.look && !preview && (
+            <button
+              className="btn alt"
+              disabled={isWorn}
+              onClick={() => {
+                onWear(lookById(shown.look));
+                setIsWorn(true);
+              }}
+            >
+              {isWorn ? 'Wearing it!' : 'Wear it now'}
+            </button>
+          )}
+          <button className="btn ghost" autoFocus onClick={() => setShown(null)}>
+            {preview ? 'Nice (preview)' : 'Collect'}
+          </button>
+        </GiftBurst>
       )}
     </div>
   );

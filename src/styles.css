@@ -6152,19 +6152,34 @@ a.icon-btn {
     transform: rotate(-2deg);
   }
 }
-/* An opened door stands ajar, swung back on its hinge. */
+/* An opened door (owner: the door left standing ajar "looks strange"): it swings open and fades away, leaving a
+   glowing little window with the prize and the day in its corner. */
 .cal-door.open .door-front {
-  transform: rotateY(-78deg);
+  transform: perspective(500px) rotateY(-100deg);
+  opacity: 0;
   pointer-events: none;
+  transition:
+    transform 0.6s cubic-bezier(0.3, 1.2, 0.5, 1),
+    opacity 0.25s ease 0.4s;
 }
 .cal-door.open.swing .door-front {
   animation: none;
 }
 .cal-door.open {
-  background: rgba(10, 14, 50, 0.55);
+  background: linear-gradient(160deg, rgba(255, 224, 138, 0.22), rgba(124, 196, 255, 0.12)), rgba(24, 30, 80, 0.85);
+  box-shadow:
+    inset 0 0 0 2px rgba(255, 224, 138, 0.45),
+    0 0 14px rgba(255, 224, 138, 0.25);
 }
-.cal-cell.eve .cal-door.open .door-front {
-  transform: rotateY(-84deg);
+.cal-door.open .door-inside {
+  background: radial-gradient(circle at 50% 42%, rgba(255, 233, 160, 0.45), transparent 68%);
+}
+.door-day {
+  position: absolute;
+  top: 5px;
+  left: 8px;
+  font: 700 13px 'Fredoka', system-ui, sans-serif;
+  color: rgba(255, 240, 200, 0.85);
 }
 
 /* The prize popping out of the door. */
@@ -6899,4 +6914,120 @@ body.staging::after {
 .round-btn:active svg {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--key-edge);
+}
+
+/* Opening a door (GiftBurst): a present drops in, wiggles, bursts open with rays and confetti, the prize rises out. */
+.gift-burst {
+  z-index: 200;
+  background: rgba(12, 14, 46, 0.78);
+}
+.gift-stage {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  width: 100%;
+  max-width: 360px;
+}
+.gift-burst .prize-rays {
+  top: 95px;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+.gift-burst.open .prize-rays {
+  opacity: 1;
+}
+.present {
+  position: relative;
+  z-index: 1;
+  margin: 0 auto;
+  filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.45));
+  animation: presentDrop 0.6s cubic-bezier(0.3, 1.5, 0.5, 1) both, presentWiggle 0.55s ease-in-out 0.65s 1;
+  transform-origin: 50% 90%;
+}
+.present-lid {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  transition:
+    transform 0.55s cubic-bezier(0.2, 1.4, 0.4, 1),
+    opacity 0.4s ease 0.25s;
+}
+.present.open .present-lid {
+  transform: translate(60px, -140px) rotate(35deg);
+  opacity: 0;
+}
+.present-box {
+  transition: opacity 0.35s ease 0.35s;
+}
+.present.open .present-box {
+  opacity: 0;
+}
+.gift-burst.open .present {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  margin-left: -95px;
+  animation: none;
+}
+@keyframes presentDrop {
+  from {
+    transform: translateY(-60vh) scale(0.7);
+  }
+}
+@keyframes presentWiggle {
+  20% {
+    transform: rotate(-9deg) scale(1.04);
+  }
+  45% {
+    transform: rotate(8deg) scale(1.06, 0.96);
+  }
+  70% {
+    transform: rotate(-5deg);
+  }
+}
+.gift-confetti {
+  position: absolute;
+  top: 95px;
+  left: 50%;
+  z-index: 2;
+  pointer-events: none;
+}
+.gift-confetti i {
+  position: absolute;
+  width: 9px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--c);
+  opacity: 0;
+}
+.gift-burst.open .gift-confetti i {
+  animation: confettiFly 1.1s cubic-bezier(0.15, 0.7, 0.3, 1) both;
+}
+@keyframes confettiFly {
+  0% {
+    opacity: 1;
+    transform: rotate(var(--a)) translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: rotate(var(--a)) translateY(calc(var(--far) * -1)) rotate(540deg);
+  }
+}
+.gift-burst .prize-card {
+  position: relative;
+  z-index: 3;
+  margin-top: 40px;
+  animation: prizeRise 0.55s cubic-bezier(0.2, 1.3, 0.4, 1) 0.15s both;
+}
+@keyframes prizeRise {
+  from {
+    transform: translateY(70px) scale(0.6);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .present,
+  .gift-burst.open .gift-confetti i,
+  .gift-burst .prize-card {
+    animation: none;
+  }
 }

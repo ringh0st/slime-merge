@@ -240,6 +240,16 @@ export const sfx = {
     note(1000, 240, 0.08, { vol: 0.16 });
     puff(0.03, { freq: 4000, vol: 0.06 });
   }),
+  /** A present wiggles before it opens: a soft rattle. */
+  giftWiggle: fx(() => {
+    [0, 0.08, 0.16].forEach((delay, i) => puff(0.05, { freq: 900 + i * 220, vol: 0.08, delay, q: 1.2 }));
+  }),
+  /** A present bursts open: a sparkly whoosh and a little fanfare. */
+  giftOpen: fx(() => {
+    puff(0.3, { type: 'highpass', freq: 3000, slideTo: 9000, vol: 0.08 });
+    [7, 9, 10, 12, 14].forEach((n, i) => note(step(n), step(n), 0.3, { vol: 0.08, type: 'triangle', delay: 0.05 + i * 0.07, wet: 0.6 }));
+    note(step(0, 130.81), step(0, 130.81), 0.5, { vol: 0.1, delay: 0.05 });
+  }),
   /** A helper earned: two bright notes. */
   helper: fx(() => {
     note(step(7), step(7), 0.14, { type: 'triangle', vol: 0.09, wet: 0.4 });

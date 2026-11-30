@@ -506,7 +506,7 @@ export default function App() {
         return next;
       });
     }
-    sfx.discover();
+    // The present's own sounds play as it opens (WinterCalendar's GiftBurst).
     haptic('success');
     setTimeout(() => pushSave(accountRef.current?.id), 300);
     return door;
