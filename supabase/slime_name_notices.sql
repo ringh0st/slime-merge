@@ -31,8 +31,7 @@ declare
   v_owner text;
   v_new text := regexp_replace(btrim(coalesce(p_new, '')), '\s+', ' ', 'g');
 begin
-  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
-    perform pg_sleep(1);
+  if not public._slime_admin(p_password) then
     return null;
   end if;
   select owner_hash into v_owner from public.slime_names where name_key = v_key;

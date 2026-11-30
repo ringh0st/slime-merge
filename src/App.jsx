@@ -56,7 +56,7 @@ import { isArenaOpen, isStaging } from './stage.js';
 /** Sign-in and goo for money: on the website only (not in the store apps, not on the staging copy). */
 const hasAccounts = !isNative && !isStaging;
 import { store } from './storage.js';
-import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore, startGame } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -312,6 +312,9 @@ export default function App() {
   const [challengeSent, setChallengeSent] = useState(false);
   const challengeRef = useRef(null);
   const gameSeedRef = useRef(null);
+  // The server's ticket for the game being played (records.js startGame): a score is only taken with the ticket of
+  // the game that made it, and only if it's possible for how long that game has really lasted.
+  const gameTicketRef = useRef(null);
   // The daily jar's day while it is being played (null in a normal game).
   const [dailyRun, setDailyRun] = useState(null);
   const [passedBy, setPassedBy] = useState([]);
@@ -555,7 +558,7 @@ export default function App() {
     if (!playerName || result.score < 1 || result.twist || savedResult.current === result) return;
     savedResult.current = result;
     setAutoSave('saving');
-    saveScore(playerName, result.score, { club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar })
+    saveScore(playerName, result.score, { club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
       .then(() => {
         setSaved(true);
         setAutoSave(null);
@@ -581,7 +584,7 @@ export default function App() {
   const keepRun = useCallback(() => {
     const state = gameRef.current.serialize();
     if (!state || state.drops < 1) return;
-    const run = { day: dailyRun, twist: twistRun, jarId: challengeRef.current?.jarId ?? (twistRun ? twistForWeek(twistRun).jar.id : jar.id), score: state.score, banked: bankedRef.current, state, seed: gameSeedRef.current, versus: challengeRef.current };
+    const run = { ticket: gameTicketRef.current, day: dailyRun, twist: twistRun, jarId: challengeRef.current?.jarId ?? (twistRun ? twistForWeek(twistRun).jar.id : jar.id), score: state.score, banked: bankedRef.current, state, seed: gameSeedRef.current, versus: challengeRef.current };
     store.set('slime.run', run);
     setSavedRun(run);
   }, [dailyRun, twistRun, jar]);
@@ -617,7 +620,10 @@ export default function App() {
     if (!playerName || best < 1) return;
     const onBoard = store.get('slime.boardBest', {});
     if ((onBoard[playerName] ?? 0) >= best) return;
-    saveScore(playerName, best, { club, top: discovered, hat: wornHat })
+    // Only with the ticket of the game that made it (slime.bestTicket, kept when a game sets the Best).
+    const proof = store.get('slime.bestTicket', null);
+    if (proof?.score !== best || !proof.game) return;
+    saveScore(playerName, best, { club, top: discovered, hat: wornHat, game: proof.game, drops: proof.drops })
       .then(() => {
         store.set('slime.boardBest', { ...onBoard, [playerName]: best });
         setBoardStamp((n) => n + 1);
@@ -818,6 +824,7 @@ export default function App() {
         const newBest = finalScore > bestBefore;
         if (!wasLeft) haptic(newBest ? 'success' : 'error');
         if (finalScore > bestRef.current) {
+          store.set('slime.bestTicket', { score: finalScore, game: gameTicketRef.current, drops: game.drops });
           setBest(finalScore);
           store.set('slime.best', finalScore);
         }
@@ -866,7 +873,7 @@ export default function App() {
             return g + gooGained;
           });
         }
-        setResult({ score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, allJarsOpen, streak: streakNow, daily: day, twist: isTwist ? twistRunRef.current : null, longer: longer?.news ?? null, jar: game.jar.id });
+        setResult({ ticket: gameTicketRef.current, drops: game.drops, score: finalScore, top, newBest, bestBefore, tasksDone: tasksNews.finished, allTasks: tasksNews.allDone, dailyGoo: jarGoo, levelUp: levelNow > levelPaid ? { level: levelNow, goo: levelGoo } : null, newGoldens, versus, seed: gameSeedRef.current, newHats, newJars, newStars, dailyBonus: bonus, allJarsOpen, streak: streakNow, daily: day, twist: isTwist ? twistRunRef.current : null, longer: longer?.news ?? null, jar: game.jar.id });
         setSaved(false);
         setAutoSave(null);
         // Signed in: the account's copy follows right after the phone's (a moment later, once it is all written).
@@ -978,6 +985,10 @@ export default function App() {
       setChallenge(versus);
       setChallengeSent(false);
       gameRef.current.start(seed);
+      gameTicketRef.current = null;
+      startGame().then((ticket) => {
+        gameTicketRef.current = ticket;
+      });
       setScore(0);
       setHeat(0);
       // Lines left over from the last game (they end on their own animation, which can't run under the game-over card)
@@ -1014,6 +1025,7 @@ export default function App() {
     sfx.unlock();
     sfx.click();
     setDailyRun(run.day);
+    gameTicketRef.current = run.ticket ?? null;
     // A twist game from a week that's over goes on as that week's twist.
     setTwistRun(run.twist ?? null);
     twistRunRef.current = run.twist ?? null;
@@ -1135,7 +1147,7 @@ export default function App() {
           store.set('slime.best', soFar);
         }
         if (playerName && soFar > 0 && !twistRun) {
-          saveScore(playerName, soFar, { club, daily: dailyRun, top: gameRef.current.runMax, hat: wornHat, jar: gameRef.current.jar.id })
+          saveScore(playerName, soFar, { club, daily: dailyRun, top: gameRef.current.runMax, hat: wornHat, jar: gameRef.current.jar.id, game: gameTicketRef.current, drops: gameRef.current.drops })
             .then(() => setBoardStamp((n) => n + 1))
             .catch(() => {});
         }

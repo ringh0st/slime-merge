@@ -165,11 +165,14 @@ export async function loadClubWinner(club) {
  * Save a score under a name; returns the name as stored.
  * @param extras { club, daily, top, hat }: the club code, the daily jar's day, the biggest slime and its hat
  */
-export async function saveScore(name, score, { club = null, daily = null, top = null, hat = null, jar = null } = {}) {
+/** The server's ticket for a game that starts (slime_start_game), or null offline. */
+export const startGame = () => call('slime_start_game', { p_key: nameKey() }).catch(() => null);
+
+export async function saveScore(name, score, { club = null, daily = null, top = null, hat = null, jar = null, game = null, drops = null } = {}) {
   const base = { p_name: tidyName(name), p_score: score };
   const extras = { ...base, p_club: club, p_daily: daily, p_top: top, p_hat: hat };
   // A database that hasn't been updated yet doesn't know the newest fields: try without them, newest first.
-  const tries = [{ ...extras, p_jar: jar, p_key: nameKey() }, { ...extras, p_jar: jar }, extras, base];
+  const tries = [{ ...extras, p_jar: jar, p_key: nameKey(), p_game: game, p_drops: drops }, { ...extras, p_jar: jar, p_key: nameKey() }, { ...extras, p_jar: jar }, extras, base];
   for (const [i, body] of tries.entries()) {
     try {
       return (await call('slime_save_score', body)).name;

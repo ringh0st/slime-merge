@@ -25,6 +25,10 @@ const IDLE = {
   foeWantsAgain: false,
   match: 0,
 };
+/** The most rocks a real game can throw: at once (a King in a fever with a combo), and within a few seconds. */
+const MAX_ROCKS_AT_ONCE = 10;
+const MAX_ROCKS_PER_WINDOW = 16;
+const ROCK_WINDOW_MS = 10000;
 /** How often my jar's picture and score go to the other player. */
 const LIVE_MS = 200;
 
@@ -90,8 +94,16 @@ export function useArena(me, jar) {
       foeJar.current = m.jar ?? null;
       if (typeof m.score === 'number') set({ scores: { ...s.scores, foe: m.score } });
     } else if (m.t === 'attack' && s.status === 'playing' && m.n > 0) {
-      // Rocks thrown at me: they land after a warning (a new throw doesn't push back ones already on the way).
-      set({ incoming: s.incoming + m.n, landsAt: s.incoming ? s.landsAt : Date.now() + WARN_MS });
+      // Rocks thrown at me: they land after a warning (a new throw doesn't push back ones already on the way). Only
+      // as many as a real game can throw (owner: "faking an Arena win"): at most a King's worth at once (5, 10 in a
+      // fever) and 16 in any 10 seconds, so a doctored game can't bury my jar.
+      const now = Date.now();
+      s.thrownAtMe = (s.thrownAtMe ?? []).filter((t) => now - t.at < ROCK_WINDOW_MS);
+      const room = Math.max(0, MAX_ROCKS_PER_WINDOW - s.thrownAtMe.reduce((sum, t) => sum + t.n, 0));
+      const n = Math.min(Math.floor(Number(m.n)) || 0, MAX_ROCKS_AT_ONCE, room);
+      if (n < 1) return;
+      s.thrownAtMe.push({ at: now, n });
+      set({ incoming: s.incoming + n, landsAt: s.incoming ? s.landsAt : now + WARN_MS });
     } else if (m.t === 'over' && (s.status === 'playing' || s.status === 'countdown')) {
       set({ scores: { ...s.scores, foe: m.score ?? s.scores.foe } });
       finish('win', 'overflow');

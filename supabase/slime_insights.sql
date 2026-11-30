@@ -16,6 +16,14 @@ create table if not exists public.slime_returns (
   n bigint not null default 0,
   primary key (first_day, kind)
 );
+-- Limits (owner: "inflating Insights numbers"): a flood of made-up counts can't bury the real ones. At most 3,000
+-- events a minute in all, 20,000 of one kind a day, and 300 different details of one kind a day.
+create table if not exists public.slime_count_minutes (
+  minute timestamptz primary key,
+  n integer not null default 0
+);
+alter table public.slime_count_minutes enable row level security;
+revoke all on public.slime_count_minutes from anon, authenticated;
 alter table public.slime_events enable row level security;
 alter table public.slime_returns enable row level security;
 revoke all on public.slime_events from anon, authenticated;
@@ -35,10 +43,18 @@ declare
   v_item jsonb;
   v_today date := (now() at time zone 'utc')::date;
   v_first date;
+  v_minute integer;
 begin
   if jsonb_typeof(p_events) <> 'array' then
     return;
   end if;
+  insert into public.slime_count_minutes (minute, n) values (date_trunc('minute', now()), least(jsonb_array_length(p_events), 50))
+  on conflict (minute) do update set n = slime_count_minutes.n + excluded.n
+  returning n into v_minute;
+  if v_minute > 3000 then
+    return;
+  end if;
+  delete from public.slime_count_minutes where minute < now() - interval '1 hour';
   for v_item in select value from jsonb_array_elements(p_events) limit 50 loop
     if coalesce(v_item ->> 'e', '') !~ '^[a-z_]{2,24}$' or coalesce(v_item ->> 'd', '') !~ '^[a-z0-9_.-]{0,32}$' then
       continue;
@@ -52,9 +68,18 @@ begin
       if v_first is null or v_first > v_today or v_first < v_today - 400 or (v_item ->> 'd') not in ('new', 'd1', 'd7', 'd30') then
         continue;
       end if;
+      if exists (select 1 from public.slime_returns where first_day = v_first and kind = v_item ->> 'd' and n >= 20000) then
+        continue;
+      end if;
       insert into public.slime_returns (first_day, kind, n) values (v_first, v_item ->> 'd', 1)
       on conflict (first_day, kind) do update set n = slime_returns.n + 1;
     else
+      -- Past a kind's daily limits, more of it is let go.
+      if exists (select 1 from public.slime_events where day = v_today and event = v_item ->> 'e' and detail = coalesce(v_item ->> 'd', '') and n >= 20000)
+         or (not exists (select 1 from public.slime_events where day = v_today and event = v_item ->> 'e' and detail = coalesce(v_item ->> 'd', ''))
+             and (select count(*) from public.slime_events where day = v_today and event = v_item ->> 'e') >= 300) then
+        continue;
+      end if;
       insert into public.slime_events (day, event, detail, n) values (v_today, v_item ->> 'e', coalesce(v_item ->> 'd', ''), 1)
       on conflict (day, event, detail) do update set n = slime_events.n + 1;
     end if;
@@ -77,8 +102,7 @@ as $$
 declare
   v_today date := (now() at time zone 'utc')::date;
 begin
-  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
-    perform pg_sleep(1);
+  if not public._slime_admin(p_password) then
     return null;
   end if;
   return jsonb_build_object(

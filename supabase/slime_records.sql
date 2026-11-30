@@ -126,8 +126,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
-    perform pg_sleep(1);
+  if not public._slime_admin(p_password) then
     return null;
   end if;
   return coalesce((
@@ -145,8 +144,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
-    perform pg_sleep(1);
+  if not public._slime_admin(p_password) then
     return false;
   end if;
   if p_hide then
@@ -178,6 +176,11 @@ create table if not exists public.slime_arena_matches (
   created_at timestamptz not null default now(),
   primary key (match, owner_hash)
 );
+-- Each player reports their own result (owner: "faking an Arena win"); a match counts on the board only once both
+-- players have reported and their results agree (a win and a loss, or two draws). Rows from before count as they were.
+alter table public.slime_arena_matches add column if not exists outcome text;
+alter table public.slime_arena_matches add column if not exists name text;
+alter table public.slime_arena_matches add column if not exists counted boolean not null default true;
 create table if not exists public.slime_arena_prizes (
   week date not null,
   owner_hash text not null,
@@ -200,6 +203,11 @@ as $$
   select (date_trunc('week', now() at time zone 'utc'))::date - 7 * p_back;
 $$;
 
+/**
+ * A player's result of a match. It waits until the other player's report is in; then, if the two agree (a win
+ * and a loss, or two draws), both count on this week's board. A match where they disagree counts for nobody, so a
+ * made-up win earns nothing. { saved, counted }.
+ */
 create or replace function public.slime_arena_result(p_match text, p_name text, p_key text, p_outcome text)
 returns jsonb
 language plpgsql
@@ -209,9 +217,11 @@ as $$
 declare
   v_owner text := public._slime_owner(p_key);
   v_name text := regexp_replace(btrim(coalesce(p_name, '')), '\s+', ' ', 'g');
-  v_points integer := case p_outcome when 'win' then 3 when 'draw' then 1 when 'lose' then 0 end;
+  v_other public.slime_arena_matches;
+  v_agree boolean;
+  v_row record;
 begin
-  if v_owner is null or v_points is null or char_length(coalesce(p_match, '')) not between 5 and 80 then
+  if v_owner is null or p_outcome not in ('win', 'draw', 'lose') or char_length(coalesce(p_match, '')) not between 5 and 80 then
     return jsonb_build_object('saved', false);
   end if;
   -- Only under a name the player owns (and at most 40 matches a day).
@@ -219,19 +229,33 @@ begin
      or (select count(*) from public.slime_arena_matches where owner_hash = v_owner and created_at > now() - interval '1 day') >= 40 then
     return jsonb_build_object('saved', false);
   end if;
-  insert into public.slime_arena_matches (match, owner_hash) values (p_match, v_owner) on conflict do nothing;
+  insert into public.slime_arena_matches (match, owner_hash, outcome, name, counted) values (p_match, v_owner, p_outcome, v_name, false) on conflict do nothing;
   if not found then
     return jsonb_build_object('saved', false);
   end if;
-  insert into public.slime_arena_scores (week, owner_hash, name, points, wins, games)
-  values (public._slime_arena_week(), v_owner, v_name, v_points, case when p_outcome = 'win' then 1 else 0 end, 1)
-  on conflict (week, owner_hash) do update set
-    name = excluded.name,
-    points = public.slime_arena_scores.points + excluded.points,
-    wins = public.slime_arena_scores.wins + excluded.wins,
-    games = public.slime_arena_scores.games + 1,
-    updated_at = now();
-  return jsonb_build_object('saved', true);
+  -- The other player's report, if it's in (never the same player twice).
+  select * into v_other from public.slime_arena_matches
+  where match = p_match and owner_hash <> v_owner and not counted and outcome is not null
+  limit 1;
+  if v_other.match is null then
+    return jsonb_build_object('saved', true, 'counted', false);
+  end if;
+  v_agree := (p_outcome = 'win' and v_other.outcome = 'lose') or (p_outcome = 'lose' and v_other.outcome = 'win') or (p_outcome = 'draw' and v_other.outcome = 'draw');
+  update public.slime_arena_matches set counted = true where match = p_match;
+  if not v_agree then
+    return jsonb_build_object('saved', true, 'counted', false);
+  end if;
+  for v_row in select owner_hash, outcome, name from public.slime_arena_matches where match = p_match loop
+    insert into public.slime_arena_scores (week, owner_hash, name, points, wins, games)
+    values (public._slime_arena_week(), v_row.owner_hash, v_row.name, case v_row.outcome when 'win' then 3 when 'draw' then 1 else 0 end, case when v_row.outcome = 'win' then 1 else 0 end, 1)
+    on conflict (week, owner_hash) do update set
+      name = excluded.name,
+      points = public.slime_arena_scores.points + excluded.points,
+      wins = public.slime_arena_scores.wins + excluded.wins,
+      games = public.slime_arena_scores.games + 1,
+      updated_at = now();
+  end loop;
+  return jsonb_build_object('saved', true, 'counted', true);
 end;
 $$;
 
@@ -506,11 +530,71 @@ begin
 end;
 $$;
 
+-- Game tickets (owner: "fake scores on the boards"): the game asks for a ticket when a game starts, and a score is
+-- only taken with the ticket of the game that made it. The server knows when that game really started, so a score
+-- must be possible for that time and for the number of slimes dropped: at most 3 drops a second, at most 150 points
+-- a drop and 40 a second (real games score about 10–25 a drop and 4–10 a second), with a little room at the start.
+-- A made-up 1,000,000 would need a game kept open for about seven hours. Tickets are dropped after 8 days.
+create table if not exists public.slime_games (
+  id uuid primary key default gen_random_uuid(),
+  owner_hash text,
+  started_at timestamptz not null default now()
+);
+create index if not exists slime_games_started on public.slime_games (started_at);
+alter table public.slime_games enable row level security;
+revoke all on public.slime_games from anon, authenticated;
+
+/** A ticket for a game that starts now (at most 300 an hour for one player, 5,000 an hour in all). */
+create or replace function public.slime_start_game(p_key text default null)
+returns uuid
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+  v_id uuid;
+begin
+  delete from public.slime_games where started_at < now() - interval '8 days';
+  if (select count(*) from public.slime_games where started_at > now() - interval '1 hour') >= 5000
+     or (v_owner is not null and (select count(*) from public.slime_games where owner_hash = v_owner and started_at > now() - interval '1 hour') >= 300) then
+    return null;
+  end if;
+  insert into public.slime_games (owner_hash) values (v_owner) returning id into v_id;
+  return v_id;
+end;
+$$;
+
+/** Whether a score is possible for its game: the ticket is real (and this player's), and the score fits the time. */
+create or replace function public._slime_score_ok(p_game uuid, p_owner text, p_score integer, p_drops integer)
+returns boolean
+language plpgsql
+stable
+security definer
+set search_path = public
+as $$
+declare
+  v_game public.slime_games;
+  v_secs numeric;
+begin
+  if p_game is null or p_drops is null or p_drops < 1 then
+    return false;
+  end if;
+  select * into v_game from public.slime_games where id = p_game;
+  if v_game.id is null or (v_game.owner_hash is not null and v_game.owner_hash is distinct from p_owner) then
+    return false;
+  end if;
+  v_secs := extract(epoch from now() - v_game.started_at);
+  return p_drops <= v_secs * 3 + 5 and p_score <= p_drops * 150 + 2000 and p_score <= v_secs * 40 + 3000;
+end;
+$$;
+
 -- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js and the hats in src/game/shop.js.
 drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text);
+drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text, text);
 create or replace function public.slime_save_score(
   p_name text, p_score integer, p_club text default null, p_daily date default null, p_top integer default null, p_hat text default null,
-  p_jar text default null, p_key text default null
+  p_jar text default null, p_key text default null, p_game uuid default null, p_drops integer default null
 )
 returns jsonb
 language plpgsql
@@ -540,7 +624,7 @@ begin
   elsif public._slime_claim(v_name, v_owner) = 'taken' then
     raise exception using message = 'That name is taken. Pick another one.';
   end if;
-  if p_score is null or p_score < 1 or p_score > 1000000 then
+  if p_score is null or p_score < 1 or p_score > 1000000 or not public._slime_score_ok(p_game, v_owner, p_score, p_drops) then
     raise exception using message = 'That score can’t be saved.';
   end if;
   -- A double tap on Save, or a flood of saves, changes nothing.
@@ -661,17 +745,54 @@ as $$
         fights = slime_days.fights + case when p_fight then 1 else 0 end;
 $$;
 
--- The stats page is the owner's only: it needs a password that lives in this table and nowhere else.
--- Choose your own and set it by running this one line yourself (it is not part of this file on purpose):
---   insert into public.slime_owner (id, password) values (1, 'your password here')
+-- The stats page is the owner's only: it needs a password that lives in this table and nowhere else, stored
+-- scrambled (bcrypt), never as plain text. Choose your own and set it by running this one line yourself (it is not
+-- part of this file on purpose):
+--   insert into public.slime_owner (id, password) values (1, extensions.crypt('your password here', extensions.gen_salt('bf')))
 --     on conflict (id) do update set password = excluded.password;
--- Until a password is set, nobody can open the stats.
+-- Until a password is set, nobody can open the stats. Use a long one (four random words), used nowhere else.
 create table if not exists public.slime_owner (
   id integer primary key check (id = 1),
   password text not null
 );
 alter table public.slime_owner enable row level security;
 revoke all on public.slime_owner from anon, authenticated;
+-- A password set before it was stored scrambled is scrambled now.
+update public.slime_owner set password = extensions.crypt(password, extensions.gen_salt('bf')) where password !~ '^\$2[aby]\$';
+
+-- Wrong admin passwords: after 10 in 15 minutes (from anywhere), the admin page stays shut for 15 minutes, so
+-- guessing is hopeless even from many places at once.
+create table if not exists public.slime_admin_tries (
+  at timestamptz not null default now()
+);
+alter table public.slime_admin_tries enable row level security;
+revoke all on public.slime_admin_tries from anon, authenticated;
+
+/** Whether this is the owner's password (a wrong one is slow and counted; too many shut the page for a while). */
+create or replace function public._slime_admin(p_password text)
+returns boolean
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  delete from public.slime_admin_tries where at < now() - interval '1 day';
+  if (select count(*) from public.slime_admin_tries where at > now() - interval '15 minutes') >= 10 then
+    raise exception using message = 'Too many wrong passwords. Try again in 15 minutes.';
+  end if;
+  if exists (
+    select 1 from public.slime_owner
+    where id = 1 and length(coalesce(p_password, '')) >= 4 and password = extensions.crypt(p_password, password)
+  ) then
+    return true;
+  end if;
+  insert into public.slime_admin_tries default values;
+  perform pg_sleep(1);
+  return false;
+end;
+$$;
+revoke all on function public._slime_admin(text) from public;
+
 drop function if exists public.slime_stats();
 
 -- The numbers for the stats page (open the game with ?stats at the end of its address): totals, the last 30
@@ -684,8 +805,7 @@ security definer
 set search_path = public
 as $$
 begin
-  if not exists (select 1 from public.slime_owner where id = 1 and password = p_password and length(p_password) >= 4) then
-    perform pg_sleep(1);
+  if not public._slime_admin(p_password) then
     return null;
   end if;
   return jsonb_build_object(
@@ -713,7 +833,9 @@ revoke all on function public._slime_club(text) from public;
 revoke all on function public._slime_hidden(text) from public;
 revoke all on function public.slime_club_winner(text) from public;
 grant execute on function public.slime_club_winner(text) to anon, authenticated;
-revoke all on function public.slime_save_score(text, integer, text, date, integer, text, text, text) from public;
+revoke all on function public.slime_save_score(text, integer, text, date, integer, text, text, text, uuid, integer) from public;
+revoke all on function public.slime_start_game(text) from public;
+revoke all on function public._slime_score_ok(uuid, text, integer, integer) from public;
 revoke all on function public._slime_owner(text) from public;
 revoke all on function public._slime_name_key(text) from public;
 revoke all on function public._slime_claim(text, text, boolean) from public;
@@ -742,6 +864,7 @@ grant execute on function public.slime_claim_name(text, text, boolean) to anon, 
 grant execute on function public.slime_move_names(text, text) to anon, authenticated;
 revoke all on function public.slime_records(text, text) from public;
 revoke all on function public.slime_daily(date, text) from public;
-grant execute on function public.slime_save_score(text, integer, text, date, integer, text, text, text) to anon, authenticated;
+grant execute on function public.slime_save_score(text, integer, text, date, integer, text, text, text, uuid, integer) to anon, authenticated;
+grant execute on function public.slime_start_game(text) to anon, authenticated;
 grant execute on function public.slime_records(text, text) to anon, authenticated;
 grant execute on function public.slime_daily(date, text) to anon, authenticated;

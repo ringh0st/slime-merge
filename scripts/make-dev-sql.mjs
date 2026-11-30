@@ -26,7 +26,7 @@ grant usage on schema ${SCHEMA} to anon, authenticated;
 
 const tail = `
 -- The test admin page's password (slime.lumipals.app/staging/?stats); change it if you like.
-insert into ${SCHEMA}.slime_owner (id, password) values (1, 'test1234') on conflict (id) do update set password = excluded.password;
+insert into ${SCHEMA}.slime_owner (id, password) values (1, extensions.crypt('test1234', extensions.gen_salt('bf'))) on conflict (id) do update set password = excluded.password;
 -- The owner as a tester here too: every jar open when playing as Rinny.
 insert into ${SCHEMA}.slime_testers (name) select 'Rinny' where not exists (select 1 from ${SCHEMA}.slime_testers where name = 'Rinny');
 -- The Data API picks up the new area.
