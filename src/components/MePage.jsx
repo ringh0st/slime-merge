@@ -53,17 +53,24 @@ export default function MePage({ name, onName, isNameTaken, hat, life, account, 
             </button>
           )
         )}
-        {/* A wrong age can be fixed once (age.js). */}
-        {age && onFixAge && !isSignedIn && (
-          <button
-            className="link-btn"
-            onClick={() => {
-              onFixAge();
-              setIsAsking(true);
-            }}
-          >
-            Wrong age?
-          </button>
+        {/* The age group as set (only the group is kept, never the age), with Change: once (age.js). */}
+        {age && !isSignedIn && (
+          <p className="age-line">
+            <span>
+              Age: <b>{age === 'child' ? 'under 13' : '13 or older'}</b>
+            </span>
+            {onFixAge && (
+              <button
+                className="link-btn"
+                onClick={() => {
+                  onFixAge();
+                  setIsAsking(true);
+                }}
+              >
+                Change
+              </button>
+            )}
+          </p>
         )}
         {!showAccount && onClose && (
           <button className="btn ghost" onClick={onClose}>

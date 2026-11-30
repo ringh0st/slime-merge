@@ -6765,3 +6765,15 @@ body.staging::after {
   background: #d93d42;
   box-shadow: 0 6px 0 #a5262b;
 }
+.age-line {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0;
+  color: var(--muted);
+  font-size: 16px;
+}
+.age-line b {
+  color: var(--ink);
+}
