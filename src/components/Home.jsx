@@ -1,3 +1,4 @@
+import { isArenaOpen } from '../stage.js';
 import SlimeIcon from './SlimeIcon.jsx';
 import { isInstalled } from '../install.js';
 import { jarById } from '../game/jars.js';
@@ -195,9 +196,9 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
       <button className="home-daily arena-card" onClick={() => open('arena')}>
         <span className="home-daily-head">
           <b>Slime Arena</b>
-          <span className="chip fresh">Play</span>
+          <span className="chip fresh">{isArenaOpen ? 'Play' : 'Soon'}</span>
         </span>
-        <small>Play at the same time: big merges throw rocks at the other jar · win goo and climb the weekly board</small>
+        <small>{isArenaOpen ? 'Play at the same time: big merges throw rocks at the other jar · win goo and climb the weekly board' : 'Coming soon: battle a friend, big merges throw rocks into their jar'}</small>
       </button>
 
 

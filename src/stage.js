@@ -11,3 +11,8 @@ export const STORE_PREFIX = isStaging ? 'staging:' : '';
 export const DB_SCHEMA = isStaging ? 'slime_dev' : null;
 /** The start of the Arena's live channel names. */
 export const CHANNEL_PREFIX = isStaging ? 'dev-' : '';
+/**
+ * The Slime Arena is still being made (owner: "the arena in prod 'coming soon…' with cute slimes jumping"): the real
+ * game shows a coming-soon screen in its place, the staging copy has the real Arena to try.
+ */
+export const isArenaOpen = isStaging;

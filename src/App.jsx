@@ -28,6 +28,7 @@ import LookArt from './components/LookArt.jsx';
 import HowToPlay from './components/HowToPlay.jsx';
 import JarIcon from './components/JarIcon.jsx';
 import Arena from './components/Arena.jsx';
+import ArenaSoon from './components/ArenaSoon.jsx';
 import { WIN_GOO, WEEKLY_PRIZES, claimArenaPrize, saveArenaResult } from './arena.js';
 import Snowfall from './components/Snowfall.jsx';
 import { isWinter } from './winter.js';
@@ -50,7 +51,7 @@ import { ageGroup, keepAge } from './age.js';
 import { bucket, startInsights, track, trackOnce } from './insights.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
-import { isStaging } from './stage.js';
+import { isArenaOpen, isStaging } from './stage.js';
 
 /** Sign-in and goo for money: on the website only (not in the store apps, not on the staging copy). */
 const hasAccounts = !isNative && !isStaging;
@@ -1688,7 +1689,7 @@ export default function App() {
                       ⚔️
                     </span>
                     <span>
-                      <b>Slime Arena</b> Slime Attack: play a friend at the same time, and big merges throw rocks into their jar. First jar to overflow loses. Win goo and climb the weekly board.
+                      <b>Slime Arena</b> {isArenaOpen ? 'Slime Attack: play a friend at the same time, and big merges throw rocks into their jar. First jar to overflow loses. Win goo and climb the weekly board.' : 'Coming soon: play a friend at the same time, and big merges throw rocks into their jar.'}
                     </span>
                   </li>
                   <li>
@@ -1744,6 +1745,9 @@ export default function App() {
                   </span>
                 </button>
               )}
+              {!isArenaOpen ? (
+                <ArenaSoon hat={wornHat} />
+              ) : (
               <Arena
                 me={{ name: playerName, hat: wornHat }}
                 onClose={tabBack}
@@ -1761,6 +1765,7 @@ export default function App() {
                   setTimeout(() => pushSave(accountRef.current?.id), 300);
                 }}
               />
+              )}
             </div>
           )}
           {phase === 'stats' && (

@@ -6641,3 +6641,97 @@ body.staging::after {
   letter-spacing: 0.08em;
   pointer-events: none;
 }
+
+/* The Arena while it's coming soon (ArenaSoon): slimes hopping and squishing in a little jar, a rock flying over. */
+.arena-soon {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+}
+.soon-jar {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  gap: 4px;
+  width: min(100%, 260px);
+  height: 170px;
+  padding: 0 10px 12px;
+  border-radius: 26px 26px 34px 34px;
+  background: var(--jar-tint);
+  box-shadow:
+    inset 0 0 0 3px var(--glass-border),
+    0 10px 24px -12px var(--shadow);
+  overflow: hidden;
+}
+.soon-floor {
+  position: absolute;
+  inset: auto 14px 10px;
+  height: 6px;
+  border-radius: 3px;
+  background: color-mix(in oklab, var(--accent) 18%, transparent);
+}
+.soon-hop {
+  position: relative;
+  z-index: 1;
+  display: block;
+  transform-origin: 50% 100%;
+  animation: soonHop 1.4s cubic-bezier(0.3, 0, 0.4, 1) infinite;
+}
+@keyframes soonHop {
+  0%,
+  100% {
+    transform: translateY(0) scale(1.12, 0.86);
+  }
+  15% {
+    transform: translateY(0) scale(0.92, 1.1);
+  }
+  45% {
+    transform: translateY(-58px) scale(0.96, 1.04);
+  }
+  75% {
+    transform: translateY(0) scale(1.08, 0.9);
+  }
+  85% {
+    transform: translateY(0) scale(0.98, 1.02);
+  }
+}
+.soon-rock {
+  position: absolute;
+  top: 18px;
+  left: -30px;
+  font-size: 22px;
+  animation: soonRock 3.6s ease-in-out infinite;
+}
+@keyframes soonRock {
+  0%,
+  55% {
+    transform: translate(0, 30px) rotate(0deg);
+    opacity: 0;
+  }
+  60% {
+    opacity: 1;
+  }
+  80% {
+    transform: translate(170px, -6px) rotate(220deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translate(330px, 30px) rotate(420deg);
+    opacity: 0;
+  }
+}
+.soon-badge {
+  margin: 0;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 16%, transparent);
+  color: var(--accent-deep);
+  font: 700 19px 'Fredoka', system-ui, sans-serif;
+}
+@media (prefers-reduced-motion: reduce) {
+  .soon-hop,
+  .soon-rock {
+    animation: none;
+  }
+}
