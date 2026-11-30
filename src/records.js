@@ -1,13 +1,15 @@
+import { DB_SCHEMA } from './stage.js';
 // Records shared by everyone: scores saved under a name, best of the week, the month and all time.
 // The address and key below are public by design; the database only allows the two functions used here
 // (supabase/slime_records.sql).
 import { store } from './storage.js';
 import { isBlockedName } from './nameRules.js';
 
-// The staging copy talks to its own test project (stage.js); the real game to this one.
-export const SERVER_URL = import.meta.env?.VITE_SUPABASE_URL || 'https://wapxwfpgrijxaclsbwkq.supabase.co';
+export const SERVER_URL = 'https://wapxwfpgrijxaclsbwkq.supabase.co';
 export const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
-export const API_KEY = import.meta.env?.VITE_SUPABASE_KEY || 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
+export const API_KEY = 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
+/** The headers of every call: the staging copy asks for its own area of the database (stage.js). */
+export const API_HEADERS = { 'Content-Type': 'application/json', apikey: API_KEY, Authorization: `Bearer ${API_KEY}`, ...(DB_SCHEMA ? { 'Content-Profile': DB_SCHEMA, 'Accept-Profile': DB_SCHEMA } : {}) };
 
 export const PERIODS = [
   { id: 'all', label: 'All time' },
@@ -98,7 +100,7 @@ export const moveNames = (from, to) => call('slime_move_names', { p_from: from, 
 export async function call(fn, body) {
   const response = await fetch(API_URL + fn, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', apikey: API_KEY, Authorization: `Bearer ${API_KEY}` },
+    headers: API_HEADERS,
     body: JSON.stringify(body),
   }).catch(() => {
     throw new Error('You seem to be offline. Try again in a moment.');

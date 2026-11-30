@@ -5,10 +5,12 @@ import { useEffect, useState } from 'react';
 import { createClient } from '@supabase/supabase-js';
 import { SERVER_URL, API_KEY, moveNames } from './records.js';
 import { store } from './storage.js';
+import { DB_SCHEMA, STORE_PREFIX, isStaging } from './stage.js';
 import { SAVE_KEYS, addsSomething, combineSaves } from './game/saveMerge.js';
 
 export const supabase = createClient(SERVER_URL, API_KEY, {
-  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: 'slime.auth' },
+  auth: { flowType: 'pkce', persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, storageKey: `${STORE_PREFIX}slime.auth` },
+  db: { schema: DB_SCHEMA ?? 'public' },
 });
 
 /** Which sign-in providers are switched on in Supabase ({ google: true, apple: false, … }), asked once. */
@@ -74,6 +76,11 @@ export const whenSynced = () => lastSync;
 export function useAccount() {
   const [state, setState] = useState({ user: null, isReady: false });
   useEffect(() => {
+    // The staging copy has no sign-in: it never touches a real account's save.
+    if (isStaging) {
+      setState({ user: null, isReady: true });
+      return undefined;
+    }
     let synced = null;
     const take = (session) => {
       const user = session?.user ?? null;

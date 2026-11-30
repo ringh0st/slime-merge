@@ -2,7 +2,7 @@
 // Nothing here says who the player is: an event is a short word and a detail (a jar, a look, a step), counted per
 // day on the server. Events wait in a small queue and go in batches (every 20 s, and when the app is hidden). Coming
 // back is counted by the day the player first played, once each for the next day, the first week and a month on.
-import { API_KEY, API_URL } from './records.js';
+import { API_HEADERS, API_URL } from './records.js';
 import { store } from './storage.js';
 import { APP_VERSION } from './appInfo.js';
 import { isNative } from './native.js';
@@ -43,8 +43,7 @@ function send(useBeacon = false) {
   if (!queue.length) return;
   const body = JSON.stringify({ p_events: queue.splice(0, 50) });
   const url = `${API_URL}slime_count`;
-  const headers = { 'Content-Type': 'application/json', apikey: API_KEY, Authorization: `Bearer ${API_KEY}` };
-  fetch(url, { method: 'POST', headers, body, keepalive: useBeacon }).catch(() => {});
+  fetch(url, { method: 'POST', headers: API_HEADERS, body, keepalive: useBeacon }).catch(() => {});
   if (queue.length) send(useBeacon);
 }
 

@@ -1,14 +1,15 @@
 {
   "name": "slime-merge",
   "private": true,
-  "version": "1.24.1",
+  "version": "1.24.2",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "vite build",
     "lint": "oxlint",
     "test": "node --test src/*.test.js src/game/*.test.js",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "dev-sql": "node scripts/make-dev-sql.mjs"
   },
   "dependencies": {
     "@capacitor/core": "^8.6.2",

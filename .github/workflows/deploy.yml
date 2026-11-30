@@ -29,20 +29,13 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run build
-      # The test copy: only with its own test database set (repository variables STAGING_SUPABASE_URL and
-      # STAGING_SUPABASE_KEY), so it can never write into the real boards.
+      # The test copy (src/stage.js): the same Supabase project, its own area in it (supabase/dev/slime_dev.sql).
       - name: Build the staging copy
         env:
           VITE_STAGE: staging
-          VITE_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
-          VITE_SUPABASE_KEY: ${{ vars.STAGING_SUPABASE_KEY }}
         run: |
           if ! git ls-remote --exit-code --heads origin staging > /dev/null; then
             echo "No staging branch yet."
-            exit 0
-          fi
-          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_KEY" ]; then
-            echo "::warning::The staging copy needs STAGING_SUPABASE_URL and STAGING_SUPABASE_KEY (Settings → Variables). Not published."
             exit 0
           fi
           git fetch --depth 1 origin staging

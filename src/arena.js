@@ -20,6 +20,7 @@
 // The result is saved on the server (supabase/slime_records.sql, slime_arena_*) for the weekly arena board.
 import { RealtimeClient } from '@supabase/realtime-js';
 import { API_KEY, SERVER_URL, call, nameKey } from './records.js';
+import { CHANNEL_PREFIX } from './stage.js';
 
 export const COUNTDOWN_MS = 3000;
 /** Rocks on their way wait this long before they land: time to see them coming and to knock some back. */
@@ -83,7 +84,7 @@ export function joinMatch(code, onMessage, onStatus) {
     return { send: (message) => tabs.postMessage(message), leave: () => tabs.close() };
   }
   const client = new RealtimeClient(`${SERVER_URL}/realtime/v1`, { params: { apikey: API_KEY } });
-  const channel = client.channel(`slime-arena-${code}`, { config: { broadcast: { self: false } } });
+  const channel = client.channel(`${CHANNEL_PREFIX}slime-arena-${code}`, { config: { broadcast: { self: false } } });
   channel.on('broadcast', { event: 'arena' }, ({ payload }) => onMessage(payload));
   channel.subscribe((status) => {
     if (status === 'SUBSCRIBED') onStatus('open');
@@ -176,7 +177,7 @@ export function findMatch(me, onPair, onStatus, skip = {}) {
     return { leave: () => tabs.close() };
   }
   const client = new RealtimeClient(`${SERVER_URL}/realtime/v1`, { params: { apikey: API_KEY } });
-  const channel = client.channel('slime-arena-lobby', { config: { presence: { key: me.id }, broadcast: { self: false } } });
+  const channel = client.channel(`${CHANNEL_PREFIX}slime-arena-lobby`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
   send = (message) => channel.send({ type: 'broadcast', event: 'lobby', payload: message }).catch(() => {});
   waitingIds = () =>
     Object.entries(channel.presenceState())
