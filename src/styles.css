@@ -6777,3 +6777,89 @@ body.staging::after {
 .age-line b {
   color: var(--ink);
 }
+
+/* The ✕ in a card's corner (CloseButton): how every card and pop-up closes, instead of a Back button. */
+.card {
+  position: relative;
+}
+.close-x {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--muted) 14%, transparent);
+  color: var(--muted);
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.close-x:hover {
+  background: color-mix(in oklab, var(--muted) 22%, transparent);
+}
+.close-x:active {
+  transform: scale(0.92);
+}
+
+/* The account inside the Me card: one line and two logo buttons; quiet links once signed in. */
+.account {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  width: 100%;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
+}
+.account-why,
+.account-on {
+  margin: 0;
+  font: 600 17px 'Fredoka', system-ui, sans-serif;
+  color: var(--muted);
+}
+.account-on span {
+  color: #23866a;
+}
+.sign-logos {
+  display: flex;
+  gap: 14px;
+}
+.sign-logo {
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  padding: 0;
+  border-radius: 50%;
+  border: 0;
+  cursor: pointer;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.18), 0 8px 16px -8px var(--shadow);
+  transition: transform 0.1s ease;
+}
+.sign-logo:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.18);
+}
+.sign-logo.apple {
+  background: #000;
+  color: #fff;
+}
+.sign-logo.google {
+  background: #fff;
+}
+.account-links,
+.delete-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+}
+.btn.small.danger {
+  min-width: 0;
+  width: auto;
+  padding: 8px 18px;
+  font-size: 17px;
+}

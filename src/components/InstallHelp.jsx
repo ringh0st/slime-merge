@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import { canInstallNow, installNow, installPlatform } from '../install.js';
 
 const ShareIcon = (
@@ -75,9 +76,7 @@ export default function InstallHelp({ onClose }) {
         ))}
       </ol>
       {platform === 'ios' && <p className="hint always">On iPhone this works in Safari. In another browser, open the game in Safari first.</p>}
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      <CloseButton onClick={onClose} />
     </div>
   );
 }

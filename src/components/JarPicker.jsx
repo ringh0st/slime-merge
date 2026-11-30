@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import { JARS, isJarOpen, nextJarProgress } from '../game/jars.js';
 import { JAR_RANKS, JAR_STARS, jarRankOf, jarStarsOf } from '../game/goals.js';
 import SlimeIcon from './SlimeIcon.jsx';
@@ -53,9 +54,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
         <button className="btn" onClick={() => onStart(asked.id)} autoFocus>
           Play
         </button>
-        <button className="btn ghost" onClick={() => setAsked(null)}>
-          Back
-        </button>
+        <CloseButton onClick={() => setAsked(null)} />
       </div>
     );
   }
@@ -189,9 +188,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
 
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
       {onClose && (
-        <button className="btn ghost" onClick={onClose}>
-          Back
-        </button>
+        <CloseButton onClick={onClose} />
       )}
     </div>
   );

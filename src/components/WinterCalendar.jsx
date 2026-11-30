@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import GooIcon from './GooIcon.jsx';
 import LookArt from './LookArt.jsx';
 import Snowfall from './Snowfall.jsx';
@@ -133,9 +134,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
 
       <p className="hint always">A new door every day of December. Missed one? It waits for you until January 7.</p>
       {onClose && (
-        <button className="btn ghost" onClick={onClose}>
-          Back
-        </button>
+        <CloseButton onClick={onClose} />
       )}
 
       {shown && (

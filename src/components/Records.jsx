@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import RecordList from './RecordList.jsx';
 import Nickname from './Nickname.jsx';
 import { PERIODS, loadRecords } from '../records.js';
@@ -26,9 +27,7 @@ export default function Records({ mine, stamp, onName, age, onAge, onClose }) {
       <RecordList load={() => loadRecords(period)} watch={`${period}|${stamp}`} mine={mine} />
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
       {onClose && (
-        <button className="btn ghost" onClick={onClose}>
-          Back
-        </button>
+        <CloseButton onClick={onClose} />
       )}
     </div>
   );

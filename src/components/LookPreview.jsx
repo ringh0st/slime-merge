@@ -1,4 +1,5 @@
 import { createPortal } from 'react-dom';
+import CloseButton from './CloseButton.jsx';
 import GooIcon from './GooIcon.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
 import { PALETTES } from '../game/shop.js';
@@ -50,9 +51,7 @@ export default function LookPreview({ look, hat, goo, isOwned, isWorn, onBuy, on
             Buy · <GooIcon /> {look.price.toLocaleString()}
           </button>
         )}
-        <button className="btn ghost" autoFocus onClick={onClose}>
-          Back
-        </button>
+        <CloseButton onClick={onClose} />
       </div>
     </div>,
     document.body,

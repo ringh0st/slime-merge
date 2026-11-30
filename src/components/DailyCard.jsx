@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import RecordList from './RecordList.jsx';
 import { loadDaily } from '../records.js';
 import { dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
@@ -108,9 +109,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
           </p>
         </>
       )}
-      <button className="btn ghost" onClick={onClose}>
-        Back
-      </button>
+      <CloseButton onClick={onClose} />
     </div>
   );
 }

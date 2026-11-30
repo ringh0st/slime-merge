@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import CloseButton from './CloseButton.jsx';
 import RecordList from './RecordList.jsx';
 import { loadClubWinner, loadRecords } from '../records.js';
 import { newClubCode, tidyClubCode } from '../club.js';
@@ -75,9 +76,7 @@ export default function Club({ club, mine, stamp, onJoin, onLeave, onClose }) {
         </form>
         {/* Opened from the tab bar there is no Back: the bar is the way around */}
         {onClose && (
-          <button className="btn ghost" onClick={onClose}>
-            Back
-          </button>
+          <CloseButton onClick={onClose} />
         )}
       </div>
     );
@@ -112,9 +111,7 @@ export default function Club({ club, mine, stamp, onJoin, onLeave, onClose }) {
       <div className="menu-actions">
         {/* Opened from the tab bar there is no Back: the bar is the way around */}
         {onClose && (
-          <button className="btn ghost" onClick={onClose}>
-            Back
-          </button>
+          <CloseButton onClick={onClose} />
         )}
         <button className="btn ghost quiet" onClick={onLeave}>
           Leave club
