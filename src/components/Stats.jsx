@@ -44,7 +44,7 @@ export default function Stats({ onClose, onTestGoo }) {
           current &&
           setState({
             status: 'locked',
-            problem: `${error.message} (Run the newest slime_records.sql in Supabase first.)`,
+            problem: /too many/i.test(error.message) ? error.message : `${error.message} (Run the newest slime_records.sql in Supabase first.)`,
           })
       );
     return () => {
