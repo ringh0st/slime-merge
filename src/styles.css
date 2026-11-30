@@ -6083,45 +6083,7 @@ a.icon-btn {
   background: rgba(40, 30, 110, 0.35);
 }
 /* Hanukkah's doors: a row of eight little candles, one more lit each night. */
-.door-candles {
-  position: absolute;
-  top: 5px;
-  left: 50%;
-  display: flex;
-  align-items: flex-end;
-  gap: 2px;
-  transform: translateX(-50%);
-}
-.door-candles i {
-  position: relative;
-  width: 4px;
-  height: 10px;
-  border-radius: 1px;
-  background: rgba(255, 255, 255, 0.5);
-}
-.door-candles i.shamash {
-  height: 14px;
-  margin: 0 1px;
-}
-.door-candles i.lit {
-  background: #fff;
-}
 /* A lit candle's flame. */
-.door-candles i.lit::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  bottom: 100%;
-  width: 5px;
-  height: 7px;
-  margin: 0 0 1px -2.5px;
-  border-radius: 50% 50% 50% 50% / 65% 65% 35% 35%;
-  background: radial-gradient(circle at 50% 70%, #fff6c8, #ffcf4a 55%, #ff9a2a);
-  box-shadow: 0 0 6px 1px rgba(255, 200, 80, 0.8);
-}
-.cal-cell:has(.door-candles) .door-front b {
-  margin-top: 14px;
-}
 /* Ready doors shine; today's glows gold and wiggles to be tapped. */
 .cal-door.ready .door-front {
   box-shadow:
@@ -7028,6 +6990,27 @@ body.staging::after {
   .present,
   .gift-burst.open .gift-confetti i,
   .gift-burst .prize-card {
+    animation: none;
+  }
+}
+
+/* Hanukkah's doors: one little slime glowing like a candle. */
+.door-light {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  left: 50%;
+  transform: translateX(-50%);
+  filter: drop-shadow(0 0 7px rgba(255, 214, 110, 1)) drop-shadow(0 0 3px #fff);
+  animation: lightGlow 2.4s ease-in-out infinite;
+}
+@keyframes lightGlow {
+  50% {
+    filter: drop-shadow(0 0 10px rgba(255, 224, 138, 1)) drop-shadow(0 0 3px #fff);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .door-light {
     animation: none;
   }
 }

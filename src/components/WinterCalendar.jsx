@@ -5,7 +5,8 @@ import { haptic } from '../native.js';
 import GooIcon from './GooIcon.jsx';
 import LookArt from './LookArt.jsx';
 import Snowfall from './Snowfall.jsx';
-import { DOORS, HANUKKAH, NEW_YEAR, calendarLog, daysToNewYear, openableUpTo } from '../game/calendar.js';
+import SlimeIcon from './SlimeIcon.jsx';
+import { DOORS, NEW_YEAR, calendarLog, daysToNewYear, openableUpTo } from '../game/calendar.js';
 import { lookById } from '../game/shop.js';
 
 /** The little picture inside an opened door, or the prize card: goo, or a look with its goo beside it. */
@@ -39,16 +40,11 @@ function prizeLine(door, opened, upTo, today) {
   return next;
 }
 
-/** Hanukkah's doors carry a menorah: eight candles, one more lit each night, and the helper candle (shamash) in the
-    middle, standing taller and always lit. */
-function Candles({ day }) {
-  const lit = day - HANUKKAH.first + 1;
-  const candles = Array.from({ length: 8 }, (_, i) => <i key={i} className={i >= 8 - lit ? 'lit' : ''} />);
+/** Hanukkah's doors carry one little slime glowing like a candle (owner: no menorah, "just one light slime"). */
+function LightSlime() {
   return (
-    <span className="door-candles" aria-hidden="true">
-      {candles.slice(0, 4)}
-      <i className="lit shamash" />
-      {candles.slice(4)}
+    <span className="door-light" aria-hidden="true">
+      <SlimeIcon tier={1} size={20} color="#ffe9a0" />
     </span>
   );
 }
@@ -203,7 +199,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
                   {isOpen && <small className="door-day">{door.day}</small>}
                 </span>
                 <span className="door-front" aria-hidden="true">
-                  {door.holiday === 'hanukkah' && <Candles day={door.day} />}
+                  {door.holiday === 'hanukkah' && <LightSlime />}
                   {door.look && <i className="door-bow" />}
                   <b>{door.day}</b>
                   {door.day === 31 && <small>New Year’s Eve ✦ {NEW_YEAR}</small>}
