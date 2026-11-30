@@ -8,6 +8,10 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac to build on (macos-latest, or macos-15 when the latest has no free machines)'
+        default: macos-latest
 
 concurrency:
   group: ios-${{ github.event_name }}-${{ github.ref }}
@@ -35,7 +39,9 @@ jobs:
 
   testflight:
     if: github.event_name == 'workflow_dispatch'
-    runs-on: macos-latest
+    # The Mac type is a choice when starting it (Actions → iOS → Run workflow): macos-latest (macOS 26) is sometimes
+    # out of machines for a long while, and macos-15 then still has Xcode 26 to build with.
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
     env:
       APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
@@ -43,6 +49,13 @@ jobs:
     steps:
       # Each secret is checked for its shape (spaces and line breaks around it are dropped), so a value pasted
       # into the wrong secret says which one instead of failing later.
+      # The App Store wants apps built with Xcode 26: pick the newest Xcode 26 on whichever Mac this is.
+      - name: Use Xcode 26
+        run: |
+          x=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          [ -n "$x" ] || { echo "::error::No Xcode 26 on this Mac"; exit 1; }
+          sudo xcode-select -s "$x/Contents/Developer"
+          xcodebuild -version
       - name: Check secrets
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
