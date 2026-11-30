@@ -1,3 +1,4 @@
+import { store } from '../storage.js';
 // `sound` colors every effect in that jar (audio.js setVoice): deeper in honey, echoing in space, squeaky for
 // balloons, square arcade beeps in the pixel jars.
 // The jars. Each one changes how slimes move, so the same game feels different in it.
@@ -144,13 +145,7 @@ export const jarById = (id) => JARS.find((jar) => jar.id === id) ?? JARS[0];
 // owner's page (`slime.allJars`, this device only), or a tester's account or nickname (slime_testers.sql, checked
 // when the game opens: `openEveryJar`). Points and progress stay as they are.
 export const ALL_JARS_KEY = 'slime.allJars';
-const savedAllJars = () => {
-  try {
-    return localStorage.getItem(ALL_JARS_KEY) === 'true';
-  } catch {
-    return false;
-  }
-};
+const savedAllJars = () => store.get(ALL_JARS_KEY, false) === true;
 let ALL_OPEN = typeof window !== 'undefined' && (new URLSearchParams(window.location.search).has('alljars') || savedAllJars());
 
 export const isJarOpen = (jar, lifetimePoints) => ALL_OPEN || lifetimePoints >= jar.unlockAt;
@@ -158,11 +153,7 @@ export const isJarOpen = (jar, lifetimePoints) => ALL_OPEN || lifetimePoints >= 
 /** A tester: every jar opens now, and on this device from the next start too. */
 export function openEveryJar() {
   ALL_OPEN = true;
-  try {
-    localStorage.setItem(ALL_JARS_KEY, 'true');
-  } catch {
-    /* private browsing: open for this visit */
-  }
+  store.set(ALL_JARS_KEY, true);
 }
 
 /** The next jar to open by total points, with how far along it is ({ jar, have, need, left }); null once all are open. */

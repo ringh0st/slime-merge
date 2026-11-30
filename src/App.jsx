@@ -50,6 +50,10 @@ import { ageGroup, keepAge } from './age.js';
 import { bucket, startInsights, track, trackOnce } from './insights.js';
 import { currentTheme, saveTheme } from './theme.js';
 import { haptic, isNative, setStatusBar } from './native.js';
+import { isStaging } from './stage.js';
+
+/** Sign-in and goo for money: on the website only (not in the store apps, not on the staging copy). */
+const hasAccounts = !isNative && !isStaging;
 import { store } from './storage.js';
 import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
@@ -1715,13 +1719,13 @@ export default function App() {
 
           {phase === 'records' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={!hasAccounts || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
               <Records mine={playerName || null} stamp={`${saved}|${boardStamp}`} onName={pickName} age={age} onAge={answerAge} onClose={tabBack} />
             </div>
           )}
           {phase === 'club' && (
             <div className="sheet">
-              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={isNative || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
+              {tab === 'top' && cardFrom === 'home' && <TopSwitch board={phase} onBoard={setPhase} account={!hasAccounts || (age === 'child' && !account.user) ? null : account} onAccount={() => openCard('account', phase)} />}
               <Club club={club} mine={playerName || null} stamp={`${saved}|${boardStamp}`} onJoin={joinClub} onLeave={leaveClub} onClose={tabBack} />
             </div>
           )}
@@ -1816,7 +1820,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={isNative ? null : account} age={age} onAge={answerAge} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (
@@ -1831,7 +1835,7 @@ export default function App() {
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
                 onEarn={() => start(null)}
-                canBuyGoo={!isNative && age !== 'child'}
+                canBuyGoo={hasAccounts && age !== 'child'}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
                 onBuyGoo={(id) => {

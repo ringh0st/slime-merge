@@ -1,0 +1,18 @@
+name: Publish the staging copy
+
+# A push to `staging` publishes the test copy at slime.lumipals.app/staging/: GitHub Pages only takes runs from
+# `main`, so this asks main's deploy workflow to run (it builds both the real game and the staging copy).
+on:
+  push:
+    branches: [staging]
+
+permissions:
+  actions: write
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - run: gh workflow run deploy.yml --ref main --repo "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}

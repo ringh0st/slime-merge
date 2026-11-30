@@ -4,9 +4,10 @@
 import { store } from './storage.js';
 import { isBlockedName } from './nameRules.js';
 
-export const SERVER_URL = 'https://wapxwfpgrijxaclsbwkq.supabase.co';
+// The staging copy talks to its own test project (stage.js); the real game to this one.
+export const SERVER_URL = import.meta.env?.VITE_SUPABASE_URL || 'https://wapxwfpgrijxaclsbwkq.supabase.co';
 export const API_URL = `${SERVER_URL}/rest/v1/rpc/`;
-export const API_KEY = 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
+export const API_KEY = import.meta.env?.VITE_SUPABASE_KEY || 'sb_publishable_P96gX4pjrmkFtvrbHGQdRg_6K1eXEtc';
 
 export const PERIODS = [
   { id: 'all', label: 'All time' },

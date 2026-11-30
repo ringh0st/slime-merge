@@ -1,5 +1,7 @@
 name: Deploy to GitHub Pages
 
+# The real game from `main` at the root, and the test copy from `staging` under /staging/ (src/stage.js). Only
+# `main` may publish the site, so a push to `staging` asks for this run (staging.yml); each run publishes both.
 on:
   push:
     branches: [main]
@@ -19,12 +21,38 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npm run build
+      # The test copy: only with its own test database set (repository variables STAGING_SUPABASE_URL and
+      # STAGING_SUPABASE_KEY), so it can never write into the real boards.
+      - name: Build the staging copy
+        env:
+          VITE_STAGE: staging
+          VITE_SUPABASE_URL: ${{ vars.STAGING_SUPABASE_URL }}
+          VITE_SUPABASE_KEY: ${{ vars.STAGING_SUPABASE_KEY }}
+        run: |
+          if ! git ls-remote --exit-code --heads origin staging > /dev/null; then
+            echo "No staging branch yet."
+            exit 0
+          fi
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_KEY" ]; then
+            echo "::warning::The staging copy needs STAGING_SUPABASE_URL and STAGING_SUPABASE_KEY (Settings → Variables). Not published."
+            exit 0
+          fi
+          git fetch --depth 1 origin staging
+          git worktree add ../stage FETCH_HEAD
+          cd ../stage
+          npm ci
+          npx vite build --outDir ../stage-dist
+          mkdir -p "$GITHUB_WORKSPACE/dist/staging"
+          cp -r ../stage-dist/. "$GITHUB_WORKSPACE/dist/staging/"
+          rm -f "$GITHUB_WORKSPACE/dist/staging/CNAME"
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
