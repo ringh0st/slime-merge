@@ -6863,3 +6863,40 @@ body.staging::after {
   padding: 8px 18px;
   font-size: 17px;
 }
+
+/* The pause pop-up: one big Resume, then Restart and Home as round icons with a word under them. */
+.pause-icons {
+  display: flex;
+  justify-content: center;
+  gap: 22px;
+  margin-top: 6px;
+}
+.round-btn {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  border: 0;
+  background: none;
+  color: var(--accent-deep);
+  cursor: pointer;
+  font: inherit;
+}
+.round-btn svg {
+  box-sizing: content-box;
+  padding: 13px;
+  border-radius: 50%;
+  background: var(--glass-strong);
+  box-shadow: 0 3px 0 var(--key-edge), 0 8px 16px -8px var(--shadow);
+}
+.round-btn small {
+  color: var(--muted);
+  font: 600 14px 'Fredoka', system-ui, sans-serif;
+}
+.round-btn.sure svg {
+  background: #ffe3e6;
+  color: #c4324a;
+}
+.round-btn:active svg {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 var(--key-edge);
+}

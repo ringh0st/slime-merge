@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import CloseButton from './CloseButton.jsx';
 import GooIcon from './GooIcon.jsx';
 import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
@@ -197,9 +196,6 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
         </div>
       )}
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
-      {onClose && (
-        <CloseButton onClick={onClose} />
-      )}
     </div>
   );
 }

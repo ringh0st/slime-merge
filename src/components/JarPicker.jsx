@@ -187,9 +187,6 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
       {shelf('Arcade jars', JARS.filter((j) => j.isPixel))}
 
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
-      {onClose && (
-        <CloseButton onClick={onClose} />
-      )}
     </div>
   );
 }

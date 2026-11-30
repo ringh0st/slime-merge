@@ -104,11 +104,18 @@ const FROZEN_NOTE = 'Frozen: merge beside it to break the ice.';
 const NEWS_VERSION = 5;
 
 /** The screens that cover the jar. */
+/** Screens opened from a tab's main page: they get a back arrow in the top bar (no ✕ or Back in the card). */
+const SUB_SCREENS = ['daily', 'season', 'calendar', 'account', 'news', 'install', 'stats'];
 const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats', 'calendar'];
 
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
 const Icon = {
+  back: (
+    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M15 5l-7 7 7 7" />
+    </svg>
+  ),
   moon: (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
@@ -118,6 +125,11 @@ const Icon = {
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <circle cx="12" cy="12" r="4" />
       <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
+    </svg>
+  ),
+  restart: (
+    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
     </svg>
   ),
   home: (
@@ -425,7 +437,7 @@ export default function App() {
     whenSynced()
       .then(myNameNotice)
       .then((notice) => {
-        if (!notice) return;
+        if (notice?.kind !== 'ask' && notice?.kind !== 'rename') return;
         if (notice.kind === 'rename' && notice.new) {
           store.set('slime.nameAuto', false);
           rename(notice.new);
@@ -1455,12 +1467,20 @@ export default function App() {
           </span>
         </div>
         <div className="actions">
-          {/* Home is always one tap away (the home page itself doesn't need it). */}
-          {/* On a tab page the bar's Play tab is the way home, so no Home button up here */}
-          {phase !== 'home' && phase !== 'news' && !tab && (
-            <button className="icon-btn" onClick={goHome} aria-label="Home">
-              {Icon.home}
+          {/* How to get back (owner: "no need for x or back in the main page of each tab, only if inside that tab we
+              move to a different screen like the game"): a tab's main page has nothing (the tab bar is the way
+              around); a screen opened from it has a back arrow to where it came from; a game has Home. */}
+          {SUB_SCREENS.includes(phase) ? (
+            <button className="icon-btn" onClick={closeCard} aria-label="Back">
+              {Icon.back}
             </button>
+          ) : (
+            phase !== 'home' &&
+            !tab && (
+              <button className="icon-btn" onClick={goHome} aria-label="Home">
+                {Icon.home}
+              </button>
+            )
           )}
           {(phase === 'play' || phase === 'paused') && !rescueAsk && (
             <button className="icon-btn" onClick={togglePause} aria-label="Pause">
@@ -1595,35 +1615,38 @@ export default function App() {
         </div>
           {phase === 'paused' && (
             <div className="overlay">
-              <div className="card small">
+              <div className="card small pause-card">
                 <h2>Paused</h2>
-                <button className="btn" onClick={togglePause}>
+                <button className="btn" onClick={togglePause} autoFocus>
                   Resume
                 </button>
-                <button
-                  className="btn ghost"
-                  onClick={() => {
-                    // One mis-tap shouldn't throw a long game away: Restart asks once (a second tap does it).
-                    if (!dailyRun && !isSureRestart) return setIsSureRestart(true);
-                    setIsSureRestart(false);
-                    gameRef.current.setPaused(false);
-                    leaveGame();
-                    if (dailyRun) {
-                      gameRef.current.reset('demo');
-                      setPhase('home');
-                    } else start(null);
-                  }}
-                >
-                  {dailyRun ? 'Leave the daily jar' : isSureRestart ? 'Tap again to start over' : 'Restart'}
-                </button>
-                {!dailyRun && (
+                {/* Restart and Home as round icons under the one big button (owner: fewer buttons, like a game). */}
+                <span className="pause-icons">
                   <button
-                    className="btn ghost"
-                    onClick={goHome}
+                    className={`round-btn ${isSureRestart ? 'sure' : ''}`}
+                    onClick={() => {
+                      // One mis-tap shouldn't throw a long game away: Restart asks once (a second tap does it).
+                      if (!dailyRun && !isSureRestart) return setIsSureRestart(true);
+                      setIsSureRestart(false);
+                      gameRef.current.setPaused(false);
+                      leaveGame();
+                      if (dailyRun) {
+                        gameRef.current.reset('demo');
+                        setPhase('home');
+                      } else start(null);
+                    }}
+                    aria-label={dailyRun ? 'Leave the daily jar' : isSureRestart ? 'Tap again to start over' : 'Restart'}
                   >
-                    Home
+                    {dailyRun ? Icon.home : Icon.restart}
+                    <small>{dailyRun ? 'Leave' : isSureRestart ? 'Sure?' : 'Restart'}</small>
                   </button>
-                )}
+                  {!dailyRun && (
+                    <button className="round-btn" onClick={goHome} aria-label="Home">
+                      {Icon.home}
+                      <small>Home</small>
+                    </button>
+                  )}
+                </span>
               </div>
             </div>
           )}

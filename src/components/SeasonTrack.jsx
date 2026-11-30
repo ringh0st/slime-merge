@@ -1,5 +1,4 @@
 import LookArt from './LookArt.jsx';
-import CloseButton from './CloseButton.jsx';
 import GooIcon from './GooIcon.jsx';
 import { SEASON_STARS, SEASON_STEPS, STEP_STARS, EXTRA_STEP_GOO, seasonTrack, stepOf } from '../game/season.js';
 import { lookById } from '../game/shop.js';
@@ -64,9 +63,6 @@ export default function SeasonTrack({ season, log, owned, onClose }) {
       <p className="season-after">
         <GooIcon /> After step {SEASON_STEPS}: +{EXTRA_STEP_GOO} goo every step, +{EXTRA_STEP_GOO * 4} every fifth
       </p>
-      {onClose && (
-        <CloseButton onClick={onClose} />
-      )}
     </div>
   );
 }

@@ -1,5 +1,4 @@
 import SlimeIcon from './SlimeIcon.jsx';
-import CloseButton from './CloseButton.jsx';
 import { TIERS, RAINBOW_TIER, BOMB_TIER, ROCK_TIER } from '../game/tiers.js';
 import { HATS, goalProgress } from '../game/goals.js';
 
@@ -85,9 +84,6 @@ export default function SlimeBook({ discovered, life, hat, onHat, onClose }) {
         ))}
       </ul>
       {/* Opened from the tab bar there is no Back: the bar is the way around */}
-      {onClose && (
-        <CloseButton onClick={onClose} />
-      )}
     </div>
   );
 }

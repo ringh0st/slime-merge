@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import CloseButton from './CloseButton.jsx';
 import { loadReports, loadStats } from '../records.js';
 import NameReports from './NameReports.jsx';
 import Insights from './Insights.jsx';
@@ -87,7 +86,6 @@ export default function Stats({ onClose, onTestGoo }) {
             </form>
           </>
         )}
-        <CloseButton onClick={onClose} />
       </div>
     );
   }
@@ -191,7 +189,6 @@ export default function Stats({ onClose, onTestGoo }) {
           <small>{allJars ? 'Every jar is open on this device.' : 'Opens every jar on this device, for testing. Points stay as they are.'}</small>
         </div>
       )}
-      <CloseButton onClick={onClose} />
     </div>
   );
 }

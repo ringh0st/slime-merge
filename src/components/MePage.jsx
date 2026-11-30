@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import SlimeIcon from './SlimeIcon.jsx';
-import CloseButton from './CloseButton.jsx';
 import Nickname from './Nickname.jsx';
 import Account from './Account.jsx';
 import AgeAsk from './AgeAsk.jsx';
@@ -20,7 +19,6 @@ export default function MePage({ name, onName, isNameTaken, hat, life, account, 
   const canSignIn = account?.isReady;
   return (
     <div className="card me-page">
-      {onClose && <CloseButton onClick={onClose} />}
       <SlimeIcon tier={5} hat={hat} size={96} />
       <Nickname name={name} onChange={onName} isTaken={isNameTaken} age={age} onAge={onAge} />
       <ul className="me-stats">

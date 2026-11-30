@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState } from 'react';
-import CloseButton from './CloseButton.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
 import GooIcon from './GooIcon.jsx';
 import GhostJar from './GhostJar.jsx';
@@ -286,9 +285,6 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
           <p className="hint always">
             {ARENA_POINTS.win} points a win, {ARENA_POINTS.draw} a draw · new board every Monday · the top 3 win a prize
           </p>
-          {onClose && (
-            <CloseButton onClick={onClose} />
-          )}
         </div>
       )}
 
