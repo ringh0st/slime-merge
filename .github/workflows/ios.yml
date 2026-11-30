@@ -41,11 +41,21 @@ jobs:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
     steps:
+      # Each secret is checked for its shape (spaces and line breaks around it are dropped), so a value pasted
+      # into the wrong secret says which one instead of failing later.
       - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          for v in APPLE_TEAM_ID ASC_KEY_ID ASC_ISSUER_ID; do
-            [ -n "${!v}" ] || { echo "::error::Missing secret $v. See APP_STORE.md"; exit 1; }
-          done
+          clean() { printf '%s' "$1" | tr -d '[:space:]'; }
+          team=$(clean "$APPLE_TEAM_ID"); key=$(clean "$ASC_KEY_ID"); issuer=$(clean "$ASC_ISSUER_ID")
+          ok=1
+          [[ "$team" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::APPLE_TEAM_ID should be your 10-character Team ID (Membership details), like A1B2C3D4E5."; ok=0; }
+          [[ "$key" =~ ^[A-Z0-9]{10}$ ]] || { echo "::error::ASC_KEY_ID should be the 10-character Key ID of the API key, like ABC123XYZ9 (the part of the file name between AuthKey_ and .p8)."; ok=0; }
+          [[ "$issuer" =~ ^[0-9a-f-]{36}$ ]] || { echo "::error::ASC_ISSUER_ID should be the Issuer ID above the keys table, like 69a6de7e-1234-47e3-e053-5b8c7c11a4d1."; ok=0; }
+          [[ "$ASC_KEY_P8" == *"BEGIN PRIVATE KEY"* && "$ASC_KEY_P8" == *"END PRIVATE KEY"* ]] || { echo "::error::ASC_KEY_P8 should be everything in the AuthKey_….p8 file, from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----."; ok=0; }
+          [ "$ok" = 1 ] || exit 1
+          { echo "APPLE_TEAM_ID=$team"; echo "ASC_KEY_ID=$key"; echo "ASC_ISSUER_ID=$issuer"; } >> "$GITHUB_ENV"
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
@@ -59,7 +69,6 @@ jobs:
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
         run: |
-          [ -n "$ASC_KEY_P8" ] || { echo "::error::Missing secret ASC_KEY_P8"; exit 1; }
           echo "ASC_KEY_PATH=$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8" >> "$GITHUB_ENV"
           printf '%s' "$ASC_KEY_P8" > "$RUNNER_TEMP/AuthKey_$ASC_KEY_ID.p8"
 
