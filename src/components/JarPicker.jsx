@@ -1,31 +1,8 @@
 import { useRef, useState } from 'react';
-import CloseButton from './CloseButton.jsx';
+import JarArt from './JarArt.jsx';
+import NewGameAsk from './NewGameAsk.jsx';
 import { JARS, isJarOpen, nextJarProgress } from '../game/jars.js';
 import { JAR_RANKS, JAR_STARS, jarRankOf, jarStarsOf } from '../game/goals.js';
-import SlimeIcon from './SlimeIcon.jsx';
-import { starryPicture } from '../game/starry.js';
-
-/** The little jar picture: the jar's own look with slimes inside (`big`: the one in the card at the top, bobbing). */
-function JarArt({ jar, big = false }) {
-  return (
-    <span className={`jar-mini jar-${jar.id} ${big ? 'jar-hero-art' : ''}`} style={jar.isPainted ? { backgroundImage: `url(${starryPicture()})` } : undefined} aria-hidden="true">
-      {big ? (
-        <>
-          <SlimeIcon tier={2} size={46} className="bob" painted={jar.isPainted} />
-          <SlimeIcon tier={6} size={80} className="bob slow" painted={jar.isPainted} />
-          <SlimeIcon tier={4} size={60} className="bob" painted={jar.isPainted} />
-          <SlimeIcon tier={1} size={34} className="bob slow" painted={jar.isPainted} />
-        </>
-      ) : (
-        <>
-          <SlimeIcon tier={3} size={24} painted={jar.isPainted} />
-          <SlimeIcon tier={6} size={32} painted={jar.isPainted} />
-          <SlimeIcon tier={1} size={18} painted={jar.isPainted} />
-        </>
-      )}
-    </span>
-  );
-}
 
 /**
  * The jars: a big card for the jar picked (its look, its best score, its six stars and Play), and every jar under
@@ -43,21 +20,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
   const totalStars = life.jarStars ?? 0;
   const openCount = JARS.filter((j) => isJarOpen(j, lifetimePoints)).length;
 
-  if (asked) {
-    return (
-      <div className="card jars" role="alertdialog" aria-labelledby="new-game-title">
-        <JarArt jar={asked} big />
-        <h2 id="new-game-title">New game in the {asked.name}?</h2>
-        <p className="sub">
-          Your open game in the <b>{openGame.jar.name}</b> ({openGame.score.toLocaleString()} points) will end. Its points are kept.
-        </p>
-        <button className="btn" onClick={() => onStart(asked.id)} autoFocus>
-          Play
-        </button>
-        <CloseButton onClick={() => setAsked(null)} />
-      </div>
-    );
-  }
+  if (asked) return <NewGameAsk jar={asked} openGame={openGame} onPlay={() => onStart(asked.id)} onCancel={() => setAsked(null)} />;
 
   const isShownOpen = isJarOpen(shown, lifetimePoints);
   const stars = jarStarsOf(life, shown.id);

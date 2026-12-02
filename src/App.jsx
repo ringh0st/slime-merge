@@ -36,6 +36,7 @@ import { buyGoo, collectBoughtGoo } from './purchases.js';
 import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
+import NewGameAsk from './components/NewGameAsk.jsx';
 import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
@@ -237,6 +238,12 @@ export default function App() {
   });
   const [hat, setHat] = useState(() => store.get('slime.hat', null));
   const [jarId, setJarId] = useState(() => store.get('slime.jar', 'classic'));
+  // The jar of the normal game being played or just finished (a friend's challenge: the friend's jar). It stays that
+  // game's jar even if another one is picked meanwhile: a pick is for the next game (owner: a game left open in one
+  // jar and continued after picking another showed the other jar, and Continue undid the pick).
+  const [gameJarId, setGameJarId] = useState(null);
+  // The home page's Play while a game is still open: asked first (that game ends, its points are kept).
+  const [isAskingNewGame, setIsAskingNewGame] = useState(false);
   const [club, setClub] = useState(() => store.get('slime.club', null));
   const [dailyPlayed, setDailyPlayed] = useState(() => store.get('slime.daily', {}));
   // Goo (the shop's money), the looks bought with it, and today's three tasks (tasks.js).
@@ -561,9 +568,10 @@ export default function App() {
     setFreezeNote({ streak: spent.saved, used: spent.used });
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // The daily jar is always the classic one, so it is the same for everyone.
-  const shownJar = dailyRun ? jarForDay(dailyRun) : twistRun ? twistForWeek(twistRun).jar : jar;
+  const isGameShown = phase === 'play' || phase === 'paused' || phase === 'over';
+  const shownJar = dailyRun ? jarForDay(dailyRun) : twistRun ? twistForWeek(twistRun).jar : isGameShown && gameJarId ? jarById(gameJarId) : jar;
   // The Best on the HUD: this jar's own (the daily jar shows the all-time Best).
-  const hudBest = twistRun ? twistBest.best : dailyRun ? best : (life.jarBest?.[jar.id] ?? 0);
+  const hudBest = twistRun ? twistBest.best : dailyRun ? best : (life.jarBest?.[shownJar.id] ?? 0);
   // A player with a nickname never types it again: each game's score saves by itself when the game ends (or is
   // left), and a score waiting for a nickname saves the moment one is picked.
   const savedResult = useRef(null);
@@ -598,10 +606,10 @@ export default function App() {
   const keepRun = useCallback(() => {
     const state = gameRef.current.serialize();
     if (!state || state.drops < 1) return;
-    const run = { ticket: gameTicketRef.current, day: dailyRun, twist: twistRun, jarId: challengeRef.current?.jarId ?? (twistRun ? twistForWeek(twistRun).jar.id : jar.id), score: state.score, banked: bankedRef.current, state, seed: gameSeedRef.current, versus: challengeRef.current };
+    const run = { ticket: gameTicketRef.current, day: dailyRun, twist: twistRun, jarId: challengeRef.current?.jarId ?? (twistRun ? twistForWeek(twistRun).jar.id : (gameJarId ?? jar.id)), score: state.score, banked: bankedRef.current, state, seed: gameSeedRef.current, versus: challengeRef.current };
     store.set('slime.run', run);
     setSavedRun(run);
-  }, [dailyRun, twistRun, jar]);
+  }, [dailyRun, twistRun, jar, gameJarId]);
 
   // A game in progress is kept on the device every few seconds and when the game goes to the background, so a
   // closed tab or a locked phone doesn't lose it.
@@ -992,6 +1000,7 @@ export default function App() {
       setCoach(isFirst ? 'aim' : null);
       // The daily jar is today's jar (jarForDay), the same for everyone.
       gameRef.current.setJar(day ? jarForDay(day) : twistWeek ? twistForWeek(twistWeek).jar : versus ? jarById(versus.jarId) : (inJar ?? jar));
+      setGameJarId(day || twistWeek ? null : versus ? versus.jarId : (inJar ?? jar).id);
       // Every normal game has its own seed, so it can be sent as a challenge (the friend gets the same slimes).
       const seed = day ? `daily-${day}` : (versus?.seed ?? newGameSeed());
       gameSeedRef.current = seed;
@@ -1045,7 +1054,8 @@ export default function App() {
     twistRunRef.current = run.twist ?? null;
     gameRef.current.setTwist(run.twist ? twistForWeek(run.twist).twist.pieces : null);
     setCoach(null);
-    if (!run.day && !run.versus && !run.twist) pickJar(run.jarId);
+    // The game goes on in its own jar; a jar picked since stays picked for the next game.
+    setGameJarId(run.day || run.twist ? null : run.jarId);
     bankedRef.current = run.banked ?? 0;
     gameRef.current.gentle = false;
     gameRef.current.setJar(run.day ? jarForDay(run.day) : run.twist ? twistForWeek(run.twist).jar : jarById(run.jarId));
@@ -1270,6 +1280,8 @@ export default function App() {
    * the labels, for screen readers and a long press.
    */
   const rewardTiles = [];
+  // A jar was picked while this game was open: the card says which jar this game was in, and Play goes to the new one.
+  const isOtherJarNext = Boolean(result?.jar) && !result.daily && !result.twist && !result.versus && result.jar !== jar.id;
   const longerNews = result?.longer;
   if (result) {
     const add = (tile) => rewardTiles.push(tile);
@@ -1356,7 +1368,9 @@ export default function App() {
       {phase === 'over' && (
         <div className="overlay over-overlay">
           <div className="card small over-card">
-            <p className="eyebrow">{result.daily ? 'Daily jar' : result.twist ? twistForWeek(result.twist).twist.name : 'Overflow!'}</p>
+            <p className="eyebrow">
+              {result.daily ? 'Daily jar' : result.twist ? twistForWeek(result.twist).twist.name : isOtherJarNext ? `Overflow! · ${jarById(result.jar).name}` : 'Overflow!'}
+            </p>
             {/* The score with the biggest slime made beside it */}
             <div className="over-score">
               <SlimeIcon tier={result.top} size={50} />
@@ -1379,7 +1393,7 @@ export default function App() {
               </p>
             )}
             <button className="btn" onClick={() => (result.versus && result.score <= result.versus.score ? start(null, null, result.versus) : playAgain())}>
-              {result.daily ? 'Play Classic' : result.versus && result.score <= result.versus.score ? 'Try again' : 'Play again'}
+              {result.daily ? 'Play Classic' : result.versus && result.score <= result.versus.score ? 'Try again' : isOtherJarNext ? `Play ${jar.name.replace(/ jar$/, '')}` : 'Play again'}
             </button>
             {/* What this game brought: a small grid of tiles */}
             {rewardTiles.length > 0 && (
@@ -1678,6 +1692,19 @@ export default function App() {
       {/* The pages (home, what's new, jars, club, book, records, daily) cover the jar; the game waits behind them. */}
       {isPage && (
         <div className="page" key={phase}>
+          {phase === 'home' && isAskingNewGame && savedRun && (
+            <div className="overlay">
+              <NewGameAsk
+                jar={jar}
+                openGame={{ jar: savedRun.day ? { name: 'daily jar' } : savedRun.twist ? { name: 'weekly twist' } : jarById(savedRun.jarId), score: savedRun.score }}
+                onPlay={() => {
+                  setIsAskingNewGame(false);
+                  start(null);
+                }}
+                onCancel={() => setIsAskingNewGame(false)}
+              />
+            </div>
+          )}
           {phase === 'home' && (
             <Home
               best={life.jarBest?.[jar.id] ?? 0}
@@ -1689,7 +1716,8 @@ export default function App() {
               target={club ? nextToBeat(clubRows, playerName) : null}
               name={playerName}
               isNameTaken={isNameTaken}
-              onPlay={() => start(null)}
+              onPlay={() => (savedRun ? setIsAskingNewGame(true) : start(null))}
+              onNewGame={() => start(null)}
               savedRun={savedRun}
               onContinue={continueRun}
               tasks={tasksToday(taskLog, dayKey(), life.points, habitsNow())}

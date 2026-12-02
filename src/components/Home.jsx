@@ -27,7 +27,7 @@ function greetingNow(hour = new Date().getHours()) {
   return 'Hello';
 }
 
-export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onPlay, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false, calendar = null }) {
+export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, target, name, onPlay, onNewGame, savedRun, onContinue, tasks, week, goo, invite, onInvite, onDismissInvite, open, season, seasonLog, twist, twistLog, onTwist, frozenDays = [], freezes = 0, freezeNote, onFreezeNote, onHowTo, isNameTaken = false, calendar = null }) {
   const today = dayKey();
   const todayScore = dailyPlayed[today];
   const streak = dailyStreak(dailyPlayed, today, frozenDays);
@@ -98,7 +98,7 @@ export default function Home({ best, life, jar, hat, dailyPlayed, passedBy, targ
               {savedRun.day ? 'Daily jar' : savedRun.twist ? 'Weekly twist' : jarById(savedRun.jarId).name} · {savedRun.score.toLocaleString()} points
             </small>
           </SlimyButton>
-          <button className="chip-btn" onClick={onPlay}>
+          <button className="chip-btn" onClick={onNewGame}>
             Start a new game
           </button>
         </>
