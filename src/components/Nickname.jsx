@@ -23,8 +23,9 @@ function nearNames(base) {
  * of typing one, so nobody under 13 can put their real name or anything else on a public board.
  * @param age 'child' | 'older' | null; @param onAge (years) => void, keeps the answer
  */
-export default function Nickname({ name, onChange, isTaken = false, age = 'older', onAge }) {
-  const [isEditing, setIsEditing] = useState(false);
+export default function Nickname({ name, onChange, isTaken = false, age = 'older', onAge, startEditing = false, onCancel = null }) {
+  // `startEditing`: opens straight on the form (the first-game name card); `onCancel` is told when it's closed.
+  const [isEditing, setIsEditing] = useState(startEditing);
   const [typed, setTyped] = useState(name);
   const [problem, setProblem] = useState(null);
   const [isChecking, setIsChecking] = useState(false);
@@ -89,6 +90,7 @@ export default function Nickname({ name, onChange, isTaken = false, age = 'older
     setSuggestions([]);
     setFree(null);
     setIsEditing(false);
+    onCancel?.();
   };
 
   if (!isEditing) {

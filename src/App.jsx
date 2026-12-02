@@ -37,6 +37,8 @@ import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
 import NewGameAsk from './components/NewGameAsk.jsx';
+import NameOffer from './components/NameOffer.jsx';
+import SaveOffer from './components/SaveOffer.jsx';
 import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
@@ -244,6 +246,9 @@ export default function App() {
   const [gameJarId, setGameJarId] = useState(null);
   // The home page's Play while a game is still open: asked first (that game ends, its points are kept).
   const [isAskingNewGame, setIsAskingNewGame] = useState(false);
+  // A new player's first steps, each once and only after playing (owner: not before the fun): 'name' after the first
+  // game (keep the nickname the game gave, roll one or type one), 'save' once there is something worth keeping.
+  const [welcomeCard, setWelcomeCard] = useState(null);
   const [club, setClub] = useState(() => store.get('slime.club', null));
   const [dailyPlayed, setDailyPlayed] = useState(() => store.get('slime.daily', {}));
   // Goo (the shop's money), the looks bought with it, and today's three tasks (tasks.js).
@@ -1181,6 +1186,25 @@ export default function App() {
     setPhase('home');
   };
   const isPage = PAGES.includes(phase);
+  useEffect(() => {
+    if (phase !== 'over' || !result) return undefined;
+    const card =
+      life.games === 1 && store.get('slime.nameAuto', false) && !store.get('slime.nameOffered', false)
+        ? 'name'
+        : hasAccounts && account.isReady && !account.user && age !== 'child' && !store.get('slime.saveOffered', false) && (life.games >= 3 || result.newJars?.length)
+          ? 'save'
+          : null;
+    if (!card) return undefined;
+    // The score and its news first; the card slides up after a breath.
+    const timer = setTimeout(() => {
+      store.set(card === 'name' ? 'slime.nameOffered' : 'slime.saveOffered', true);
+      setWelcomeCard(card);
+    }, 1600);
+    return () => clearTimeout(timer);
+  }, [phase, result]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (phase !== 'over') setWelcomeCard(null);
+  }, [phase]);
   // The arena has its own jar: the one behind the pages rests meanwhile, and last week's prize is looked for.
   useEffect(() => {
     if (phase !== 'arena') return undefined;
@@ -1365,6 +1389,23 @@ export default function App() {
         </div>
       )}
       {/* The game-over card sits over the whole screen (outside the jar, which moves), so it can be wide */}
+      {phase === 'over' && welcomeCard && (
+        <div className="welcome-backdrop" onClick={(event) => event.target === event.currentTarget && setWelcomeCard(null)}>
+          {welcomeCard === 'name' ? (
+            <NameOffer name={playerName} hat={wornHat} age={age} onAge={answerAge} onName={pickName} onDone={(chosen) => { if (chosen) store.set('slime.nameAuto', false); setWelcomeCard(null); }} />
+          ) : (
+            <SaveOffer
+              hat={wornHat}
+              age={age}
+              onAge={(years) => {
+                answerAge(years);
+                if (years < 13) setWelcomeCard(null);
+              }}
+              onDone={() => setWelcomeCard(null)}
+            />
+          )}
+        </div>
+      )}
       {phase === 'over' && (
         <div className="overlay over-overlay">
           <div className="card small over-card">

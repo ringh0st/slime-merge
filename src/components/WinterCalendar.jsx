@@ -62,6 +62,8 @@ function Present({ holiday, isOpen }) {
   const [box, deep, ribbon] = WRAPS[holiday] ?? WRAPS.plain;
   return (
     <svg className={`present ${isOpen ? 'open' : ''}`} viewBox="0 0 200 200" width="190" height="190" aria-hidden="true">
+      {/* A soft shadow drawn in, not a filter: a filter on a moving picture is redrawn every frame and stutters on phones */}
+      <ellipse className="present-shadow" cx="100" cy="192" rx="66" ry="7" fill="#000" opacity=".28" />
       <g className="present-box">
         <rect x="30" y="86" width="140" height="100" rx="14" fill={box} stroke={deep} strokeWidth="6" />
         <rect x="88" y="86" width="24" height="100" fill={ribbon} />
@@ -107,6 +109,12 @@ function GiftBurst({ door, children, onClose }) {
     sfx.giftOpen();
     haptic('success');
   }, [stage]);
+  // While the present is up, the calendar behind it (northern lights, snow) rests: hidden under the dark, it still
+  // cost the phone frames, and the present is what should move smoothly.
+  useEffect(() => {
+    document.body.classList.add('gift-open');
+    return () => document.body.classList.remove('gift-open');
+  }, []);
   // Drawn at the top of the page, over everything (the calendar card's own animation would trap a fixed overlay).
   return createPortal(
     <div className={`overlay cal-reveal gift-burst ${stage}`} onClick={() => (stage === 'drop' ? setStage('open') : onClose())}>
