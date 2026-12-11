@@ -7211,3 +7211,264 @@ body.gift-open .winter-cal .aurora {
 .welcome-card .account-why {
   display: none;
 }
+/* ---------- The player's bar on the tab pages (owner's picture): slime, name and level · stars · goo · gear ---------- */
+.player-top {
+  max-width: 560px;
+}
+.player-bar {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.player-id {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.player-avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, #ffd6ea, #c9a8ff 75%);
+  border: 3px solid #fbe3c8;
+  box-shadow: 0 0 0 1.5px rgba(214, 160, 110, 0.55), 0 6px 14px -6px var(--shadow);
+  overflow: hidden;
+}
+.player-avatar .slime-icon,
+.player-avatar svg {
+  margin-top: 6px;
+}
+.player-text {
+  display: grid;
+  justify-items: start;
+  gap: 3px;
+  min-width: 0;
+}
+.player-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 15px;
+  line-height: 1.1;
+}
+.player-level {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 9px 2px 5px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--accent) 16%, #fff);
+  color: var(--accent-deep);
+  white-space: nowrap;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 13px;
+  line-height: 1.3;
+}
+.bar-counts {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.bar-count {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 36px;
+  padding: 0 9px 0 5px;
+  border-radius: 999px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  box-shadow: inset 0 2px 4px -2px var(--shadow), 0 4px 12px -8px var(--shadow);
+  color: var(--ink);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 15px;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.bar-count b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bar-count.stars b {
+  color: #c98a0c;
+}
+.bar-count.goo {
+  padding-right: 3px;
+}
+.bar-plus {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  margin-left: 2px;
+  border-radius: 50%;
+  background: linear-gradient(180deg, #a57cff, var(--accent-deep));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
+  color: #fff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+.bar-gear {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 50%;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  box-shadow: 0 4px 12px -8px var(--shadow);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+:is(.bar-count, .bar-gear, .player-id):active {
+  transform: scale(0.95);
+}
+:is(.bar-count, .bar-gear, .player-id):focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+:root[data-theme='dark'] .player-level {
+  background: color-mix(in oklab, var(--accent) 30%, #1d1530);
+  color: #e6d9ff;
+}
+:root[data-theme='dark'] .bar-count.stars b {
+  color: #ffd66b;
+}
+/* Narrow phones: the name gives way first, the counts keep their size. */
+@media (max-width: 380px) {
+  .player-avatar {
+    width: 46px;
+    height: 46px;
+  }
+  .bar-count {
+    padding: 0 8px 0 5px;
+    font-size: 15px;
+  }
+  .bar-gear {
+    width: 38px;
+    height: 38px;
+  }
+}
+.avatar-level {
+  display: none;
+}
+@media (max-width: 340px) {
+  .player-id {
+    position: relative;
+    flex: none;
+  }
+  .player-text {
+    display: none;
+  }
+  .avatar-level {
+    position: absolute;
+    right: -4px;
+    bottom: -2px;
+    display: grid;
+    place-items: center;
+    min-width: 22px;
+    height: 22px;
+    padding: 0 5px;
+    border-radius: 999px;
+    border: 2px solid #fbe3c8;
+    background: linear-gradient(180deg, #a57cff, var(--accent-deep));
+    color: #fff;
+    font-family: 'Fredoka', system-ui, sans-serif;
+    font-weight: 600;
+    font-size: 12px;
+  }
+}
+
+/* The gear's pop-up: switches for night, music and sounds, and How to play. */
+.settings-overlay {
+  position: fixed;
+  z-index: 60;
+}
+.settings-card {
+  position: relative;
+  max-width: 320px;
+  gap: 14px;
+}
+.settings-card h2 {
+  margin: 0;
+}
+.setting-rows {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+.setting-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 52px;
+  padding: 6px 12px;
+  border-radius: 16px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass);
+  color: var(--ink);
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-size: 17px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.setting-icon {
+  display: grid;
+  place-items: center;
+  width: 26px;
+}
+.setting-label {
+  flex: 1;
+  text-align: left;
+}
+.setting-switch {
+  position: relative;
+  width: 50px;
+  height: 30px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted) 35%, transparent);
+  transition: background 0.2s ease;
+}
+.setting-switch::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
+}
+.setting-row.is-on .setting-switch {
+  background: linear-gradient(180deg, #a57cff, var(--accent-deep));
+}
+.setting-row.is-on .setting-switch::after {
+  transform: translateX(20px);
+}
+.settings-howto {
+  width: 100%;
+}

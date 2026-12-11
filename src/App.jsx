@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { Game, W, H, heatAt } from './game/engine.js';
 import { TIERS, pieceName } from './game/tiers.js';
 import { ALL_JARS_KEY, JARS, isJarOpen, jarById, openEveryJar } from './game/jars.js';
-import { EMPTY_LIFE, HATS, JAR_STARS, jarStarsOf, lifeAfterGame, unlockedHats } from './game/goals.js';
+import { EMPTY_LIFE, HATS, JAR_STARS, countJarStars, jarStarsOf, lifeAfterGame, unlockedHats } from './game/goals.js';
 import { sfx } from './game/audio.js';
 import Records from './components/Records.jsx';
 import Club from './components/Club.jsx';
@@ -11,6 +11,8 @@ import TabBar from './components/TabBar.jsx';
 import TopSwitch from './components/TopSwitch.jsx';
 import JarsSwitch from './components/JarsSwitch.jsx';
 import MePage from './components/MePage.jsx';
+import PlayerBar from './components/PlayerBar.jsx';
+import SettingsMenu from './components/SettingsMenu.jsx';
 import { isTester, pushSave, useAccount, whenSynced } from './account.js';
 import { challengeFromLink, challengeLink, newGameSeed } from './challenge.js';
 import { gooForLevels, levelFor } from './game/level.js';
@@ -375,6 +377,13 @@ export default function App() {
   };
   const [sfxOn, setSfxOn] = useState(() => store.get('slime.sfx', !store.get('slime.muted', false)));
   const [musicOn, setMusicOn] = useState(() => store.get('slime.music', !store.get('slime.muted', false)));
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const toggleSfx = () => {
+    const on = !sfxOn;
+    setSfxOn(on);
+    sfx.setSfx(on);
+    sfx.click();
+  };
   const [result, setResult] = useState({ score: 0, top: 4, newBest: false });
   const [toast, setToast] = useState(null);
   const [size, setSize] = useState(fitJar);
@@ -1514,7 +1523,31 @@ export default function App() {
         {winter && <Snowfall />}
       </div>
 
-      <header className="topbar">
+      {/* On a tab's page the top is the player's bar (owner's picture: their slime, name and level, stars and goo,
+          one gear); in a game and on screens opened from a tab it stays the row of small buttons. */}
+      {tab && !SUB_SCREENS.includes(phase) ? (
+        <header className="topbar player-top">
+          <PlayerBar
+            name={playerName || 'Me'}
+            level={levelFor(life.points).level}
+            stars={countJarStars(life.jarBest ?? {}, life.jarTop ?? {})}
+            goo={goo}
+            hat={wornHat}
+            onMe={() => openCard('account', phase)}
+            onStars={() => openTab('jars')}
+            onGoo={() => {
+              openTab('shop');
+              // On the website the goo packs are at the bottom of the Shop: go straight to them.
+              setTimeout(() => document.getElementById('goo-packs')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 350);
+            }}
+            onSettings={() => {
+              sfx.click();
+              setIsSettingsOpen(true);
+            }}
+          />
+        </header>
+      ) : (
+        <header className="topbar">
         <div className={`brand ${phase === 'home' ? 'on-home' : 'in-game'}`}>
           <SlimeIcon tier={3} size={34} />
           <span className="brand-name">
@@ -1575,7 +1608,24 @@ export default function App() {
             </button>
           )}
         </div>
-      </header>
+        </header>
+      )}
+      {isSettingsOpen && (
+        <SettingsMenu
+          icons={Icon}
+          isNight={theme === 'dark'}
+          onNight={toggleTheme}
+          musicOn={musicOn}
+          onMusic={() => setMusicOn((on) => !on)}
+          sfxOn={sfxOn}
+          onSfx={toggleSfx}
+          onHowTo={() => {
+            setIsSettingsOpen(false);
+            setIsHowToOpen(true);
+          }}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      )}
 
       <section className="hud" style={{ width: size.w }}>
         <div className="pill stat">
