@@ -46,7 +46,7 @@ It installs with its own icon, runs full-screen and works offline.
 
 The game is wrapped as a native app with [Capacitor](https://capacitorjs.com), in `ios/` and `android/`, with native haptics, a splash screen and offline play.
 
-- **iOS / App Store:** GitHub Actions builds, signs and uploads it to TestFlight. See **[APP_STORE.md](APP_STORE.md)** for the one-time setup.
+- **iOS / App Store:** GitHub Actions builds, signs and uploads it to TestFlight. See **[APP_STORE.md](APP_STORE.md)** for the one-time setup. The app's version shown in the store is taken from `package.json` at build time (Apple refuses a version it has already approved).
 - **Android:** every push builds a test APK under *Actions → Android → Artifacts*.
 
 After changing the web code locally, run `npm run build && npx cap sync` to copy it into the native projects.
