@@ -7357,9 +7357,15 @@ body.gift-open .winter-cal .aurora {
   aspect-ratio: 390 / 370;
   translate: -50% 0;
   pointer-events: none;
+  /* The drifting art is drawn a little larger than the sky; clip it, or the page slides sideways on a phone */
+  overflow: clip;
   /* Its foot melts into the page, so no edge shows across the phone */
   -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
   mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+/* Nothing on the home page (sky, snow, rays) may reach past the screen's sides */
+.arcade-home {
+  overflow-x: clip;
 }
 .arcade-sky-art {
   position: absolute;

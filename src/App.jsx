@@ -1273,7 +1273,7 @@ export default function App() {
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
-  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'more', more: 'more', records: 'top', club: 'top' }[phase] ?? null);
+  const tab = phase === 'arena' && isArenaMatch ? null : phase === 'book' && cardFrom === 'more' ? 'more' : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'more', more: 'more', records: 'top', club: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
@@ -1283,6 +1283,8 @@ export default function App() {
   };
   // A page reached from a tab has no Back; reached from a game-over card it goes back there.
   const tabBack = cardFrom === 'home' ? null : closeCard;
+  // Screens with a back arrow in the top bar: those opened from a tab's page, and those opened from More's list.
+  const hasBack = SUB_SCREENS.includes(phase) || (cardFrom === 'more' && phase !== 'more' && !(phase === 'arena' && isArenaMatch));
   // Dots: something new waits on a tab (seen counts kept on the device, cleared by visiting the tab).
   const openJarCount = JARS.filter((j) => isJarOpen(j, life.points)).length;
   const hatCount = unlockedHats(life).length + (life.goldens ?? []).length;
@@ -1526,7 +1528,7 @@ export default function App() {
 
       {/* On a tab's page the top is the player's bar (owner's picture: their slime, name and level, stars and goo,
           one gear); in a game and on screens opened from a tab it stays the row of small buttons. */}
-      {tab && !SUB_SCREENS.includes(phase) ? (
+      {tab && !hasBack ? (
         <header className="topbar player-top">
           <PlayerBar
             name={playerName || 'Me'}
@@ -1558,8 +1560,9 @@ export default function App() {
         <div className="actions">
           {/* How to get back (owner: "no need for x or back in the main page of each tab, only if inside that tab we
               move to a different screen like the game"): a tab's main page has nothing (the tab bar is the way
-              around); a screen opened from it has a back arrow to where it came from; a game has Home. */}
-          {SUB_SCREENS.includes(phase) ? (
+              around); a screen opened from it (or from More: the Arena, the Slime book) has a back arrow to where it came from;
+              a game has Home. */}
+          {hasBack ? (
             <button className="icon-btn" onClick={closeCard} aria-label="Back">
               {Icon.back}
             </button>
