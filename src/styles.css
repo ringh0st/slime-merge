@@ -1523,7 +1523,7 @@ h2 {
   border: 0;
   border-radius: 999px;
   background: var(--glass-strong);
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font: 600 17px 'Fredoka', system-ui, sans-serif;
   cursor: pointer;
 }
@@ -1553,7 +1553,7 @@ h2 {
   border: 1px dashed color-mix(in oklab, var(--accent) 55%, transparent);
   border-radius: 999px;
   background: var(--glass);
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font: 600 17px 'DM Sans', system-ui, sans-serif;
   cursor: pointer;
 }
@@ -2147,7 +2147,7 @@ h2 {
   justify-content: center;
   width: 100%;
   height: 62px;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .home-doors .jar-mini {
   width: 76px;
@@ -2380,7 +2380,7 @@ button.chip {
   padding: 8px 16px;
   border: 0;
   border-radius: 999px;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: var(--key);
   box-shadow: 0 4px 0 var(--key-edge);
   font: 600 17px 'Fredoka', system-ui, sans-serif;
@@ -2440,7 +2440,7 @@ button.chip {
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: var(--key);
   box-shadow: inset 0 0 0 1.5px var(--line);
 }
@@ -2798,7 +2798,7 @@ button.chip {
   font-size: clamp(44px, 13vw, 60px);
   line-height: 1.05;
   background: none;
-  color: var(--accent);
+  color: var(--accent-ink, var(--accent));
 }
 .splash-title span {
   display: inline-block;
@@ -3073,7 +3073,7 @@ button.chip {
   flex: none;
   padding: 1px 7px;
   border-radius: 999px;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: color-mix(in oklab, var(--accent) 14%, transparent);
   font: 600 14.5px 'DM Sans', system-ui, sans-serif;
   white-space: nowrap;
@@ -3130,7 +3130,7 @@ button.chip {
 /* The way to the page with all of Rinimini's games. */
 .more-games {
   opacity: 1;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font-size: 17.5px;
   font-weight: 700;
   text-decoration: none;
@@ -3439,7 +3439,7 @@ a.icon-btn {
   font-size: 17px;
 }
 .jar-hero-text .jar-hero-best {
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font-weight: 700;
 }
 .jar-star-goals {
@@ -4115,7 +4115,7 @@ a.icon-btn {
   gap: 8px;
   padding: 6px 4px;
   border: 0;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: none;
   font: 600 21px 'Fredoka', system-ui, sans-serif;
   text-decoration: underline;
@@ -4272,7 +4272,7 @@ a.icon-btn {
   flex: 1;
   padding: 10px 4px;
   border: 0;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: none;
   font: 600 18.5px 'Fredoka', system-ui, sans-serif;
 }
@@ -5168,7 +5168,7 @@ a.icon-btn {
   padding: 6px 12px;
   border: 0;
   border-radius: 10px;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: var(--glass-strong);
   box-shadow: inset 0 0 0 1.5px var(--line);
   font: 600 17.5px 'Fredoka', system-ui, sans-serif;
@@ -5296,7 +5296,7 @@ a.icon-btn {
   color: var(--muted);
 }
 .arena-turn.mine b {
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
 }
 .arena-secs {
   font: 700 25.5px 'Fredoka', system-ui, sans-serif;
@@ -5329,7 +5329,7 @@ a.icon-btn {
   display: grid;
   place-items: center;
   font: 700 96px 'Fredoka', system-ui, sans-serif;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   text-shadow: 0 4px 0 #fff;
   animation: chipIn 0.4s ease both;
 }
@@ -6236,7 +6236,7 @@ a.icon-btn {
   min-height: 52px;
 }
 .arena-turn.attack b {
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font-size: 19px;
 }
 .arena-turn.attack small {
@@ -6278,7 +6278,7 @@ a.icon-btn {
 }
 .arena-throw small {
   font: 700 17px 'Fredoka', system-ui, sans-serif;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
 }
 @keyframes rockThrow {
   0% {
@@ -6322,7 +6322,7 @@ button.shop-art {
   border-radius: 50%;
   background: var(--glass-strong);
   box-shadow: 0 1px 4px var(--shadow);
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font-size: 13px;
   font-style: normal;
 }
@@ -6413,7 +6413,7 @@ button.shop-art {
   font-variant-numeric: tabular-nums;
 }
 .insight-bars li b + b {
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
 }
 .insight-none {
   color: var(--muted);
@@ -6534,7 +6534,7 @@ body.staging::after {
   padding: 4px 14px;
   border-radius: 999px;
   background: color-mix(in oklab, var(--accent) 16%, transparent);
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   font: 700 19px 'Fredoka', system-ui, sans-serif;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -6684,7 +6684,7 @@ body.staging::after {
   gap: 4px;
   border: 0;
   background: none;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   cursor: pointer;
   font: inherit;
 }
@@ -6959,7 +6959,7 @@ body.gift-open .winter-cal .aurora {
   border-radius: 999px;
   font-weight: 800;
   font-size: 22px;
-  color: var(--accent-deep);
+  color: var(--accent-ink, var(--accent-deep));
   background: color-mix(in oklab, var(--accent) 12%, var(--key));
   box-shadow: inset 0 0 0 2px var(--line);
   animation: welcome-pop 0.45s cubic-bezier(0.3, 1.6, 0.5, 1);
@@ -7312,7 +7312,8 @@ body.gift-open .winter-cal .aurora {
 }
 
 /* ================= The home page, from the owner's Figma design ("Slime Merge · Arcade Home") ================= */
-/* The home page is always the violet night: the page's own colours turn dark there, whatever the theme. */
+/* The pages (home, jars, shop, top, more and what they open) are always the violet night of the owner's design,
+   whatever the theme; a game keeps the light or night look the player picked. */
 .app.arcade {
   --ink: #fff5ff;
   --muted: #d9c3ee;
@@ -7324,6 +7325,8 @@ body.gift-open .winter-cal .aurora {
   --key: #4b2b71;
   --key-ink: #fff5ff;
   --key-edge: #2b194b;
+  /* Purple writing, made light enough to read on the violet */
+  --accent-ink: #dcbcff;
   color-scheme: dark;
   color: var(--ink);
 }
