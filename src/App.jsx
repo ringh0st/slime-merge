@@ -536,7 +536,11 @@ export default function App() {
   const calendarCard = calendarPreview || isCalendarTime(calendarToday, calendarLog(calendarSaved).opened)
     ? { waiting: doorsWaiting(calendarNow, calendarToday).length, left: daysToNewYear(calendarToday) }
     : null;
-  const closeCard = () => setPhase(cardFrom);
+  // Back goes where the screen was opened from. The cards on Home (the daily jar, the season, the countdown, Add to
+  // Home Screen) always go back Home unless a game's card or More opened them: on a phone the daily jar's back once
+  // landed on Jars (owner's video), so these never trust an older place.
+  const HOME_CARDS = ['daily', 'season', 'calendar', 'install'];
+  const closeCard = () => setPhase(HOME_CARDS.includes(phase) && !['over', 'more'].includes(cardFrom) ? 'home' : cardFrom);
 
   // Kept in refs so the game's callbacks (made once) always see the latest.
   const lifeRef = useRef(life);
