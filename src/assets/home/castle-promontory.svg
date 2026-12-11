@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="210" height="80.4456" viewBox="0 0 210 80.4456" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="castle-promontory">
+<path id="Vector" d="M0 67.4456C36 60.4456 59 37.4456 95 22.4456C126 7.44561 157 -1.55439 185 1.44561C197 1.44561 203 4.44561 210 3.44561V80.4456L0 67.4456Z" fill="url(#paint0_linear_0_1344)"/>
+<path id="Vector_2" opacity="0.65" d="M70 34.4456C111 8.4456 157 -4.5544 186 1.4456C146 -0.554399 106 17.4456 70 34.4456Z" fill="#E0B0E9"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1344" x1="0" y1="0.870804" x2="43.0028" y2="117.091" gradientUnits="userSpaceOnUse">
+<stop stop-color="#C896DF"/>
+<stop offset="0.4" stop-color="#A275CB"/>
+<stop offset="1" stop-color="#8163B2"/>
+</linearGradient>
+</defs>
+</svg>

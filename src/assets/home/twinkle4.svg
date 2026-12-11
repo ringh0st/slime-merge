@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Twinkling star" filter="url(#filter0_d_0_984)">
+<path d="M12 8L13.1031 10.8969L16 12L13.1031 13.1031L12 16L10.8969 13.1031L8 12L10.8969 10.8969L12 8Z" fill="#EEB7FA"/>
+</g>
+<defs>
+<filter id="filter0_d_0_984" x="0" y="0" width="24" height="24" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset/>
+<feGaussianBlur stdDeviation="4"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.933333 0 0 0 0 0.717647 0 0 0 0 0.980392 0 0 0 0.59 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_984"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_984" result="shape"/>
+</filter>
+</defs>
+</svg>

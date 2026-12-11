@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="338" height="157" viewBox="0 0 338 157" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse id="Aurora bounce light" cx="169" cy="78.5" rx="169" ry="78.5" fill="url(#paint0_radial_0_503)"/>
+<defs>
+<radialGradient id="paint0_radial_0_503" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(169 78.5) scale(169 78.5)">
+<stop stop-color="#EE93F9" stop-opacity="0.4"/>
+<stop offset="0.55" stop-color="#CA6EFC" stop-opacity="0.18"/>
+<stop offset="1" stop-color="#9B60F4" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

@@ -1,0 +1,18 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="49" viewBox="0 0 390 49" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="corner-banks">
+<path id="Vector" d="M0 11C46 8.00001 84 29 134 49H0V11Z" fill="url(#paint0_linear_0_1293)"/>
+<path id="Vector_2" d="M243 49C294 36 337 6 390 0V49H243Z" fill="url(#paint1_linear_0_1293)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1293" x1="0" y1="10.7123" x2="1.55911" y2="49.6881" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AC82C9"/>
+<stop offset="0.22" stop-color="#8766B0"/>
+<stop offset="1" stop-color="#624E90"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_1293" x1="243" y1="0" x2="245.326" y2="49.8518" gradientUnits="userSpaceOnUse">
+<stop stop-color="#AC82C9"/>
+<stop offset="0.22" stop-color="#8766B0"/>
+<stop offset="1" stop-color="#624E90"/>
+</linearGradient>
+</defs>
+</svg>

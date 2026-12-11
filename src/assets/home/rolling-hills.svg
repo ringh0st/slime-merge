@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="114.412" viewBox="0 0 390 114.412" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="rolling-hills">
+<path id="Vector" d="M0 4.41168C56 -9.58832 97 13.4117 148 22.4117C202 32.4117 243 26.4117 284 18.4117C329 9.41168 360 7.41168 390 11.4117V70.4117H0V4.41168Z" fill="#C49CDE"/>
+<path id="Vector_2" d="M0 30.4117C52 29.4117 92 39.4117 150 28.4117C208 16.4117 248 9.41168 296 14.4117C338 18.4117 362 26.4117 390 24.4117V73.4117H0V30.4117Z" fill="#D9B2E6"/>
+<path id="Vector_3" d="M0 36.4117C53 23.4117 105 19.4117 158 24.4117C209 29.4117 248 38.4117 292 36.4117C332 35.4117 367 25.4117 390 26.4117V114.412H0V36.4117Z" fill="url(#paint0_radial_0_765)"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_765" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(195 22.3283) scale(304.2 71.825)">
+<stop stop-color="#F4C8E8"/>
+<stop offset="0.38" stop-color="#D4A2DE"/>
+<stop offset="0.75" stop-color="#AC83CA"/>
+<stop offset="1" stop-color="#896AB3"/>
+</radialGradient>
+</defs>
+</svg>

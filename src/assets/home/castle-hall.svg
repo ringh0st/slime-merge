@@ -1,0 +1,24 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="84" height="63" viewBox="0 0 84 63" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="castle-hall">
+<path id="Vector" d="M0 32L5 31V26L9 25V29L14 28V22L18 21V26L25 25V62L0 63V32Z" fill="url(#paint0_linear_0_1103)"/>
+<path id="Vector_2" d="M21 10L27 9V3H32V7L38 6V0H43V5H59L72 10V6H77V11L84 13V54L21 63V10Z" fill="url(#paint1_linear_0_1103)"/>
+<path id="Vector_3" opacity="0.65" d="M22 15L44 9V12L22 18V15ZM63 13L83 18V21L63 16V13Z" fill="#624991"/>
+<path id="Vector_4" d="M31 26V20C32.6 17 34.2667 17 36 20V25L31 26ZM69 32V26C70.6 23.3333 72.2667 23.6667 74 27V33L69 32Z" fill="url(#paint2_linear_0_1103)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1103" x1="0" y1="21" x2="24.6302" y2="25.0551" gradientUnits="userSpaceOnUse">
+<stop stop-color="#966BB9"/>
+<stop offset="0.35" stop-color="#8660AE"/>
+<stop offset="1" stop-color="#63478F"/>
+</linearGradient>
+<linearGradient id="paint1_linear_0_1103" x1="21" y1="0" x2="80.22" y2="16.38" gradientUnits="userSpaceOnUse">
+<stop stop-color="#966BB9"/>
+<stop offset="0.35" stop-color="#8660AE"/>
+<stop offset="1" stop-color="#63478F"/>
+</linearGradient>
+<linearGradient id="paint2_linear_0_1103" x1="31" y1="17.75" x2="31" y2="33" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFCC8F"/>
+<stop offset="1" stop-color="#FFECBD"/>
+</linearGradient>
+</defs>
+</svg>

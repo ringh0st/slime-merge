@@ -1,0 +1,13 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="122" viewBox="0 0 390 122" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="distant-cloud-sea">
+<path id="Vector" d="M0 16C14 9 28 15 32 29C47 21 63 30 64 43C74 40 85 44 88 54C104 50 114 57 115 64C135 60 150 68 153 77C170 73 183 81 197 80C211 78 223 69 240 71C243 62 254 57 265 60C270 44 282 39 296 43C305 28 321 26 332 33C338 14 356 8 371 15C375 5 383 0 390 0V122H0V16Z" fill="url(#paint0_linear_0_1339)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_1339" x1="0" y1="0" x2="3.85081" y2="123.1" gradientUnits="userSpaceOnUse">
+<stop stop-color="#E8B4F5"/>
+<stop offset="0.2" stop-color="#CE98ED"/>
+<stop offset="0.72" stop-color="#C497E9"/>
+<stop offset="1" stop-color="#E7B9ED"/>
+</linearGradient>
+</defs>
+</svg>

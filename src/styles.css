@@ -494,23 +494,6 @@ button {
     opacity: 0;
   }
 }
-.hero-slimes {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 0;
-  margin-bottom: 2px;
-}
-.hero-slimes .slime-icon {
-  animation: bob 2.2s ease-in-out infinite;
-}
-.hero-slimes .slime-icon:nth-child(2) {
-  animation-delay: -0.7s;
-  margin: 0 -6px;
-}
-.hero-slimes .slime-icon:nth-child(3) {
-  animation-delay: -1.4s;
-}
 h1,
 h2 {
   font-family: 'Fredoka', system-ui, sans-serif;
@@ -675,8 +658,7 @@ h2 {
 
 @media (prefers-reduced-motion: reduce) {
   .orb,
-  .bob,
-  .hero-slimes .slime-icon {
+  .bob {
     animation: none;
   }
   .tilt {
@@ -859,14 +841,6 @@ h2 {
 @media (max-height: 760px) {
   .card {
     padding: 14px 18px 16px;
-  }
-  .hero-slimes .slime-icon {
-    width: 34px;
-    height: 34px;
-  }
-  .hero-slimes .slime-icon:nth-child(2) {
-    width: 48px;
-    height: 48px;
   }
   h1 {
     font-size: 34px;
@@ -2070,23 +2044,8 @@ h2 {
   margin: 0 auto;
   text-align: center;
 }
-.home .hero-slimes {
-  margin: 4px 0 -4px;
-}
-.home .hero-slimes {
-  flex: none;
-}
-.home .hero-slimes .slime-icon {
-  flex: none;
-}
 .home > * {
   flex-shrink: 0;
-}
-.home h1 {
-  font-size: clamp(40px, 12vw, 56px);
-}
-.home .tag {
-  margin: -4px 0 2px;
 }
 .home .howto {
   margin: 0;
@@ -2150,26 +2109,6 @@ h2 {
 .chip.fresh {
   color: #fff;
   background: var(--accent-2);
-}
-.home-daily .week {
-  display: grid;
-  grid-template-columns: repeat(7, 1fr);
-  gap: 5px;
-}
-.home-daily .week span {
-  display: grid;
-  place-items: center;
-  height: 30px;
-  border-radius: 10px;
-  background: var(--glass);
-  font: 700 17px 'Fredoka', system-ui, sans-serif;
-}
-.home-daily .week .done {
-  color: #fff;
-  background: var(--accent);
-}
-.home-daily .week .today {
-  box-shadow: 0 0 0 2.5px var(--accent-2);
 }
 
 /* Four doors: each shows where the player stands. */
@@ -3210,28 +3149,28 @@ a.icon-btn {
 /* Floating frosted glass; the tab you're on sits on a glossy jelly blob that squishes into place, its picture bounces,
    and a dot says something new waits there. Hidden in a game, so the jar keeps the whole screen. */
 .app.has-tabs .page {
-  padding-bottom: calc(max(14px, env(safe-area-inset-bottom)) + 106px);
+  padding-bottom: calc(max(10px, env(safe-area-inset-bottom)) + 96px);
 }
+/* The owner's Figma design: a deep violet tray across the bottom with rounded top corners; the tab you're on sits on
+   a soft pink glow and its picture hops; a dot says something new waits there. Hidden in a game. */
 .tab-bar {
   position: fixed;
   /* Centred with margins, not a transform: on iPhone a turned phone left a transformed bar's touch area behind */
   left: 0;
   right: 0;
   margin-inline: auto;
-  bottom: max(10px, env(safe-area-inset-bottom));
+  bottom: 0;
   z-index: 20;
   display: grid;
   grid-template-columns: repeat(5, 1fr);
-  width: min(480px, calc(100% - 20px));
-  padding: 7px;
-  border-radius: 28px;
-  background: var(--glass-strong);
-  border: 1px solid var(--glass-border);
-  backdrop-filter: blur(18px) saturate(1.4);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  box-shadow:
-    0 18px 40px -18px var(--shadow),
-    inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  gap: 4px;
+  width: min(560px, 100%);
+  padding: 8px 12px max(10px, env(safe-area-inset-bottom));
+  border-radius: 27px 27px 0 0;
+  border: 1px solid rgba(136, 86, 163, 0.48);
+  border-bottom: 0;
+  background: linear-gradient(180deg, #3b245d, #2b194b);
+  box-shadow: 0 -10px 30px -12px rgba(20, 10, 40, 0.55);
   animation: tabBarIn 420ms cubic-bezier(0.3, 1.4, 0.5, 1) both;
 }
 @keyframes tabBarIn {
@@ -3244,20 +3183,19 @@ a.icon-btn {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 1px;
-  min-height: 68px;
-  padding: 5px 0 3px;
+  gap: 4px;
+  min-height: 62px;
+  padding: 0;
   border: 0;
-  border-radius: 22px;
+  border-radius: 16px;
   background: none;
-  color: var(--muted);
-  font: 600 15px 'Fredoka', system-ui, sans-serif;
-  letter-spacing: 0.02em;
+  color: #dac4f1;
+  font: 700 12px system-ui, -apple-system, 'Segoe UI', sans-serif;
   cursor: pointer;
   -webkit-tap-highlight-color: transparent;
 }
 .tab-item:focus-visible {
-  outline: 3px solid var(--accent-2);
+  outline: 3px solid #f4a8d9;
   outline-offset: -3px;
 }
 .tab-art {
@@ -3265,28 +3203,34 @@ a.icon-btn {
   z-index: 1;
   display: grid;
   place-items: center;
-  height: 38px;
+  width: 26px;
+  height: 26px;
+}
+.tab-art img {
+  width: 24px;
+  height: 24px;
+}
+.tab-item.on .tab-art img {
+  width: 26px;
+  height: 26px;
 }
 .tab-label {
   position: relative;
   z-index: 1;
 }
-/* The jelly blob under the tab you're on: the same gloss as the game's jelly buttons */
+/* The glow under the tab you're on: pink in the middle, plum at the edge */
 .tab-blob {
   position: absolute;
-  inset: 2px 4px;
-  border-radius: 20px;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 45%),
-    linear-gradient(160deg, var(--accent), var(--accent-2));
-  box-shadow:
-    inset 0 -6px 10px rgba(80, 30, 140, 0.25),
-    0 8px 16px -8px color-mix(in oklab, var(--accent) 80%, transparent);
+  inset: 0;
+  border-radius: 16px;
+  border: 1px solid rgba(244, 168, 217, 0.5);
+  background: radial-gradient(ellipse at 50% 50%, rgba(188, 93, 173, 0.77), rgba(142, 66, 155, 0.64) 77%, rgba(105, 50, 128, 0.61));
+  box-shadow: 0 0 16px -4px rgba(232, 120, 200, 0.45);
   opacity: 0;
   transform: scale(0.4, 0.2);
 }
 .tab-item.on {
-  color: #fff;
+  color: #fff0f8;
 }
 .tab-item.on .tab-blob {
   opacity: 1;
@@ -3326,13 +3270,13 @@ a.icon-btn {
 .tab-dot {
   position: absolute;
   top: 6px;
-  right: calc(50% - 22px);
+  right: calc(50% - 20px);
   z-index: 2;
-  width: 11px;
-  height: 11px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: #ff5d8f;
-  box-shadow: 0 0 0 2px var(--glass-strong);
+  box-shadow: 0 0 0 2px #3b245d;
   animation: dotPulse 1.6s ease-in-out infinite;
 }
 @keyframes dotPulse {
@@ -3347,11 +3291,6 @@ a.icon-btn {
   .tab-dot {
     animation: none;
   }
-}
-:root[data-theme='dark'] .tab-bar {
-  box-shadow:
-    0 18px 40px -18px rgba(0, 0, 0, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
 .top-switch {
@@ -3964,8 +3903,7 @@ a.icon-btn {
   align-items: center;
   gap: 4px;
 }
-.week .frozen,
-.home-daily .week .frozen {
+.week .frozen {
   color: #2d7fa8;
   background: #d6f1ff;
 }
@@ -6198,121 +6136,13 @@ a.icon-btn {
   max-width: 320px;
 }
 
-/* The home page's way in: a strip of night sky with a door. */
-.home-cal {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 12px 14px;
-  border: 0;
-  border-radius: 22px;
-  overflow: hidden;
-  text-align: left;
-  color: #fff;
-  font-family: inherit;
-  background: linear-gradient(120deg, #141a4c, #2c2a78);
-  box-shadow: 0 12px 24px -14px rgba(30, 20, 90, 0.8), inset 0 0 0 1px rgba(200, 220, 255, 0.2);
-  cursor: pointer;
-}
-.home-cal .aurora {
-  inset: -60% -10% 0;
-}
-.home-cal-door {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 46px;
-  height: 50px;
-  border-radius: 12px;
-  background:
-    radial-gradient(circle at 25% 20%, rgba(255, 255, 255, 0.5), transparent 40%),
-    linear-gradient(160deg, #8fd8ff, #7d62e0);
-  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.6);
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 23px;
-}
-.home-cal.has-door .home-cal-door {
-  box-shadow: inset 0 0 0 3px #ffe08a, 0 0 18px rgba(255, 214, 110, 0.8);
-  animation: doorWiggle 2.4s ease-in-out infinite;
-}
-.home-cal-text {
-  display: grid;
-  gap: 2px;
-  min-width: 0;
-}
-.home-cal-text b {
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 21px;
-  font-weight: 600;
-}
-.home-cal-text small {
-  font-size: 15px;
-  color: #cfe2ff;
-}
-.home-cal-go {
-  margin-left: auto;
-  font-size: 30px;
-  color: #ffe08a;
-}
 @media (prefers-reduced-motion: reduce) {
   .aurora,
   .cal-year span,
   .cal-door.ready.today .door-front,
-  .home-cal.has-door .home-cal-door,
   .prize-rays {
     animation: none;
   }
-}
-
-/* The hello on the home page: the time of day and the player's name; a tap opens their page. */
-.greeting {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  max-width: 100%;
-  margin: 2px auto 0;
-  padding: 7px 14px 7px 16px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--glass-strong);
-  box-shadow: inset 0 0 0 1.5px var(--line), 0 6px 14px -10px var(--shadow);
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 19px;
-  color: var(--ink);
-  cursor: pointer;
-}
-:root[data-theme='dark'] .greeting b {
-  color: #cdb8ff;
-}
-.greeting span {
-  flex: none;
-  white-space: nowrap;
-}
-.greeting span::after {
-  content: ',';
-}
-.greeting b {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  color: var(--accent-deep);
-  font-weight: 700;
-}
-.greeting b.no-name {
-  font-weight: 600;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-.greeting-pen {
-  flex: none;
-  color: var(--muted);
-}
-.greeting:active {
-  transform: scale(0.97);
 }
 
 /* The age question (age.js): one plain button per age, none stands out. */
@@ -7211,7 +7041,8 @@ body.gift-open .winter-cal .aurora {
 .welcome-card .account-why {
   display: none;
 }
-/* ---------- The player's bar on the tab pages (owner's picture): slime, name and level · stars · goo · gear ---------- */
+/* ---------- The player's bar on the tab pages (owner's Figma design): slime, name and level · stars · goo · gear ---------- */
+/* Deep violet pills with light writing, so the bar reads the same over the castle sky and over the light pages. */
 .player-top {
   max-width: 560px;
 }
@@ -7221,17 +7052,17 @@ body.gift-open .winter-cal .aurora {
   align-items: center;
   justify-content: space-between;
   gap: 8px;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
 }
 .player-id {
   flex: 1;
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
   min-width: 0;
   padding: 0;
   border: 0;
   background: none;
-  color: var(--ink);
   text-align: left;
   cursor: pointer;
 }
@@ -7239,12 +7070,12 @@ body.gift-open .winter-cal .aurora {
   flex: none;
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
-  background: radial-gradient(circle at 50% 35%, #ffd6ea, #c9a8ff 75%);
-  border: 3px solid #fbe3c8;
-  box-shadow: 0 0 0 1.5px rgba(214, 160, 110, 0.55), 0 6px 14px -6px var(--shadow);
+  background: radial-gradient(circle at 50% 30%, #ffd9f2, #f29bd8 70%, #d873c0);
+  border: 2px solid #ffd3ef;
+  box-shadow: 0 0 0 1.5px rgba(120, 60, 160, 0.55), 0 0 14px -2px rgba(249, 131, 216, 0.6);
   overflow: hidden;
 }
 .player-avatar .slime-icon,
@@ -7254,7 +7085,7 @@ body.gift-open .winter-cal .aurora {
 .player-text {
   display: grid;
   justify-items: start;
-  gap: 3px;
+  gap: 4px;
   min-width: 0;
 }
 .player-name {
@@ -7262,112 +7093,120 @@ body.gift-open .winter-cal .aurora {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 15px;
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 14px;
   line-height: 1.1;
 }
 .player-level {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 2px 9px 2px 5px;
+  gap: 4px;
+  height: 19px;
+  padding: 0 9px 0 6px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--accent) 16%, #fff);
-  color: var(--accent-deep);
+  border: 1px solid rgba(173, 120, 248, 0.55);
+  background: linear-gradient(180deg, #673bb3, #542a97);
+  color: #f5dfff;
   white-space: nowrap;
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-weight: 600;
-  font-size: 13px;
-  line-height: 1.3;
+  font-weight: 700;
+  font-size: 11px;
+}
+.player-level img {
+  width: 12px;
+  height: 12px;
 }
 .bar-counts {
   flex: none;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .bar-count {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  height: 36px;
-  padding: 0 9px 0 5px;
-  border-radius: 999px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  box-shadow: inset 0 2px 4px -2px var(--shadow), 0 4px 12px -8px var(--shadow);
-  color: var(--ink);
-  font-family: 'Fredoka', system-ui, sans-serif;
-  font-size: 15px;
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px 0 5px;
+  border-radius: 14px;
+  border: 1px solid rgba(140, 87, 189, 0.44);
+  background: linear-gradient(180deg, rgba(76, 45, 124, 0.84), rgba(54, 32, 85, 0.82));
+  color: #fff5ff;
+  font-size: 13px;
   cursor: pointer;
   transition: transform 0.15s ease;
 }
+/* A finger-sized touch area round the slim pill */
+.bar-count::before,
+.bar-gear::before {
+  content: '';
+  position: absolute;
+  inset: -8px -2px;
+}
+.bar-count img {
+  width: 19px;
+  height: 19px;
+}
 .bar-count b {
-  font-weight: 600;
+  font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 .bar-count.stars b {
-  color: #c98a0c;
+  color: #ffe3a3;
 }
 .bar-count.goo {
-  padding-right: 3px;
+  padding-right: 4px;
 }
 .bar-plus {
   display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  margin-left: 2px;
+  width: 19px;
+  height: 19px;
   border-radius: 50%;
-  background: linear-gradient(180deg, #a57cff, var(--accent-deep));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45);
-  color: #fff;
-  font-size: 22px;
-  font-weight: 600;
-  line-height: 1;
+  border: 1px solid rgba(189, 140, 227, 0.55);
+  background: linear-gradient(180deg, #a877c9, #75469e);
+}
+.bar-plus img {
+  width: 10px;
+  height: 10px;
 }
 .bar-gear {
+  position: relative;
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   padding: 0;
   border-radius: 50%;
-  border: 1px solid var(--glass-border);
-  background: var(--glass-strong);
-  box-shadow: 0 4px 12px -8px var(--shadow);
-  color: var(--ink);
+  border: 1px solid rgba(143, 91, 190, 0.55);
+  background: linear-gradient(180deg, #5c367e, #3b205f);
   cursor: pointer;
   transition: transform 0.15s ease;
+}
+.bar-gear img {
+  width: 21px;
+  height: 21px;
 }
 :is(.bar-count, .bar-gear, .player-id):active {
   transform: scale(0.95);
 }
 :is(.bar-count, .bar-gear, .player-id):focus-visible {
-  outline: 3px solid var(--accent);
+  outline: 3px solid #f4a8d9;
   outline-offset: 2px;
-}
-:root[data-theme='dark'] .player-level {
-  background: color-mix(in oklab, var(--accent) 30%, #1d1530);
-  color: #e6d9ff;
-}
-:root[data-theme='dark'] .bar-count.stars b {
-  color: #ffd66b;
 }
 /* Narrow phones: the name gives way first, the counts keep their size. */
 @media (max-width: 380px) {
   .player-avatar {
-    width: 46px;
-    height: 46px;
+    width: 42px;
+    height: 42px;
   }
   .bar-count {
-    padding: 0 8px 0 5px;
-    font-size: 15px;
+    padding: 0 8px 0 4px;
   }
   .bar-gear {
-    width: 38px;
-    height: 38px;
+    width: 34px;
+    height: 34px;
   }
 }
 .avatar-level {
@@ -7391,12 +7230,11 @@ body.gift-open .winter-cal .aurora {
     height: 22px;
     padding: 0 5px;
     border-radius: 999px;
-    border: 2px solid #fbe3c8;
-    background: linear-gradient(180deg, #a57cff, var(--accent-deep));
-    color: #fff;
-    font-family: 'Fredoka', system-ui, sans-serif;
-    font-weight: 600;
-    font-size: 12px;
+    border: 1px solid rgba(173, 120, 248, 0.7);
+    background: linear-gradient(180deg, #673bb3, #542a97);
+    color: #f5dfff;
+    font-weight: 700;
+    font-size: 11px;
   }
 }
 
@@ -7471,4 +7309,683 @@ body.gift-open .winter-cal .aurora {
 }
 .settings-howto {
   width: 100%;
+}
+
+/* ================= The home page, from the owner's Figma design ("Slime Merge · Arcade Home") ================= */
+/* The home page is always the violet night: the page's own colours turn dark there, whatever the theme. */
+.app.arcade {
+  --ink: #fff5ff;
+  --muted: #d9c3ee;
+  --glass: rgba(82, 45, 124, 0.55);
+  --glass-strong: rgba(64, 36, 101, 0.92);
+  --glass-border: rgba(154, 98, 190, 0.45);
+  --line: rgba(190, 150, 240, 0.3);
+  --shadow: rgba(10, 4, 24, 0.6);
+  --key: #4b2b71;
+  --key-ink: #fff5ff;
+  --key-edge: #2b194b;
+  color-scheme: dark;
+  color: var(--ink);
+}
+.app.arcade .backdrop {
+  background: linear-gradient(180deg, #1c1037, #2c174b 50%, #180f2d);
+}
+.app.arcade .orb,
+.app.arcade .grain,
+.app.arcade .backdrop::after {
+  display: none;
+}
+.arcade-home .howto-chip,
+.arcade-home .install-chip {
+  color: #f2d9ff;
+}
+.arcade-home {
+  position: relative;
+  gap: 11px;
+  padding-top: 6px;
+}
+/* The castle sky sits behind the top of the page, under the player's bar, as wide as the phone */
+.arcade-sky {
+  position: absolute;
+  z-index: -1;
+  top: -16px;
+  left: 50%;
+  width: min(100vw, 560px);
+  aspect-ratio: 390 / 370;
+  translate: -50% 0;
+  pointer-events: none;
+  /* Its foot melts into the page, so no edge shows across the phone */
+  -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+.arcade-sky-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  transform: scale(1.027);
+  animation: skyDrift 12s linear infinite;
+}
+.arcade-sky-blend {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(31, 17, 59) 0%, rgba(32, 19, 61, 0.6) 10%, rgba(35, 20, 73, 0.03) 24%, rgba(44, 23, 73, 0) 65%, rgba(42, 24, 71, 0.71) 88%, rgb(42, 22, 73) 100%);
+}
+/* Wider than a phone, the sky fades into the page at its sides */
+@media (min-width: 561px) {
+  .arcade-sky {
+    -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(180deg, #000 82%, transparent), linear-gradient(90deg, transparent, #000 14%, #000 86%, transparent);
+    mask-composite: intersect;
+  }
+}
+@keyframes skyDrift {
+  0%,
+  100% {
+    transform: scale(1.027) translate(0, 0);
+  }
+  25% {
+    transform: scale(1.027) translate(2.4px, -1.35px);
+  }
+  50% {
+    transform: scale(1.027) translate(0, -2.7px);
+  }
+  75% {
+    transform: scale(1.027) translate(-2.4px, -1.35px);
+  }
+}
+
+/* The hero: snow, the three slimes on a soft aurora, and the wordmark (the design's 350 × 298, scaled to the page) */
+.castle-hero {
+  position: relative;
+  width: min(350px, 100%);
+  aspect-ratio: 350 / 298;
+  container-type: inline-size;
+}
+.castle-hero > * {
+  position: absolute;
+}
+.castle-hero img {
+  display: block;
+}
+.hero-part {
+  pointer-events: none;
+}
+.hero-snow {
+  inset: 0;
+  overflow: hidden;
+  opacity: 0.44;
+  pointer-events: none;
+}
+/* Each flake has its own lane as tall as the hero and falls down it, swaying */
+.hero-flake {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: var(--size);
+  animation: flakeFall 12s linear infinite;
+}
+.hero-flake i {
+  display: block;
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #f0faff;
+  opacity: 0.75;
+  animation: flakeSway var(--sway-time) ease-in-out infinite alternate;
+}
+@keyframes flakeFall {
+  from {
+    transform: translateY(-6%);
+  }
+  to {
+    transform: translateY(106%);
+  }
+}
+@keyframes flakeSway {
+  from {
+    translate: calc(var(--sway) * -1) 0;
+  }
+  to {
+    translate: var(--sway) 0;
+  }
+}
+.castle-hero span img,
+.arcade-sky-art img {
+  position: absolute;
+  max-width: none;
+}
+.hero-slime {
+  display: block;
+  animation: slimeBob 4s ease-in-out infinite;
+}
+.hero-slime.dew {
+  animation-duration: 6s;
+  animation-name: slimeBobDew;
+}
+.hero-slime.honey {
+  animation-name: slimeBobHoney;
+}
+.hero-slime.berry {
+  border-radius: 50%;
+  box-shadow: 0 4px 8px rgba(38, 17, 61, 0.49), 0 0 18px rgba(249, 131, 216, 0.64);
+}
+@keyframes slimeBob {
+  0%,
+  100% {
+    transform: none;
+  }
+  35% {
+    transform: translate(0.6px, -6.3px) scale(0.99, 1.019);
+  }
+  80% {
+    transform: translate(1.2px, 1.9px) scale(1.003, 0.994);
+  }
+}
+@keyframes slimeBobHoney {
+  0%,
+  100% {
+    transform: none;
+  }
+  40% {
+    transform: translate(-0.5px, 8.8px) scale(1.013, 0.976);
+  }
+}
+@keyframes slimeBobDew {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(0.4px, -2.7px) scale(0.995, 1.009);
+  }
+  70% {
+    transform: translate(0.3px, 5.2px) scale(1.009, 0.983);
+  }
+}
+/* Berry blinks twice in 12 s */
+.berry-eyes {
+  position: absolute;
+  inset: 0;
+}
+.berry-eye {
+  transform-origin: 50% 50%;
+  animation: berryBlink 12s ease-in-out infinite;
+}
+.berry-sparkle {
+  animation: berrySparkle 12s ease-in-out infinite;
+}
+@keyframes berryBlink {
+  0%,
+  24.2%,
+  27.1%,
+  66.2%,
+  69.2%,
+  100% {
+    transform: none;
+  }
+  25.1%,
+  26.1%,
+  67.2%,
+  68.2% {
+    transform: scale(1.16, 0.095);
+  }
+}
+@keyframes berrySparkle {
+  0%,
+  24.2%,
+  27.1%,
+  66.2%,
+  69.2%,
+  100% {
+    opacity: 1;
+  }
+  25.1%,
+  26.1%,
+  67.2%,
+  68.2% {
+    opacity: 0;
+  }
+}
+.hero-twinkle {
+  display: block;
+  pointer-events: none;
+  animation: twinkle 4s ease-in-out infinite;
+}
+@keyframes twinkle {
+  0%,
+  100% {
+    opacity: 0.95;
+    transform: scale(1.05);
+  }
+  50% {
+    opacity: 0.4;
+    transform: scale(0.82);
+  }
+}
+/* The wordmark: Fredoka, cream "Slime" over a pink "Merge", with a deep shadow and a soft pink glow */
+.arcade-wordmark {
+  left: 0;
+  right: 0;
+  top: 0;
+  margin: 0;
+  display: grid;
+  justify-items: center;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 18cqw;
+  line-height: 14.86cqw;
+  letter-spacing: -0.06cqw;
+  color: #fff1d7;
+  text-shadow:
+    0 1.43cqw 0.46cqw #331a60,
+    0 2.29cqw 1.71cqw rgba(26, 12, 54, 0.75),
+    0 0.29cqw 3.43cqw rgba(217, 108, 250, 0.58);
+}
+.arcade-wordmark .merge {
+  /* The pink fill sits on its own layer over the shadowed copy, since a text clip hides a text shadow */
+  position: relative;
+  color: #e375c3;
+}
+@supports (-webkit-background-clip: text) or (background-clip: text) {
+  .arcade-wordmark .merge::after {
+    content: 'Merge';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, #ffb5ee, #e375c3);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    text-shadow: none;
+  }
+}
+.wordmark-star {
+  display: block;
+  rotate: 14deg;
+  pointer-events: none;
+}
+
+/* The big green Play: a glossy lime pill with a darker green edge and gold sparks either side */
+.arcade-play-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: min(350px, 100%);
+  margin-top: 2px;
+}
+.arcade-play {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  width: min(276px, 79%);
+  height: 68px;
+  padding: 0 14px 2px;
+  border-radius: 34px;
+  border: 2.2px solid rgba(238, 251, 182, 0.92);
+  background: linear-gradient(180deg, #e5fbaa 0%, #d2f689 40%, #a6e35c 76%, #86ce46 100%);
+  box-shadow:
+    0 1px 20px rgba(167, 249, 82, 0.26),
+    0 10px 16px rgba(20, 17, 43, 0.69),
+    0 5px 0 #528c36;
+  color: #214b2e;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: clamp(22px, 7.4vw, 29px);
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  animation: playBreathe 2.6s ease-in-out infinite;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+/* The gloss stroke on its top-left shoulder */
+.arcade-play::before {
+  content: '';
+  position: absolute;
+  left: 13px;
+  top: 7px;
+  width: 24px;
+  height: 4px;
+  border-radius: 2px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.95), rgba(255, 255, 255, 0));
+  rotate: -25deg;
+}
+.arcade-play img {
+  width: 29px;
+  height: 29px;
+  flex: none;
+}
+.arcade-play span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.arcade-play:active {
+  transform: translateY(4px);
+  box-shadow:
+    0 1px 14px rgba(167, 249, 82, 0.2),
+    0 4px 8px rgba(20, 17, 43, 0.6),
+    0 1px 0 #528c36;
+}
+.arcade-play:focus-visible {
+  outline: 3px solid #fff2ad;
+  outline-offset: 4px;
+}
+@keyframes playBreathe {
+  50% {
+    box-shadow:
+      0 1px 28px rgba(167, 249, 82, 0.45),
+      0 10px 16px rgba(20, 17, 43, 0.69),
+      0 5px 0 #528c36;
+  }
+}
+.play-rays {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 34px;
+  pointer-events: none;
+}
+.play-rays.left {
+  left: 1%;
+}
+.play-rays.right {
+  right: 1%;
+}
+.play-rays i {
+  position: absolute;
+  height: 5px;
+  border-radius: 3px;
+  background: linear-gradient(180deg, #fff2ad, #ffe17b 47%, #ffb855);
+  box-shadow: 0 1px 7px rgba(252, 164, 75, 0.38);
+  animation: rayGlint 2.6s ease-in-out infinite;
+}
+.play-rays.left i:nth-child(1) { left: 6px; top: 20px; width: 16px; rotate: 32deg; }
+.play-rays.left i:nth-child(2) { left: 1px; top: 33px; width: 17px; height: 6px; rotate: 5deg; }
+.play-rays.left i:nth-child(3) { left: 8px; top: 47px; width: 11px; height: 4px; rotate: -26deg; }
+.play-rays.right i:nth-child(1) { right: 12px; top: 6px; width: 15px; rotate: -34deg; }
+.play-rays.right i:nth-child(2) { right: 0; top: 29px; width: 16px; height: 6px; rotate: -9deg; }
+.play-rays.right i:nth-child(3) { right: 9px; top: 50px; width: 11px; height: 4px; rotate: 20deg; }
+.play-rays i:nth-child(2) {
+  animation-delay: -0.9s;
+}
+.play-rays i:nth-child(3) {
+  animation-delay: -1.7s;
+}
+@keyframes rayGlint {
+  50% {
+    opacity: 0.55;
+  }
+}
+.arcade-under {
+  margin-top: 4px;
+  color: #e9cdf7;
+  font-size: 13px;
+  font-weight: 600;
+}
+.arcade-chip.chip-btn {
+  border-color: rgba(154, 98, 190, 0.5);
+  background: rgba(64, 36, 101, 0.75);
+  color: #f2d9ff;
+}
+
+/* The daily jar card */
+.arcade-daily {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: min(350px, 100%);
+  min-height: 80px;
+  margin-top: 12px;
+  padding: 0 11px 0 0;
+  border-radius: 18px;
+  border: 1px solid rgba(154, 98, 190, 0.52);
+  background: linear-gradient(180deg, #522d7c, #3e2263);
+  box-shadow: 0 4px 8px rgba(25, 14, 50, 0.31);
+  color: #fff5ff;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+.arcade-daily:active,
+.arcade-event:active {
+  transform: scale(0.98);
+}
+.arcade-daily-art {
+  flex: none;
+  align-self: stretch;
+  width: 88px;
+  height: auto;
+  min-height: 75px;
+  object-fit: cover;
+  border-radius: 14px;
+  margin: 2px 0 2px 2px;
+}
+.arcade-daily-text {
+  flex: 1;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px 0;
+}
+.arcade-daily-text b {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 19px;
+  line-height: 1.1;
+  color: #f2bdf0;
+}
+.arcade-daily-text small {
+  color: #e9cdf7;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.arcade-daily-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.arcade-daily-chips i {
+  font-style: normal;
+}
+.arcade-open {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 66px;
+  height: 36px;
+  border-radius: 12px;
+  border: 1px solid rgba(241, 182, 244, 0.55);
+  background: linear-gradient(180deg, #efb3f1, #b47ae4);
+  box-shadow: 0 3px 2px rgba(46, 23, 81, 0.7);
+  color: #49276a;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 16px;
+}
+.arcade-open.done {
+  background: linear-gradient(180deg, #6d4596, #55337c);
+  color: #f2d9ff;
+}
+.arcade-daily:focus-visible,
+.arcade-event:focus-visible {
+  outline: 3px solid #f4a8d9;
+  outline-offset: 2px;
+}
+
+/* Events: a panel with each event as a picture card */
+.arcade-events {
+  display: grid;
+  gap: 9px;
+  width: min(350px, 100%);
+  padding: 10px 8px 8px;
+  border-radius: 18px;
+  border: 1px solid rgba(144, 93, 182, 0.55);
+  background: linear-gradient(180deg, #4b2b71, #402465);
+}
+.arcade-events-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 0 9px;
+  color: #fff5ff;
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+  text-align: left;
+}
+.arcade-events-head img {
+  width: 20px;
+  height: 20px;
+}
+.arcade-event {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 68px;
+  padding: 0 0 0 12px;
+  border-radius: 14px;
+  border: 1px solid rgba(164, 151, 241, 0.54);
+  background: linear-gradient(90deg, #7267d8, #5e54c3 57%, #524ba7);
+  color: #fff5ff;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  transition: transform 0.15s ease;
+}
+/* The penguin on the card's right, faded into its colour on its left edge */
+.arcade-event-art {
+  position: absolute;
+  right: 0;
+  top: 0;
+  width: 37%;
+  height: 100%;
+  object-fit: cover;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%);
+  mask-image: linear-gradient(90deg, transparent, #000 22%);
+}
+.arcade-event-icon {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  flex: none;
+}
+.arcade-event-text {
+  position: relative;
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  max-width: 62%;
+}
+.arcade-event-text b {
+  font-size: 15px;
+  font-weight: 700;
+}
+.arcade-event-text small {
+  color: #eee5ff;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+.arcade-event-dot {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #ff5d8f;
+  box-shadow: 0 0 0 2px #fff5ff;
+  animation: dotPulse 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .arcade-sky-art,
+  .hero-flake,
+  .hero-flake i,
+  .hero-slime,
+  .berry-eye,
+  .berry-sparkle,
+  .hero-twinkle,
+  .arcade-play,
+  .play-rays i,
+  .arcade-event-dot {
+    animation: none;
+  }
+}
+
+/* ================= The More tab: the Arena, Me, the slime book, how to play ================= */
+.more-page {
+  display: grid;
+  gap: 12px;
+  width: 100%;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.more-page h2 {
+  margin: 4px 0 0;
+}
+.more-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.more-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 64px;
+  padding: 8px 14px 8px 10px;
+  border-radius: 18px;
+  border: 1px solid var(--glass-border);
+  background: var(--glass-strong);
+  box-shadow: 0 6px 16px -10px var(--shadow);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.15s ease;
+}
+.more-row:active {
+  transform: scale(0.98);
+}
+.more-row:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+.more-art {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  border-radius: 14px;
+  background: color-mix(in oklab, var(--accent) 14%, transparent);
+}
+.more-emoji {
+  font-size: 26px;
+}
+.more-text {
+  flex: 1;
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+.more-text b {
+  font-family: 'Fredoka', system-ui, sans-serif;
+  font-weight: 600;
+  font-size: 18px;
+}
+.more-text small {
+  color: var(--muted);
+  font-size: 13px;
+}
+.more-page .privacy-link {
+  justify-self: center;
 }

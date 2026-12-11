@@ -1,0 +1,10 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="64.35" height="32.89" viewBox="0 0 64.35 32.89" fill="none" xmlns="http://www.w3.org/2000/svg">
+<ellipse id="Reflected jelly light" cx="32.175" cy="16.445" rx="32.175" ry="16.445" fill="url(#paint0_radial_0_348)"/>
+<defs>
+<radialGradient id="paint0_radial_0_348" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(32.175 16.445) scale(32.175 16.445)">
+<stop stop-color="#FFF1F6" stop-opacity="0.22"/>
+<stop offset="0.52" stop-color="#FC99C3" stop-opacity="0.088"/>
+<stop offset="1" stop-color="#FC99C3" stop-opacity="0"/>
+</radialGradient>
+</defs>
+</svg>

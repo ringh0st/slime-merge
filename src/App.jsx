@@ -44,6 +44,7 @@ import SaveOffer from './components/SaveOffer.jsx';
 import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
+import MorePage from './components/MorePage.jsx';
 import InstallHelp from './components/InstallHelp.jsx';
 import WinterCalendar from './components/WinterCalendar.jsx';
 import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor } from './game/calendar.js';
@@ -111,7 +112,7 @@ const NEWS_VERSION = 5;
 /** The screens that cover the jar. */
 /** Screens opened from a tab's main page: they get a back arrow in the top bar (no ✕ or Back in the card). */
 const SUB_SCREENS = ['daily', 'season', 'calendar', 'account', 'news', 'install', 'stats'];
-const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats', 'calendar'];
+const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'account', 'records', 'daily', 'arena', 'install', 'stats', 'calendar', 'more'];
 
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
@@ -1272,13 +1273,13 @@ export default function App() {
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
-  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'arena', records: 'top', club: 'top' }[phase] ?? null);
+  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'more', more: 'more', records: 'top', club: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
     haptic('light');
     setCardFrom('home');
-    setPhase({ play: 'home', jars: 'jars', shop: 'shop', arena: 'arena', top: club ? 'club' : 'records' }[id]);
+    setPhase({ play: 'home', jars: 'jars', shop: 'shop', more: 'more', top: club ? 'club' : 'records' }[id]);
   };
   // A page reached from a tab has no Back; reached from a game-over card it goes back there.
   const tabBack = cardFrom === 'home' ? null : closeCard;
@@ -1361,7 +1362,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''}`}>
+    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${phase === 'home' ? 'arcade' : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
       {checkout && (
@@ -1801,7 +1802,6 @@ export default function App() {
               best={life.jarBest?.[jar.id] ?? 0}
               life={life}
               jar={jar}
-              hat={wornHat}
               dailyPlayed={dailyPlayed}
               passedBy={passedBy}
               target={club ? nextToBeat(clubRows, playerName) : null}
@@ -1835,6 +1835,7 @@ export default function App() {
               open={openCard}
             />
           )}
+          {phase === 'more' && <MorePage name={playerName} hat={wornHat} onHowTo={() => setIsHowToOpen(true)} open={(page) => openCard(page, 'more')} />}
           {phase === 'news' && (
             <div className="sheet">
               <div className="card news">

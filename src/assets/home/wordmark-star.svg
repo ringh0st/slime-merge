@@ -1,0 +1,26 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="40.6296" height="39.3262" viewBox="0 0 40.6296 39.3262" fill="none" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink">
+<g id="Wordmark gold star" filter="url(#filter0_d_0_17)">
+<use xlink:href="#stroke0_0_17" fill="url(#paint0_linear_0_17)"/>
+<mask id="stroke1_0_17" fill="white">
+<use xlink:href="#stroke0_0_17"/>
+</mask>
+<path d="M20.3148 6L24.8407 13.7706L33.6296 15.6738L27.6379 22.3794L28.5438 31.3262L20.3148 27.7L12.0858 31.3262L12.9917 22.3794L7 15.6738L15.7888 13.7706L20.3148 6Z" stroke-width="2" stroke="#FFE4A4" stroke-opacity="0.79" mask="url(#stroke1_0_17)"/>
+</g>
+<defs>
+<filter id="filter0_d_0_17" x="0" y="0" width="40.6296" height="39.3262" filterUnits="userSpaceOnUse" color-interpolation-filters="sRGB">
+<feFlood flood-opacity="0" result="BackgroundImageFix"/>
+<feColorMatrix in="SourceAlpha" type="matrix" values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 127 0" result="hardAlpha"/>
+<feOffset dy="1"/>
+<feGaussianBlur stdDeviation="3.5"/>
+<feColorMatrix type="matrix" values="0 0 0 0 0.988235 0 0 0 0 0.643137 0 0 0 0 0.294118 0 0 0 0.38 0"/>
+<feBlend mode="normal" in2="BackgroundImageFix" result="effect1_dropShadow_0_17"/>
+<feBlend mode="normal" in="SourceGraphic" in2="effect1_dropShadow_0_17" result="shape"/>
+</filter>
+<linearGradient id="paint0_linear_0_17" x1="20.3148" y1="6" x2="20.3148" y2="34" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF2AD"/>
+<stop offset="0.47" stop-color="#FFE17B"/>
+<stop offset="1" stop-color="#FFB855"/>
+</linearGradient>
+<path id="stroke0_0_17" d="M20.3148 6L24.8407 13.7706L33.6296 15.6738L27.6379 22.3794L28.5438 31.3262L20.3148 27.7L12.0858 31.3262L12.9917 22.3794L7 15.6738L15.7888 13.7706L20.3148 6Z"/>
+</defs>
+</svg>

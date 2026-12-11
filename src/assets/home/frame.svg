@@ -1,0 +1,15 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="390" height="370" viewBox="0 0 390 370" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="sky">
+<path id="Vector" d="M390 0H0V370H390V0Z" fill="url(#paint0_radial_0_1203)"/>
+</g>
+<defs>
+<radialGradient id="paint0_radial_0_1203" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(191.1 340.28) scale(327.6 357.42)">
+<stop stop-color="#FFE1EA"/>
+<stop offset="0.18" stop-color="#E9B0F1"/>
+<stop offset="0.4" stop-color="#AC79E4"/>
+<stop offset="0.62" stop-color="#714CC3"/>
+<stop offset="0.83" stop-color="#423084"/>
+<stop offset="1" stop-color="#261B54"/>
+</radialGradient>
+</defs>
+</svg>
