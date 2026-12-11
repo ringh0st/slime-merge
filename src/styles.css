@@ -7314,7 +7314,7 @@ body.gift-open .winter-cal .aurora {
 /* ================= The home page, from the owner's Figma design ("Slime Merge · Arcade Home") ================= */
 /* The pages (home, jars, shop, top, more and what they open) are always the violet night of the owner's design,
    whatever the theme; a game keeps the light or night look the player picked. */
-.app.arcade {
+.app.arcade:not(.day) {
   --ink: #fff5ff;
   --muted: #d9c3ee;
   --glass: rgba(82, 45, 124, 0.55);
@@ -7338,8 +7338,8 @@ body.gift-open .winter-cal .aurora {
 .app.arcade .backdrop::after {
   display: none;
 }
-.arcade-home .howto-chip,
-.arcade-home .install-chip {
+.arcade:not(.day) .arcade-home .howto-chip,
+.arcade:not(.day) .arcade-home .install-chip {
   color: #f2d9ff;
 }
 .arcade-home {
@@ -7991,4 +7991,86 @@ body.gift-open .winter-cal .aurora {
 }
 .more-page .privacy-link {
   justify-self: center;
+}
+
+/* ================= The same pages in daylight (light mode): a soft lavender morning over the castle ================= */
+.app.arcade.day .backdrop {
+  background: linear-gradient(180deg, #efe6ff, #fde9f4 55%, #f6efff);
+}
+.app.arcade.day .arcade-sky-art {
+  filter: brightness(1.55) saturate(0.85) contrast(0.82);
+}
+/* In daylight the sky also melts in at its top, so no edge shows under the player's bar */
+.app.arcade.day .arcade-sky {
+  -webkit-mask-image: linear-gradient(180deg, transparent 7%, #000 30%, #000 82%, transparent);
+  mask-image: linear-gradient(180deg, transparent 7%, #000 30%, #000 82%, transparent);
+}
+.app.arcade.day .arcade-sky-blend {
+  background: linear-gradient(180deg, #efe6ff 0%, rgba(239, 230, 255, 0.55) 10%, rgba(239, 230, 255, 0) 26%, rgba(250, 236, 248, 0) 62%, rgba(250, 236, 248, 0.75) 88%, #faecf8 100%);
+}
+.app.arcade.day .hero-flake i {
+  background: #b99cf0;
+}
+.app.arcade.day .arcade-wordmark {
+  text-shadow:
+    0 1.43cqw 0.46cqw #5a2f9c,
+    0 2.29cqw 1.71cqw rgba(90, 47, 156, 0.35),
+    0 0.29cqw 3.43cqw rgba(217, 108, 250, 0.45);
+}
+.app.arcade.day .arcade-play {
+  box-shadow:
+    0 1px 20px rgba(167, 249, 82, 0.3),
+    0 10px 16px -4px rgba(90, 60, 140, 0.35),
+    0 5px 0 #528c36;
+}
+.app.arcade.day .arcade-under {
+  color: var(--muted);
+}
+.app.arcade.day .arcade-chip.chip-btn {
+  border-color: var(--line);
+  background: var(--glass-strong);
+  color: var(--accent-deep);
+}
+/* Cards turn to white jelly with lavender edges; the pictures and buttons keep their colours */
+.app.arcade.day .arcade-daily {
+  border-color: #e6d6fb;
+  background: linear-gradient(180deg, #ffffff, #f5ecfe);
+  box-shadow: 0 8px 18px -10px rgba(110, 70, 180, 0.35);
+  color: var(--ink);
+}
+.app.arcade.day .arcade-daily-text b {
+  color: #b2459d;
+}
+.app.arcade.day .arcade-daily-text small {
+  color: var(--muted);
+}
+.app.arcade.day .arcade-open.done {
+  background: linear-gradient(180deg, #efe3ff, #dcc8fb);
+  color: #5b3394;
+}
+.app.arcade.day .arcade-events {
+  border-color: #e6d6fb;
+  background: linear-gradient(180deg, #ffffff, #f3eafe);
+  box-shadow: 0 8px 18px -10px rgba(110, 70, 180, 0.35);
+}
+.app.arcade.day .arcade-events-head {
+  color: var(--ink);
+}
+/* The tab tray in daylight: frosted white, lavender pictures, the tab you're on still glows pink */
+.app.arcade.day .tab-bar {
+  border-color: #e6d6fb;
+  background: linear-gradient(180deg, #ffffff, #f5ecfe);
+  box-shadow: 0 -10px 30px -14px rgba(110, 70, 180, 0.4);
+}
+.app.arcade.day .tab-item {
+  color: #7a5fa6;
+}
+.app.arcade.day .tab-item:not(.on) .tab-art img {
+  filter: brightness(0.62) saturate(1.6);
+}
+.app.arcade.day .tab-item.on {
+  color: #fff;
+}
+.app.arcade.day .tab-dot {
+  box-shadow: 0 0 0 2px #fff;
 }

@@ -119,7 +119,7 @@ export default function Home({ best, life, jar, dailyPlayed, passedBy, target, n
         <img className="arcade-daily-art" src={dailyJarArt} alt="" aria-hidden="true" />
         <span className="arcade-daily-text">
           <b>Daily Jar</b>
-          <small>{todayScore == null ? `Today: ${jarForDay(today).name} · play for a reward!` : `Done today · ${todayScore.toLocaleString()} points`}</small>
+          <small>{todayScore == null ? `${jarForDay(today).name} today · play for goo` : `Done today · ${todayScore.toLocaleString()} points`}</small>
           {(streak > 1 || freezes > 0) && (
             <span className="arcade-daily-chips">
               {streak > 1 && <i className="streak-chip">{streak} days in a row</i>}

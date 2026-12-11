@@ -1362,7 +1362,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${PAGES.includes(phase) ? 'arcade' : ''}`}>
+    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${PAGES.includes(phase) ? `arcade ${theme === 'dark' ? '' : 'day'}` : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
       {checkout && (
