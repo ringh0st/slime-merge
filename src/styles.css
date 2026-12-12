@@ -7367,6 +7367,13 @@ body.gift-open .winter-cal .aurora {
 .arcade-home {
   overflow-x: clip;
 }
+/* On the tab pages the page only scrolls up and down: no sideways drag and no stretchy bounce past its ends
+   (owner's TestFlight video: the whole home page slid around under her finger). */
+.app.arcade .page {
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
+}
 .arcade-sky-art {
   position: absolute;
   inset: 0;
