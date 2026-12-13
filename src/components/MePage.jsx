@@ -3,6 +3,7 @@ import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
 import Account from './Account.jsx';
 import AgeAsk from './AgeAsk.jsx';
+import AvatarPicker from './AvatarPicker.jsx';
 import { levelFor } from '../game/level.js';
 
 /**
@@ -12,15 +13,18 @@ import { levelFor } from '../game/level.js';
  * @param account { user, isReady } or null (no sign-in: the staging copy)
  * @param age 'child' | 'older' | null
  */
-export default function MePage({ name, onName, isNameTaken, hat, life, account, age, onAge, onFixAge, onClose }) {
+export default function MePage({ name, onName, isNameTaken, hat, onHat, hats = [], discovered = 4, avatar = { tier: 3, golden: false }, onAvatar, life, account, age, onAge, onFixAge, onClose }) {
   const { level } = levelFor(life.points);
   const [isAsking, setIsAsking] = useState(false);
   const isSignedIn = Boolean(account?.user);
   const canSignIn = account?.isReady;
   return (
     <div className="card me-page">
-      <SlimeIcon tier={5} hat={hat} size={96} />
+      <div className="me-avatar">
+        <SlimeIcon tier={avatar.tier} golden={avatar.golden} hat={hat} size={104} />
+      </div>
       <Nickname name={name} onChange={onName} isTaken={isNameTaken} age={age} onAge={onAge} />
+      <AvatarPicker avatar={avatar} onAvatar={onAvatar} discovered={discovered} goldens={life.goldens ?? []} hats={hats} hat={hat} onHat={onHat} />
       <ul className="me-stats">
         <li>
           <b>{level}</b>

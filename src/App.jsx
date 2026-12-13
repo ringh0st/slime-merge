@@ -242,6 +242,7 @@ export default function App() {
     return { ...EMPTY_LIFE, points: before, best: before, ...store.get('slime.life', {}) };
   });
   const [hat, setHat] = useState(() => store.get('slime.hat', null));
+  const [avatar, setAvatar] = useState({ tier: 3, golden: false });
   const [jarId, setJarId] = useState(() => store.get('slime.jar', 'classic'));
   // The jar of the normal game being played or just finished (a friend's challenge: the friend's jar). It stays that
   // game's jar even if another one is picked meanwhile: a pick is for the next game (owner: a game left open in one
@@ -1989,7 +1990,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} onHat={pickHat} hats={myHats} discovered={discovered} avatar={avatar} onAvatar={setAvatar} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (
