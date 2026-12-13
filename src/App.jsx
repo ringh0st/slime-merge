@@ -242,7 +242,9 @@ export default function App() {
     return { ...EMPTY_LIFE, points: before, best: before, ...store.get('slime.life', {}) };
   });
   const [hat, setHat] = useState(() => store.get('slime.hat', null));
-  const [avatar, setAvatar] = useState({ tier: 3, golden: false });
+  // The player's picture: which slime they are (owner: change it on the Me page with the name). Shown in the top bar,
+  // on the Me page, in the Arena and beside their name on the boards.
+  const [savedAvatar, setSavedAvatar] = useState(() => store.get('slime.avatar', null));
   const [jarId, setJarId] = useState(() => store.get('slime.jar', 'classic'));
   // The jar of the normal game being played or just finished (a friend's challenge: the friend's jar). It stays that
   // game's jar even if another one is picked meanwhile: a pick is for the next game (owner: a game left open in one
@@ -366,6 +368,11 @@ export default function App() {
   const [combo, setCombo] = useState({ n: 0, id: 0 });
   const [danger, setDanger] = useState(0);
   const [discovered, setDiscovered] = useState(() => store.get('slime.discovered', 4));
+  const pickAvatar = (next) => {
+    sfx.click();
+    setSavedAvatar(next);
+    store.set('slime.avatar', next);
+  };
   // Sound effects and music have their own switches (the old single mute turned both off).
   // The opening screen, once per start of the app (not on the owner's numbers page).
   const [isSplashUp, setIsSplashUp] = useState(() => !new URLSearchParams(window.location.search).has('stats'));
@@ -562,6 +569,8 @@ export default function App() {
   // Hats: from the Book's goals, and bought in the shop or won on the season track.
   const myHats = [...unlockedHats(life), ...ownedHats(owned)];
   const wornHat = myHats.includes(hat) ? hat : null;
+  // A slime they have found (a golden one only once found), else Jelly, the slime every player starts with.
+  const avatar = savedAvatar && (savedAvatar.golden ? (life.goldens ?? []).includes(savedAvatar.tier) : savedAvatar.tier <= discovered) ? savedAvatar : { tier: 3, golden: false };
   const frozenDays = freezeLog(extras.freezes).days;
   const season = seasonAt();
   const seasonNow = seasonLog(extras.season, season);
@@ -600,7 +609,7 @@ export default function App() {
     if (!playerName || result.score < 1 || result.twist || savedResult.current === result) return;
     savedResult.current = result;
     setAutoSave('saving');
-    saveScore(playerName, result.score, { club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
+    saveScore(playerName, result.score, { club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
       .then(() => {
         setSaved(true);
         setAutoSave(null);
@@ -665,7 +674,7 @@ export default function App() {
     // Only with the ticket of the game that made it (slime.bestTicket, kept when a game sets the Best).
     const proof = store.get('slime.bestTicket', null);
     if (proof?.score !== best || !proof.game) return;
-    saveScore(playerName, best, { club, top: discovered, hat: wornHat, game: proof.game, drops: proof.drops })
+    saveScore(playerName, best, { club, top: avatar.tier, hat: wornHat, game: proof.game, drops: proof.drops })
       .then(() => {
         store.set('slime.boardBest', { ...onBoard, [playerName]: best });
         setBoardStamp((n) => n + 1);
@@ -1488,7 +1497,7 @@ export default function App() {
               <SaveScore
                 score={result.score}
                 initialName={playerName}
-                extras={{ club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar }}
+                extras={{ club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar }}
                 onSaved={(name) => {
                   // Typed here the first time (or after a failed save): from now on it saves by itself.
                   savedResult.current = result;
@@ -1541,6 +1550,7 @@ export default function App() {
             stars={countJarStars(life.jarBest ?? {}, life.jarTop ?? {})}
             goo={goo}
             hat={wornHat}
+            avatar={avatar}
             onMe={() => openCard('account', phase)}
             onStars={() => openTab('jars')}
             onGoo={() => {
@@ -1843,7 +1853,7 @@ export default function App() {
               open={openCard}
             />
           )}
-          {phase === 'more' && <MorePage name={playerName} hat={wornHat} onHowTo={() => setIsHowToOpen(true)} open={(page) => openCard(page, 'more')} />}
+          {phase === 'more' && <MorePage name={playerName} hat={wornHat} avatar={avatar} onHowTo={() => setIsHowToOpen(true)} open={(page) => openCard(page, 'more')} />}
           {phase === 'news' && (
             <div className="sheet">
               <div className="card news">
@@ -1914,7 +1924,7 @@ export default function App() {
                 <ArenaSoon hat={wornHat} />
               ) : (
               <Arena
-                me={{ name: playerName, hat: wornHat }}
+                me={{ name: playerName, hat: wornHat, avatar }}
                 onClose={tabBack}
                 onMatch={setIsArenaMatch}
                 onResult={({ outcome, points, match }) => {
@@ -1990,7 +2000,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} onHat={pickHat} hats={myHats} discovered={discovered} avatar={avatar} onAvatar={setAvatar} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} onHat={pickHat} hats={myHats} discovered={discovered} avatar={avatar} onAvatar={pickAvatar} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (

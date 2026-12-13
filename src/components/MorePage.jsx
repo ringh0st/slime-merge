@@ -23,7 +23,7 @@ const Chevron = (
  * the slime book, how to play, adding the game to the Home Screen, and the privacy policy.
  * @param open opens a page from here, so its back arrow comes back to More
  */
-export default function MorePage({ name, hat, onHowTo, open }) {
+export default function MorePage({ name, hat, avatar = { tier: 3, golden: false }, onHowTo, open }) {
   const rows = [
     {
       id: 'arena',
@@ -33,7 +33,7 @@ export default function MorePage({ name, hat, onHowTo, open }) {
     },
     {
       id: 'account',
-      art: <SlimeIcon tier={3} size={40} hat={hat} />,
+      art: <SlimeIcon tier={avatar.tier} golden={avatar.golden} size={40} hat={hat} />,
       title: name || 'Me',
       text: 'Your name, your progress, saving it',
     },

@@ -3,7 +3,7 @@
 import { countJarStars } from './goals.js';
 
 /** The progress kept in an account: localStorage keys (without the `slime.` prefix). */
-export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news', 'season', 'weekly', 'freezes', 'twist', 'shelf', 'gooBoughtSeen', 'nameKey', 'calendar'];
+export const SAVE_KEYS = ['life', 'best', 'goo', 'owned', 'discovered', 'daily', 'tasks', 'level', 'hat', 'avatar', 'palette', 'face', 'jar', 'name', 'club', 'seenSpecials', 'coached', 'news', 'season', 'weekly', 'freezes', 'twist', 'shelf', 'gooBoughtSeen', 'nameKey', 'calendar'];
 
 const maxOf = (a, b) => Math.max(Number(a) || 0, Number(b) || 0);
 const union = (a, b) => [...new Set([...(a ?? []), ...(b ?? [])])];
@@ -65,6 +65,7 @@ export function combineSaves(mine = {}, theirs = {}) {
     tasks: combineTasks(mine.tasks, theirs.tasks),
     level: maxOf(mine.level, theirs.level) || 1,
     hat: pick('hat'),
+    avatar: pick('avatar'),
     palette: pick('palette'),
     face: pick('face'),
     jar: pick('jar'),
