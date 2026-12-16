@@ -7,38 +7,34 @@
 // A guest: the goo goes straight onto this phone, like all a guest's goo (StoreKit has already checked the payment).
 // Either way Apple is told it was delivered only after the goo is in, and a purchase paid but not delivered (the app
 // closed, no network) waits on the phone and is delivered the next time the app opens.
-import { Capacitor } from "@capacitor/core";
-import { supabase } from "./account.js";
-import { store } from "./storage.js";
-import { GOO_PACKS } from "./purchases.js";
+import { Capacitor } from '@capacitor/core';
+import { supabase } from './account.js';
+import { store } from './storage.js';
+import { GOO_PACKS } from './purchases.js';
 
 /** The iPhone app sells goo through Apple (Android would need Google Play's own billing, not set up yet). */
-export const canBuyInApp = Capacitor.getPlatform() === "ios";
+export const canBuyInApp = Capacitor.getPlatform() === 'ios';
 
-const BUNDLE_ID = "com.ringh0st.slimemerge";
+const BUNDLE_ID = 'com.ringh0st.slimemerge';
 
 /** Goo pack → App Store product. Must match GOO_PACK_FOR_PRODUCT in prism's supabase/functions/_shared/appStore.ts. */
 export const APPLE_GOO_PRODUCTS = {
-  "goo-1000": "com.ringh0st.slimemerge.goo1000",
-  "goo-6000": "com.ringh0st.slimemerge.goo6000",
-  "goo-13000": "com.ringh0st.slimemerge.goo13000",
+  'goo-1000': 'com.ringh0st.slimemerge.goo1000',
+  'goo-6000': 'com.ringh0st.slimemerge.goo6000',
+  'goo-13000': 'com.ringh0st.slimemerge.goo13000',
 };
 
-const packOfProduct = (productId) =>
-  Object.keys(APPLE_GOO_PRODUCTS).find(
-    (id) => APPLE_GOO_PRODUCTS[id] === productId
-  );
-const gooOfPack = (packId) =>
-  GOO_PACKS.find((pack) => pack.id === packId)?.goo ?? 0;
+const packOfProduct = (productId) => Object.keys(APPLE_GOO_PRODUCTS).find((id) => APPLE_GOO_PRODUCTS[id] === productId);
+const gooOfPack = (packId) => GOO_PACKS.find((pack) => pack.id === packId)?.goo ?? 0;
 
 // Guest purchases already put on this phone (so one can't be added twice if telling Apple failed).
-const DELIVERED_KEY = "slime.appleGooDelivered";
+const DELIVERED_KEY = 'slime.appleGooDelivered';
 
 // The StoreKit plugin is only loaded in the app, and only when the shop needs it.
 let plugin = null;
 async function appStore() {
   if (!plugin) {
-    const { NativePurchases } = await import("@capgo/native-purchases");
+    const { NativePurchases } = await import('@capgo/native-purchases');
     // Nothing is marked as delivered until the goo is in.
     await NativePurchases.configure({ autoFinishTransactions: false });
     plugin = NativePurchases;
@@ -48,18 +44,9 @@ async function appStore() {
 
 /** Each pack's price as the App Store shows it in the player's own currency: { 'goo-1000': '0,99 €', … }. */
 export async function fetchApplePrices() {
-  const { products } = await (
-    await appStore()
-  ).getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) });
-  const priceOf = Object.fromEntries(
-    products.map((product) => [product.identifier, product.priceString])
-  );
-  return Object.fromEntries(
-    Object.entries(APPLE_GOO_PRODUCTS).map(([packId, productId]) => [
-      packId,
-      priceOf[productId],
-    ])
-  );
+  const { products } = await (await appStore()).getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) });
+  const priceOf = Object.fromEntries(products.map((product) => [product.identifier, product.priceString]));
+  return Object.fromEntries(Object.entries(APPLE_GOO_PRODUCTS).map(([packId, productId]) => [packId, priceOf[productId]]));
 }
 
 /**
@@ -72,27 +59,22 @@ async function deliver(transaction, userId, addGoo) {
   let where;
   if (userId) {
     // The server credits the account the purchase was stamped with; the game then collects it (collectBoughtGoo).
-    const { data, error } = await supabase.functions.invoke("apple-purchase", {
+    const { data, error } = await supabase.functions.invoke('apple-purchase', {
       body: { transactionId: transaction.transactionId, bundleId: BUNDLE_ID },
     });
     if (error || !data?.granted) return null;
-    where = "account";
+    where = 'account';
   } else {
     // Bought for an account, then signed out before it arrived: it waits for that sign-in.
     if (transaction.appAccountToken) return null;
     const delivered = store.get(DELIVERED_KEY, []);
     if (!delivered.includes(transaction.transactionId)) {
       addGoo(gooOfPack(packId));
-      store.set(
-        DELIVERED_KEY,
-        [...delivered, transaction.transactionId].slice(-50)
-      );
+      store.set(DELIVERED_KEY, [...delivered, transaction.transactionId].slice(-50));
     }
-    where = "phone";
+    where = 'phone';
   }
-  await (await appStore())
-    .finishTransaction({ transactionId: transaction.transactionId })
-    .catch(() => {});
+  await (await appStore()).finishTransaction({ transactionId: transaction.transactionId }).catch(() => {});
   return where;
 }
 
@@ -114,16 +96,11 @@ export async function buyGooInApp(packId, userId, addGoo) {
       autoAcknowledgePurchases: false,
     });
   } catch (error) {
-    if (/cancel/i.test(error?.message ?? "")) return null;
-    return { problem: "The purchase didn’t go through. You were not charged." };
+    if (/cancel/i.test(error?.message ?? '')) return null;
+    return { problem: 'The purchase didn’t go through. You were not charged.' };
   }
   const where = await deliver(transaction, userId, addGoo);
-  return where
-    ? { where }
-    : {
-        problem:
-          "Your payment went through, but the goo is late. It arrives when you open the app again.",
-      };
+  return where ? { where } : { problem: 'Your payment went through, but the goo is late. It arrives when you open the app again.' };
 }
 
 /**
@@ -136,7 +113,7 @@ export async function deliverWaitingApplePurchases(userId, addGoo) {
   let toAccount = false;
   for (const transaction of transactions) {
     const where = await deliver(transaction, userId, addGoo).catch(() => null);
-    if (where === "account") toAccount = true;
+    if (where === 'account') toAccount = true;
   }
   return toAccount;
 }
