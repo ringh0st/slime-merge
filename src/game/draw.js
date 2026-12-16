@@ -26,6 +26,33 @@ function shades(color) {
   return s;
 }
 
+// The soft shadow under a slime, drawn once per size and reused. A canvas blur (shadowBlur) on every slime in every
+// frame made phones hot (a player's iPhone 16 Pro after 3 minutes).
+const shadowSprites = new Map();
+function shadowSprite(r, px) {
+  const key = `${Math.round(r * 2)}:${Math.round(px * 4)}`;
+  let sprite = shadowSprites.get(key);
+  if (!sprite) {
+    const rad = (Math.round(r * 2) / 2) * px;
+    const blur = rad * 0.45;
+    const size = Math.ceil(2 * rad + 3 * blur);
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    const g = canvas.getContext('2d');
+    // Only the shadow: the disc is drawn outside the canvas and its shadow is thrown back in.
+    g.shadowColor = 'rgba(50,25,90,0.25)';
+    g.shadowBlur = blur;
+    g.shadowOffsetX = size;
+    g.beginPath();
+    g.arc(size / 2 - size, size / 2, rad, 0, Math.PI * 2);
+    g.fill();
+    if (shadowSprites.size > 120) shadowSprites.clear();
+    sprite = { canvas, size: size / px };
+    shadowSprites.set(key, sprite);
+  }
+  return sprite;
+}
+
 function blobPath(ctx, r, t, seed, wob) {
   const N = 30;
   const pts = [];
@@ -486,6 +513,8 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
   ctx.scale(1 + j, 1 - j);
 
   // Body with a soft drop shadow
+  const shadow = shadowSprite(r, px);
+  ctx.drawImage(shadow.canvas, -shadow.size / 2, -shadow.size / 2 + r * 0.16, shadow.size, shadow.size);
   blobPath(ctx, r, t, seed, rock ? 0.05 : 0.02);
   const g = ctx.createRadialGradient(-r * 0.35, -r * 0.42, r * 0.05, 0, 0, r * 1.1);
   g.addColorStop(0, s.light);
@@ -498,11 +527,7 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
     ['#FF9CC6', '#FFD45E', '#7EE8C7', '#7CC8FF', '#C285FF'].forEach((color, i) => band.addColorStop(i / 4, color));
     ctx.fillStyle = band;
   } else ctx.fillStyle = g;
-  ctx.shadowColor = 'rgba(50,25,90,0.25)';
-  ctx.shadowBlur = r * 0.45 * px;
-  ctx.shadowOffsetY = r * 0.16 * px;
   ctx.fill();
-  ctx.shadowColor = 'transparent';
 
   // Bounce light on the lower edge, clipped to the body
   ctx.save();

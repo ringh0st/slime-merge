@@ -34,7 +34,8 @@ import ArenaSoon from './components/ArenaSoon.jsx';
 import { WIN_GOO, WEEKLY_PRIZES, claimArenaPrize, saveArenaResult } from './arena.js';
 import Snowfall from './components/Snowfall.jsx';
 import { isWinter } from './winter.js';
-import { buyGoo, collectBoughtGoo } from './purchases.js';
+import { buyGoo, collectBoughtGoo, GOO_PACKS } from './purchases.js';
+import { buyGooInApp, canBuyInApp, deliverWaitingApplePurchases } from './applePurchases.js';
 import FreezeIcon from './components/FreezeIcon.jsx';
 import { wearLook, wornLook } from './looks.js';
 import JarPicker from './components/JarPicker.jsx';
@@ -62,7 +63,8 @@ import { isArenaOpen, isStaging } from './stage.js';
 /** Sign-in: on the website and in the store apps, not on the staging copy (it never touches real accounts). */
 const hasAccounts = !isStaging;
 /** Goo for real money: on the website only (in the store apps it would have to be the stores' own purchases). */
-const canSellGoo = !isNative && !isStaging;
+// Goo for money: the website's checkout, or Apple's in-app purchases in the iPhone app (not in the Android app yet).
+const canSellGoo = (!isNative || canBuyInApp) && !isStaging;
 import { store } from './storage.js';
 import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore, startGame } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
@@ -242,6 +244,9 @@ export default function App() {
     return { ...EMPTY_LIFE, points: before, best: before, ...store.get('slime.life', {}) };
   });
   const [hat, setHat] = useState(() => store.get('slime.hat', null));
+  // The player's picture: which slime they are (owner: change it on the Me page with the name). Shown in the top bar,
+  // on the Me page, in the Arena and beside their name on the boards.
+  const [savedAvatar, setSavedAvatar] = useState(() => store.get('slime.avatar', null));
   const [jarId, setJarId] = useState(() => store.get('slime.jar', 'classic'));
   // The jar of the normal game being played or just finished (a friend's challenge: the friend's jar). It stays that
   // game's jar even if another one is picked meanwhile: a pick is for the next game (owner: a game left open in one
@@ -309,6 +314,32 @@ export default function App() {
     if (found) window.history.replaceState(null, '', window.location.pathname + window.location.search);
     return found;
   });
+  /** Adds (or, for a refund, takes) goo on this phone. */
+  const addGooHere = (n) =>
+    setGoo((g) => {
+      store.set('slime.goo', Math.max(0, g + n));
+      return Math.max(0, g + n);
+    });
+  /** Collects goo bought onto the account and, when some came, shows it arriving. */
+  const collectNow = (userId) =>
+    collectBoughtGoo(userId, addGooHere).then((change) => {
+      if (change > 0) {
+        setCheckout({ status: 'arrived', goo: change });
+        sfx.discover();
+        haptic('success');
+        setTimeout(() => pushSave(userId), 300);
+      }
+      return change;
+    });
+  // iPhone app: a purchase paid but not delivered (the app closed, no network) is delivered when the app opens or
+  // the player signs in (applePurchases.js).
+  useEffect(() => {
+    if (!canBuyInApp || !account.isReady) return;
+    const userId = account.user?.id ?? null;
+    deliverWaitingApplePurchases(userId, addGooHere)
+      .then((toAccount) => toAccount && collectNow(userId))
+      .catch(() => {});
+  }, [account.user?.id, account.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
   // Goo bought with real money (purchases.js): collected when signed in, and while the thanks card waits for it.
   useEffect(() => {
     const userId = account.user?.id;
@@ -317,15 +348,10 @@ export default function App() {
       if (account.isReady && checkout?.status === 'waiting') setCheckout({ status: 'late' });
       return undefined;
     }
-    const addGoo = (n) =>
-      setGoo((g) => {
-        store.set('slime.goo', Math.max(0, g + n));
-        return Math.max(0, g + n);
-      });
     let tries = 0;
     let timer = 0;
     const look = () =>
-      collectBoughtGoo(userId, addGoo).then((change) => {
+      collectBoughtGoo(userId, addGooHere).then((change) => {
         if (change > 0) {
           setCheckout({ status: 'arrived', goo: change });
           sfx.discover();
@@ -365,6 +391,11 @@ export default function App() {
   const [combo, setCombo] = useState({ n: 0, id: 0 });
   const [danger, setDanger] = useState(0);
   const [discovered, setDiscovered] = useState(() => store.get('slime.discovered', 4));
+  const pickAvatar = (next) => {
+    sfx.click();
+    setSavedAvatar(next);
+    store.set('slime.avatar', next);
+  };
   // Sound effects and music have their own switches (the old single mute turned both off).
   // The opening screen, once per start of the app (not on the owner's numbers page).
   const [isSplashUp, setIsSplashUp] = useState(() => !new URLSearchParams(window.location.search).has('stats'));
@@ -536,7 +567,11 @@ export default function App() {
   const calendarCard = calendarPreview || isCalendarTime(calendarToday, calendarLog(calendarSaved).opened)
     ? { waiting: doorsWaiting(calendarNow, calendarToday).length, left: daysToNewYear(calendarToday) }
     : null;
-  const closeCard = () => setPhase(cardFrom);
+  // Back goes where the screen was opened from. The cards on Home (the daily jar, the season, the countdown, Add to
+  // Home Screen) always go back Home unless a game's card or More opened them: on a phone the daily jar's back once
+  // landed on Jars (owner's video), so these never trust an older place.
+  const HOME_CARDS = ['daily', 'season', 'calendar', 'install'];
+  const closeCard = () => setPhase(HOME_CARDS.includes(phase) && !['over', 'more'].includes(cardFrom) ? 'home' : cardFrom);
 
   // Kept in refs so the game's callbacks (made once) always see the latest.
   const lifeRef = useRef(life);
@@ -557,6 +592,8 @@ export default function App() {
   // Hats: from the Book's goals, and bought in the shop or won on the season track.
   const myHats = [...unlockedHats(life), ...ownedHats(owned)];
   const wornHat = myHats.includes(hat) ? hat : null;
+  // A slime they have found (a golden one only once found), else Jelly, the slime every player starts with.
+  const avatar = savedAvatar && (savedAvatar.golden ? (life.goldens ?? []).includes(savedAvatar.tier) : savedAvatar.tier <= discovered) ? savedAvatar : { tier: 3, golden: false };
   const frozenDays = freezeLog(extras.freezes).days;
   const season = seasonAt();
   const seasonNow = seasonLog(extras.season, season);
@@ -595,7 +632,7 @@ export default function App() {
     if (!playerName || result.score < 1 || result.twist || savedResult.current === result) return;
     savedResult.current = result;
     setAutoSave('saving');
-    saveScore(playerName, result.score, { club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
+    saveScore(playerName, result.score, { club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
       .then(() => {
         setSaved(true);
         setAutoSave(null);
@@ -660,7 +697,7 @@ export default function App() {
     // Only with the ticket of the game that made it (slime.bestTicket, kept when a game sets the Best).
     const proof = store.get('slime.bestTicket', null);
     if (proof?.score !== best || !proof.game) return;
-    saveScore(playerName, best, { club, top: discovered, hat: wornHat, game: proof.game, drops: proof.drops })
+    saveScore(playerName, best, { club, top: avatar.tier, hat: wornHat, game: proof.game, drops: proof.drops })
       .then(() => {
         store.set('slime.boardBest', { ...onBoard, [playerName]: best });
         setBoardStamp((n) => n + 1);
@@ -1273,7 +1310,7 @@ export default function App() {
   const [winter] = useState(isWinter);
   // The tab bar on the pages (not in a game, the arena, the first "What's new" or the owner's page).
   // The Arena hides the bar while a match is on, so it can't be left by a stray tap.
-  const tab = phase === 'arena' && isArenaMatch ? null : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'more', more: 'more', records: 'top', club: 'top' }[phase] ?? null);
+  const tab = phase === 'arena' && isArenaMatch ? null : phase === 'book' && cardFrom === 'more' ? 'more' : ({ home: 'play', daily: 'play', season: 'play', calendar: 'play', jars: 'jars', book: 'jars', shop: 'shop', arena: 'more', more: 'more', records: 'top', club: 'top' }[phase] ?? null);
   const openTab = (id) => {
     if (id === tab && phase !== 'daily' && phase !== 'season' && phase !== 'account') return;
     sfx.click();
@@ -1283,6 +1320,8 @@ export default function App() {
   };
   // A page reached from a tab has no Back; reached from a game-over card it goes back there.
   const tabBack = cardFrom === 'home' ? null : closeCard;
+  // Screens with a back arrow in the top bar: those opened from a tab's page, and those opened from More's list.
+  const hasBack = SUB_SCREENS.includes(phase) || (cardFrom === 'more' && phase !== 'more' && !(phase === 'arena' && isArenaMatch));
   // Dots: something new waits on a tab (seen counts kept on the device, cleared by visiting the tab).
   const openJarCount = JARS.filter((j) => isJarOpen(j, life.points)).length;
   const hatCount = unlockedHats(life).length + (life.goldens ?? []).length;
@@ -1362,7 +1401,7 @@ export default function App() {
   };
 
   return (
-    <div className={`app ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${PAGES.includes(phase) ? `arcade ${theme === 'dark' ? '' : 'day'}` : ''}`}>
+    <div className={`app ${isGameShown ? 'in-game' : ''} ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${PAGES.includes(phase) ? `arcade ${theme === 'dark' ? '' : 'day'}` : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
       {checkout && (
@@ -1481,7 +1520,7 @@ export default function App() {
               <SaveScore
                 score={result.score}
                 initialName={playerName}
-                extras={{ club, daily: result.daily, top: result.top, hat: wornHat, jar: result.jar }}
+                extras={{ club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar }}
                 onSaved={(name) => {
                   // Typed here the first time (or after a failed save): from now on it saves by itself.
                   savedResult.current = result;
@@ -1526,7 +1565,7 @@ export default function App() {
 
       {/* On a tab's page the top is the player's bar (owner's picture: their slime, name and level, stars and goo,
           one gear); in a game and on screens opened from a tab it stays the row of small buttons. */}
-      {tab && !SUB_SCREENS.includes(phase) ? (
+      {tab && !hasBack ? (
         <header className="topbar player-top">
           <PlayerBar
             name={playerName || 'Me'}
@@ -1534,6 +1573,7 @@ export default function App() {
             stars={countJarStars(life.jarBest ?? {}, life.jarTop ?? {})}
             goo={goo}
             hat={wornHat}
+            avatar={avatar}
             onMe={() => openCard('account', phase)}
             onStars={() => openTab('jars')}
             onGoo={() => {
@@ -1558,8 +1598,9 @@ export default function App() {
         <div className="actions">
           {/* How to get back (owner: "no need for x or back in the main page of each tab, only if inside that tab we
               move to a different screen like the game"): a tab's main page has nothing (the tab bar is the way
-              around); a screen opened from it has a back arrow to where it came from; a game has Home. */}
-          {SUB_SCREENS.includes(phase) ? (
+              around); a screen opened from it (or from More: the Arena, the Slime book) has a back arrow to where it came from;
+              a game has Home. */}
+          {hasBack ? (
             <button className="icon-btn" onClick={closeCard} aria-label="Back">
               {Icon.back}
             </button>
@@ -1835,7 +1876,7 @@ export default function App() {
               open={openCard}
             />
           )}
-          {phase === 'more' && <MorePage name={playerName} hat={wornHat} onHowTo={() => setIsHowToOpen(true)} open={(page) => openCard(page, 'more')} />}
+          {phase === 'more' && <MorePage name={playerName} hat={wornHat} avatar={avatar} onHowTo={() => setIsHowToOpen(true)} open={(page) => openCard(page, 'more')} />}
           {phase === 'news' && (
             <div className="sheet">
               <div className="card news">
@@ -1906,7 +1947,7 @@ export default function App() {
                 <ArenaSoon hat={wornHat} />
               ) : (
               <Arena
-                me={{ name: playerName, hat: wornHat }}
+                me={{ name: playerName, hat: wornHat, avatar }}
                 onClose={tabBack}
                 onMatch={setIsArenaMatch}
                 onResult={({ outcome, points, match }) => {
@@ -1982,7 +2023,7 @@ export default function App() {
           )}
           {phase === 'account' && (
             <div className="sheet">
-              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
+              <MePage name={playerName} onName={pickName} isNameTaken={isNameTaken} hat={wornHat} onHat={pickHat} hats={myHats} discovered={discovered} avatar={avatar} onAvatar={pickAvatar} life={life} account={hasAccounts ? account : null} age={age} onAge={answerAge} onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null} onClose={closeCard} />
             </div>
           )}
           {phase === 'shop' && (
@@ -2000,9 +2041,22 @@ export default function App() {
                 canBuyGoo={canSellGoo && age !== 'child'}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
-                onBuyGoo={(id) => {
+                inApp={canBuyInApp}
+                onBuyGoo={async (id) => {
                   track('goo_pack', id);
-                  return buyGoo(id);
+                  if (!canBuyInApp) return buyGoo(id);
+                  // Apple's payment sheet; a guest's goo goes onto this phone, an account's onto the account.
+                  const userId = account.user?.id ?? null;
+                  const result = await buyGooInApp(id, userId, addGooHere);
+                  if (!result) return null;
+                  if (result.problem) return result.problem;
+                  if (result.where === 'account') await collectNow(userId);
+                  else {
+                    setCheckout({ status: 'arrived', goo: GOO_PACKS.find((pack) => pack.id === id)?.goo ?? 0 });
+                    sfx.discover();
+                    haptic('success');
+                  }
+                  return null;
                 }}
                 onBuyFreeze={() => {
                   const held = freezeLog(extras.freezes).held;

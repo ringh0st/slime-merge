@@ -162,7 +162,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
       {(isMatch || arena.status === 'done') && arena.foe && (
         <div className="arena-board attack">
           <span className="arena-side">
-            <SlimeIcon tier={5} hat={me.hat} size={38} />
+            <SlimeIcon tier={me.avatar?.tier ?? 3} golden={me.avatar?.golden} hat={me.hat} size={38} />
             <span>
               <small>{me.name || 'You'}</small>
               <b>{arena.scores.me.toLocaleString()}</b>
@@ -292,7 +292,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
         <div className="card arena-home">
           <h2>Finding a player…</h2>
           <div className="arena-search" aria-hidden="true">
-            <SlimeIcon tier={5} hat={me.hat} size={56} />
+            <SlimeIcon tier={me.avatar?.tier ?? 3} golden={me.avatar?.golden} hat={me.hat} size={56} />
             <span className="arena-dots">
               <i />
               <i />

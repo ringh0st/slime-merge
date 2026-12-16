@@ -13,12 +13,12 @@ const shortCount = (n) => (n < 100000 ? n.toLocaleString('en-US') : `${Math.floo
  * their name and level, the stars they've won and the goo they hold in pills (+ on the goo opens the Shop), and one
  * gear for the settings. Tapping the slime or the name opens the Me page; the stars open the Jars tab.
  */
-export default function PlayerBar({ name, level, stars, goo, hat, onMe, onStars, onGoo, onSettings }) {
+export default function PlayerBar({ name, level, stars, goo, hat, avatar = { tier: 3, golden: false }, onMe, onStars, onGoo, onSettings }) {
   return (
     <div className="player-bar">
       <button className="player-id" onClick={onMe} aria-label={`Me: ${name}, level ${level}`}>
         <span className="player-avatar" aria-hidden="true">
-          <SlimeIcon tier={3} size={38} hat={hat} />
+          <SlimeIcon tier={avatar.tier} golden={avatar.golden} size={38} hat={hat} />
         </span>
         {/* On the narrowest phones the name steps aside and the level sits on the slime's circle. */}
         <span className="avatar-level" aria-hidden="true">

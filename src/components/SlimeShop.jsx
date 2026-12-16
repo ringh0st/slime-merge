@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import GooIcon from './GooIcon.jsx';
 import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
@@ -9,6 +9,7 @@ import { lookById } from '../game/shop.js';
 import { HATS } from '../game/goals.js';
 import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
 import { GOO_PACKS } from '../purchases.js';
+import { fetchApplePrices } from '../applePurchases.js';
 
 const KIND_NAMES = { palette: 'Colors', hat: 'Hats', face: 'Faces' };
 
@@ -22,9 +23,19 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
  * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
  * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, isSignedIn = false, onSignIn, onBuyGoo, onClose }) {
+export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, inApp = false, isSignedIn = false, onSignIn, onBuyGoo, onClose }) {
   // A goo pack being opened at the checkout, and what went wrong if it couldn't be.
   const [paying, setPaying] = useState({ id: null, problem: null });
+  // In the iPhone app, each pack's price as the App Store shows it (in the player's own currency).
+  const [applePrices, setApplePrices] = useState(null);
+  useEffect(() => {
+    if (!canBuyGoo || !inApp) return;
+    fetchApplePrices()
+      .then(setApplePrices)
+      .catch(() => setPaying({ id: null, problem: 'The App Store isn’t answering right now. Try again later.' }));
+  }, [canBuyGoo, inApp]);
+  /** The price on a pack's button: Apple's in the app ("…" until it loads), the website's otherwise. */
+  const priceOf = (pack) => (inApp ? applePrices?.[pack.id] : pack.price);
   const [isMine, setIsMine] = useState(false);
   // Something tapped that costs more than the goo held: { name, price, key } (owner: a grey button said nothing).
   const [short, setShort] = useState(null);
@@ -117,7 +128,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               <GooIcon /> {FREEZE_PRICE}
             </button>
           </div>
-          {/* Goo for real money (website only, signed in): three packs, a parent's note */}
+          {/* Goo for real money (the website's checkout when signed in, or Apple's in the iPhone app): three packs, a parent's note */}
           {canBuyGoo && (
             <section className="goo-packs" aria-labelledby="goo-packs">
               <h3 className="shop-head" id="goo-packs">
@@ -135,16 +146,17 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                     {pack.tag && <small className="pack-tag">{pack.tag}</small>}
                     <button
                       className="btn small"
-                      disabled={paying.id != null}
-                      aria-label={`${pack.goo.toLocaleString()} goo for ${pack.price}`}
+                      disabled={paying.id != null || !priceOf(pack)}
+                      aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} goo for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} goo, price loading`}
                       onClick={async () => {
-                        if (!isSignedIn) return onSignIn();
+                        // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
+                        if (!isSignedIn && !inApp) return onSignIn();
                         setPaying({ id: pack.id, problem: null });
                         const problem = await onBuyGoo(pack.id);
-                        if (problem) setPaying({ id: null, problem });
+                        setPaying({ id: null, problem: problem ?? null });
                       }}
                     >
-                      {paying.id === pack.id ? '…' : pack.price}
+                      {paying.id === pack.id || !priceOf(pack) ? '…' : priceOf(pack)}
                     </button>
                   </li>
                 ))}
@@ -154,7 +166,9 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                   {paying.problem}
                 </p>
               )}
-              <small className="parent-note">{isSignedIn ? 'Ask a grown-up before buying. Goo is only for looks.' : 'Sign in to buy goo. Ask a grown-up first.'}</small>
+              <small className="parent-note">
+                {isSignedIn ? 'Ask a grown-up before buying. Goo is only for looks.' : inApp ? 'Ask a grown-up before buying. Sign in to keep your goo on every phone.' : 'Sign in to buy goo. Ask a grown-up first.'}
+              </small>
             </section>
           )}
         </>

@@ -1,0 +1,44 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:F;src:url(fredoka700.woff2);font-weight:700}
+@font-face{font-family:F;src:url(fredoka600.woff2);font-weight:600}
+*{margin:0;box-sizing:border-box}
+html,body{width:var(--w);height:var(--h);overflow:hidden}
+body{font-family:F,sans-serif;position:relative;
+ background:radial-gradient(circle at 50% 30%,#5fd8c4 0%,#2fb3a1 45%,#1b8c80 100%)}
+.rays{position:absolute;inset:-50%;background:repeating-conic-gradient(from 0deg at 50% 50%,rgba(255,255,255,.07) 0 7deg,rgba(255,255,255,0) 7deg 18deg)}
+.spark{position:absolute;color:#fff8d6;font-size:calc(var(--u)*5);opacity:.9}
+.phone{position:absolute;background:#fff;border-radius:calc(var(--pw)*.13);padding:calc(var(--pw)*.028);
+ box-shadow:0 calc(var(--u)*3) calc(var(--u)*8) rgba(10,60,55,.45),0 0 0 calc(var(--pw)*.006) rgba(0,0,0,.06);width:var(--pw)}
+.phone img{display:block;width:100%;border-radius:calc(var(--pw)*.105)}
+h1{color:#fff;font-weight:700;text-align:center;line-height:1.02;letter-spacing:-.01em;
+ text-shadow:0 calc(var(--u)*.6) 0 #137067,0 calc(var(--u)*1.4) calc(var(--u)*2.5) rgba(0,40,35,.35)}
+h2{color:#fff3b8;font-weight:600;text-align:center;text-shadow:0 calc(var(--u)*.4) calc(var(--u)*1) rgba(0,40,35,.4)}
+</style></head><body><div class="rays"></div><div id="root"></div>
+<script>
+const q=new URLSearchParams(location.search);const W=+q.get('w'),H=+q.get('h'),mode=q.get('mode');
+const r=document.documentElement.style;r.setProperty('--w',W+'px');r.setProperty('--h',H+'px');r.setProperty('--u',(Math.min(W,H)/100)+'px');
+const root=document.getElementById('root');const u=Math.min(W,H)/100;
+const phone=(src,pw,x,y,rot=0,z=1)=>`<div class="phone" style="--pw:${pw}px;left:${x}px;top:${y}px;transform:rotate(${rot}deg);z-index:${z}"><img src="${src}"></div>`;
+const spark=(x,y,s=1)=>`<div class="spark" style="left:${x}px;top:${y}px;transform:scale(${s})">✦</div>`;
+if(mode==='shot'){
+  const pw=W*0.80, ph=pw*(2868/1320)+pw*0.056;
+  const top=H*0.235;
+  root.innerHTML=`<h1 style="position:absolute;top:${H*0.055}px;width:100%;font-size:${W*0.105}px">${q.get('t')}</h1>
+  <h2 style="position:absolute;top:${H*0.055+W*0.235}px;width:100%;font-size:${W*0.055}px">${q.get('s')}</h2>
+  ${phone(q.get('img'),pw,(W-pw)/2,top)}
+  ${q.get('mascot')?`<img src="mascot.png" style="position:absolute;width:${W*0.42}px;left:${-W*0.07}px;top:${H*0.78}px;z-index:3;transform:rotate(-12deg);filter:drop-shadow(0 ${u}px ${2*u}px rgba(0,40,35,.35))">`:''}
+  ${spark(W*0.07,H*0.03,1.2)}${spark(W*0.88,H*0.15,0.8)}`;
+} else {
+  const isSearch=mode==='search';
+  const pw=H*(isSearch?0.27:0.36);
+  const cx=W*(isSearch?0.75:0.74), cy=isSearch?H*0.06:H*0.04;
+  root.innerHTML=`
+  <img src="mascot.png" style="position:absolute;width:${H*(isSearch?0.78:1.12)}px;left:${W*(isSearch?0.06:0.07)}px;top:${isSearch?-H*0.03:-H*0.07}px;filter:drop-shadow(0 ${u*1.5}px ${u*3}px rgba(0,40,35,.35))">
+  ${phone('g-Classic.png',pw,cx-pw*1.45,cy+H*0.09,-9,1)}
+  ${phone('g-Starry.png',pw,cx+pw*0.45,cy+H*0.09,9,1)}
+  ${phone('s-home.png',pw,cx-pw/2,cy,0,2)}
+  ${isSearch?`<h1 style="position:absolute;left:${W*0.05}px;top:${H*0.72}px;text-align:left;font-size:${H*0.105}px;z-index:5">Wobblo: Slime Merge</h1>
+  <h2 style="position:absolute;left:${W*0.055}px;top:${H*0.85}px;z-index:5;text-align:left;font-size:${H*0.058}px">Cute jelly drop puzzle game</h2>`:''}
+  ${spark(W*0.09,H*0.12,1.6)}${spark(W*0.40,H*0.20,1)}`;
+}
+</script></body></html>

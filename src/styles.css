@@ -106,6 +106,16 @@ button {
 }
 
 /* ---------- Background ---------- */
+/* In a game the light behind stops drifting and the glass around the jar isn't blurred: the phone had to blur the
+   jar, the buttons and the score again in every frame over the moving background, and an iPhone 16 Pro got hot in
+   3 minutes. The background is already soft, so the glass looks almost the same. */
+.app.in-game .orb {
+  animation-play-state: paused;
+}
+.app.in-game :is(.jar, .icon-btn, .pill, .stat) {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .backdrop {
   position: fixed;
   inset: 0;
@@ -4863,8 +4873,7 @@ a.icon-btn {
   animation: snowFall 12s linear infinite;
 }
 .snowfall i.far {
-  opacity: 0.55;
-  filter: blur(1px);
+  opacity: 0.45;
 }
 :root[data-theme='light'] .snowfall i,
 :root:not([data-theme]) .snowfall i {
@@ -7357,9 +7366,22 @@ body.gift-open .winter-cal .aurora {
   aspect-ratio: 390 / 370;
   translate: -50% 0;
   pointer-events: none;
+  /* The drifting art is drawn a little larger than the sky; clip it, or the page slides sideways on a phone */
+  overflow: clip;
   /* Its foot melts into the page, so no edge shows across the phone */
   -webkit-mask-image: linear-gradient(180deg, #000 82%, transparent);
   mask-image: linear-gradient(180deg, #000 82%, transparent);
+}
+/* Nothing on the home page (sky, snow, rays) may reach past the screen's sides */
+.arcade-home {
+  overflow-x: clip;
+}
+/* On the tab pages the page only scrolls up and down: no sideways drag and no stretchy bounce past its ends
+   (owner's TestFlight video: the whole home page slid around under her finger). */
+.app.arcade .page {
+  overflow-x: hidden;
+  overscroll-behavior: none;
+  touch-action: pan-y;
 }
 .arcade-sky-art {
   position: absolute;
@@ -8073,4 +8095,113 @@ body.gift-open .winter-cal .aurora {
 }
 .app.arcade.day .tab-dot {
   box-shadow: 0 0 0 2px #fff;
+}
+
+/* Me page: the player's picture, then their slime and hat to choose from */
+.me-avatar {
+  display: grid;
+  place-items: center;
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 40%, #fff, #f3e6ff 70%);
+  box-shadow: 0 0 0 4px #e6d2ff, 0 8px 22px rgb(120 70 190 / 0.18);
+}
+.avatar-picker {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+}
+.avatar-picker .eyebrow {
+  margin: 4px 0 0;
+  text-align: left;
+}
+.avatar-grid {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+}
+.avatar-pick {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 16px;
+  background: var(--glass);
+  box-shadow: inset 0 0 0 2px transparent;
+  cursor: pointer;
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.avatar-pick.on {
+  background: #fff;
+  box-shadow: inset 0 0 0 3px #b06cf0, 0 4px 12px rgb(150 80 220 / 0.25);
+}
+.avatar-pick:active:not(:disabled) {
+  transform: scale(0.94);
+}
+.avatar-pick:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.avatar-locked,
+.avatar-none {
+  font: 700 22px 'Fredoka', system-ui, sans-serif;
+  color: var(--muted);
+}
+/* One switch turns the chosen slime golden (once its golden one is found) */
+.golden-switch {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: 0;
+  border-radius: 16px;
+  background: var(--glass);
+  color: var(--ink);
+  font: 600 16px 'Fredoka', system-ui, sans-serif;
+  cursor: pointer;
+}
+.golden-switch span {
+  flex: 1;
+  text-align: left;
+}
+.golden-switch i {
+  position: relative;
+  width: 46px;
+  height: 28px;
+  border-radius: 14px;
+  background: rgb(150 120 190 / 0.35);
+  transition: background 0.2s;
+}
+.golden-switch i::after {
+  content: '';
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgb(0 0 0 / 0.25);
+  transition: translate 0.2s;
+}
+.golden-switch.on i {
+  background: #f0c14e;
+}
+.golden-switch.on i::after {
+  translate: 18px 0;
+}
+.golden-switch:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+.golden-switch:disabled span {
+  font-weight: 500;
+  font-size: 14px;
+  color: var(--muted);
 }
