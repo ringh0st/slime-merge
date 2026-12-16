@@ -14,6 +14,13 @@ export const H = 600;
 export const DANGER_Y = 100;
 const DROP_Y = 48;
 const STEP = 1000 / 120;
+// While nothing in the jar moves (between drops), it is drawn about 30 times a second instead of 60: a player's
+// iPhone used 7% of its battery in an 8-minute game. Anything moving brings full speed back at once.
+const CALM_FRAME_MS = 30;
+// Jar features that never move by themselves; a jar with any other (bubbles, wind, snow, swirls, aliens, a paddle,
+// a painted sky…) is always drawn at full speed.
+const STILL_FEATURES = new Set(['hasPegs', 'hasWaist', 'hasDivider', 'isRound', 'isUpsideDown', 'isJarOpen', 'isPixel']);
+const hasMovingScenery = (jar) => Object.keys(jar).some((key) => /^(has|is)[A-Z]/.test(key) && jar[key] && !STILL_FEATURES.has(key));
 const OVER_MS = 2600;
 /** The second chance pops every piece whose top is in this upper share of the jar, and at least RESCUE_MIN pieces. */
 const RESCUE_SHARE = 0.4;
@@ -135,6 +142,8 @@ export class Game {
     this.last = 0;
     this.acc = 0;
     this.simTime = 0;
+    this.renderedAt = 0;
+    this.aimedAt = 0;
     this.onStart = (e) => this.onCollide(e, true);
     this.onActive = (e) => this.onCollide(e, false);
     Events.on(this.engine, 'collisionStart', this.onStart);
@@ -775,6 +784,7 @@ export class Game {
 
   setAim(x) {
     this.aimX = x;
+    this.aimedAt = performance.now();
   }
 
   nudgeAim(dx) {
@@ -1142,7 +1152,21 @@ export class Game {
       }
       this.tickFx(dt);
     }
+    if (now - this.renderedAt < CALM_FRAME_MS && this.isCalm(now)) return;
+    this.renderedAt = now;
     this.render(now);
+  }
+
+  /** Nothing in the jar moves, nothing flashes and the player isn't aiming: it can be drawn less often. */
+  isCalm(now) {
+    if (this.paused) return true;
+    if (hasMovingScenery(this.jar) || now - this.aimedAt < 400) return false;
+    if (this.particles.length || this.texts.length || this.rings.length || this.pending.length || this.rowFlash || this.danger > 0) return false;
+    for (const b of this.bodies()) {
+      const p = b.plugin;
+      if (b.speed > 0.06 || Math.abs(b.angularSpeed) > 0.003 || Math.abs(p.j) > 0.01 || p.fuseAt || p.merging) return false;
+    }
+    return true;
   }
 
   tick(dt) {
