@@ -1,16 +1,17 @@
-import { useState } from 'react';
-import GooIcon from './GooIcon.jsx';
-import FreezeIcon from './FreezeIcon.jsx';
-import LookArt from './LookArt.jsx';
-import SlimeIcon from './SlimeIcon.jsx';
-import LookPreview from './LookPreview.jsx';
-import { track } from '../insights.js';
-import { lookById } from '../game/shop.js';
-import { HATS } from '../game/goals.js';
-import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
-import { GOO_PACKS } from '../purchases.js';
+import { useEffect, useState } from "react";
+import GooIcon from "./GooIcon.jsx";
+import FreezeIcon from "./FreezeIcon.jsx";
+import LookArt from "./LookArt.jsx";
+import SlimeIcon from "./SlimeIcon.jsx";
+import LookPreview from "./LookPreview.jsx";
+import { track } from "../insights.js";
+import { lookById } from "../game/shop.js";
+import { HATS } from "../game/goals.js";
+import { FREEZE_PRICE, MAX_FREEZES } from "../daily.js";
+import { GOO_PACKS } from "../purchases.js";
+import { fetchApplePrices } from "../applePurchases.js";
 
-const KIND_NAMES = { palette: 'Colors', hat: 'Hats', face: 'Faces' };
+const KIND_NAMES = { palette: "Colors", hat: "Hats", face: "Faces" };
 
 /** Days until the shelf changes (next Monday, UTC). */
 const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
@@ -22,9 +23,43 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
  * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
  * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, isSignedIn = false, onSignIn, onBuyGoo, onClose }) {
+export default function SlimeShop({
+  goo,
+  shelf,
+  owned,
+  worn,
+  hat,
+  hats,
+  freezes,
+  onBuy,
+  onWear,
+  onHat,
+  onBuyFreeze,
+  onEarn,
+  canBuyGoo = false,
+  inApp = false,
+  isSignedIn = false,
+  onSignIn,
+  onBuyGoo,
+  onClose,
+}) {
   // A goo pack being opened at the checkout, and what went wrong if it couldn't be.
   const [paying, setPaying] = useState({ id: null, problem: null });
+  // In the iPhone app, each pack's price as the App Store shows it (in the player's own currency).
+  const [applePrices, setApplePrices] = useState(null);
+  useEffect(() => {
+    if (!canBuyGoo || !inApp) return;
+    fetchApplePrices()
+      .then(setApplePrices)
+      .catch(() =>
+        setPaying({
+          id: null,
+          problem: "The App Store isn’t answering right now. Try again later.",
+        })
+      );
+  }, [canBuyGoo, inApp]);
+  /** The price on a pack's button: Apple's in the app ("…" until it loads), the website's otherwise. */
+  const priceOf = (pack) => (inApp ? applePrices?.[pack.id] : pack.price);
   const [isMine, setIsMine] = useState(false);
   // Something tapped that costs more than the goo held: { name, price, key } (owner: a grey button said nothing).
   const [short, setShort] = useState(null);
@@ -38,13 +73,29 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
   // A look tapped to see it up close.
   const [preview, setPreview] = useState(null);
   const days = daysToMonday();
-  const isWorn = (item) => (item.kind === 'palette' ? worn.palette === item.id : item.kind === 'face' ? worn.face === item.id : hat === item.id);
+  const isWorn = (item) =>
+    item.kind === "palette"
+      ? worn.palette === item.id
+      : item.kind === "face"
+      ? worn.face === item.id
+      : hat === item.id;
   const mine = {
-    palette: [{ id: 'classic', kind: 'palette', name: 'Classic slimes' }, ...owned.map(lookById).filter((item) => item?.kind === 'palette')],
-    hat: [{ id: null, kind: 'hat', name: 'No hat' }, ...hats.map((id) => lookById(id) ?? { id, kind: 'hat', name: HATS[id]?.name ?? id })],
-    face: [{ id: null, kind: 'face', name: 'Plain face' }, ...owned.map(lookById).filter((item) => item?.kind === 'face')],
+    palette: [
+      { id: "classic", kind: "palette", name: "Classic slimes" },
+      ...owned.map(lookById).filter((item) => item?.kind === "palette"),
+    ],
+    hat: [
+      { id: null, kind: "hat", name: "No hat" },
+      ...hats.map(
+        (id) => lookById(id) ?? { id, kind: "hat", name: HATS[id]?.name ?? id }
+      ),
+    ],
+    face: [
+      { id: null, kind: "face", name: "Plain face" },
+      ...owned.map(lookById).filter((item) => item?.kind === "face"),
+    ],
   };
-  const wear = (item) => (item.kind === 'hat' ? onHat(item.id) : onWear(item));
+  const wear = (item) => (item.kind === "hat" ? onHat(item.id) : onWear(item));
   return (
     <div className="card shop">
       {preview && (
@@ -65,20 +116,36 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
         <GooIcon /> <b>{goo.toLocaleString()}</b> goo
       </p>
       <div className="task-tabs shop-tabs" role="tablist">
-        <button role="tab" aria-selected={!isMine} className={!isMine ? 'on' : ''} onClick={() => setIsMine(false)}>
+        <button
+          role="tab"
+          aria-selected={!isMine}
+          className={!isMine ? "on" : ""}
+          onClick={() => setIsMine(false)}
+        >
           This week
         </button>
-        <button role="tab" aria-selected={isMine} className={isMine ? 'on' : ''} onClick={() => setIsMine(true)}>
+        <button
+          role="tab"
+          aria-selected={isMine}
+          className={isMine ? "on" : ""}
+          onClick={() => setIsMine(true)}
+        >
           My looks
         </button>
       </div>
       {!isMine ? (
         <>
-          <p className="shelf-clock">{days === 1 ? 'New looks tomorrow' : `New looks in ${days} days`}</p>
+          <p className="shelf-clock">
+            {days === 1 ? "New looks tomorrow" : `New looks in ${days} days`}
+          </p>
           <ul className="shop-grid">
             {shelf.map(lookById).map((item) => (
-              <li key={item.id} className={owned.includes(item.id) ? 'on' : ''}>
-                <button className="shop-art" onClick={() => track('preview', item.id) || setPreview(item)} aria-label={`See ${item.name} up close`}>
+              <li key={item.id} className={owned.includes(item.id) ? "on" : ""}>
+                <button
+                  className="shop-art"
+                  onClick={() => track("preview", item.id) || setPreview(item)}
+                  aria-label={`See ${item.name} up close`}
+                >
                   <LookArt look={item} size={84} />
                   <i className="shop-zoom" aria-hidden="true">
                     ⤢
@@ -89,12 +156,23 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                   isWorn(item) ? (
                     <span className="chip">Wearing</span>
                   ) : (
-                    <button className="btn ghost small" onClick={() => wear(item)}>
+                    <button
+                      className="btn ghost small"
+                      onClick={() => wear(item)}
+                    >
                       Wear
                     </button>
                   )
                 ) : (
-                  <button className={`btn small ${goo < item.price ? 'is-short' : ''}`} onClick={() => tryBuy(item.name, item.price, () => onBuy(item))} aria-label={`Buy ${item.name} for ${item.price} goo`}>
+                  <button
+                    className={`btn small ${
+                      goo < item.price ? "is-short" : ""
+                    }`}
+                    onClick={() =>
+                      tryBuy(item.name, item.price, () => onBuy(item))
+                    }
+                    aria-label={`Buy ${item.name} for ${item.price} goo`}
+                  >
                     <GooIcon /> {item.price.toLocaleString()}
                   </button>
                 )}
@@ -106,18 +184,22 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <FreezeIcon size={40} />
             <span>
               <b>Streak freeze</b>
-              <small>Saves your streak on a missed day · {freezes}/{MAX_FREEZES}</small>
+              <small>
+                Saves your streak on a missed day · {freezes}/{MAX_FREEZES}
+              </small>
             </span>
             <button
-              className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
+              className={`btn small ${goo < FREEZE_PRICE ? "is-short" : ""}`}
               disabled={freezes >= MAX_FREEZES}
-              onClick={() => tryBuy('A streak freeze', FREEZE_PRICE, onBuyFreeze)}
+              onClick={() =>
+                tryBuy("A streak freeze", FREEZE_PRICE, onBuyFreeze)
+              }
               aria-label={`Buy a streak freeze for ${FREEZE_PRICE} goo`}
             >
               <GooIcon /> {FREEZE_PRICE}
             </button>
           </div>
-          {/* Goo for real money (website only, signed in): three packs, a parent's note */}
+          {/* Goo for real money (the website's checkout when signed in, or Apple's in the iPhone app): three packs, a parent's note */}
           {canBuyGoo && (
             <section className="goo-packs" aria-labelledby="goo-packs">
               <h3 className="shop-head" id="goo-packs">
@@ -135,16 +217,25 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                     {pack.tag && <small className="pack-tag">{pack.tag}</small>}
                     <button
                       className="btn small"
-                      disabled={paying.id != null}
-                      aria-label={`${pack.goo.toLocaleString()} goo for ${pack.price}`}
+                      disabled={paying.id != null || !priceOf(pack)}
+                      aria-label={
+                        priceOf(pack)
+                          ? `${pack.goo.toLocaleString()} goo for ${priceOf(
+                              pack
+                            )}`
+                          : `${pack.goo.toLocaleString()} goo, price loading`
+                      }
                       onClick={async () => {
-                        if (!isSignedIn) return onSignIn();
+                        // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
+                        if (!isSignedIn && !inApp) return onSignIn();
                         setPaying({ id: pack.id, problem: null });
                         const problem = await onBuyGoo(pack.id);
-                        if (problem) setPaying({ id: null, problem });
+                        setPaying({ id: null, problem: problem ?? null });
                       }}
                     >
-                      {paying.id === pack.id ? '…' : pack.price}
+                      {paying.id === pack.id || !priceOf(pack)
+                        ? "…"
+                        : priceOf(pack)}
                     </button>
                   </li>
                 ))}
@@ -154,7 +245,13 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                   {paying.problem}
                 </p>
               )}
-              <small className="parent-note">{isSignedIn ? 'Ask a grown-up before buying. Goo is only for looks.' : 'Sign in to buy goo. Ask a grown-up first.'}</small>
+              <small className="parent-note">
+                {isSignedIn
+                  ? "Ask a grown-up before buying. Goo is only for looks."
+                  : inApp
+                  ? "Ask a grown-up before buying. Sign in to keep your goo on every phone."
+                  : "Sign in to buy goo. Ask a grown-up first."}
+              </small>
             </section>
           )}
         </>
@@ -164,9 +261,28 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <h3 className="shop-head">{KIND_NAMES[kind]}</h3>
             <ul className="shop-grid mine">
               {items.map((item) => (
-                <li key={item.id ?? 'none'} className={isWorn(item) ? 'on' : ''}>
-                  <button className="mine-btn" onClick={() => wear(item)} aria-pressed={isWorn(item)} aria-label={`${item.name}${isWorn(item) ? ', wearing' : ''}`}>
-                    {item.kind === 'palette' ? <LookArt look={item} size={60} /> : <SlimeIcon tier={item.kind === 'hat' ? 4 : 5} size={60} hat={item.kind === 'hat' ? item.id : null} face={item.kind === 'face' ? item.id : undefined} />}
+                <li
+                  key={item.id ?? "none"}
+                  className={isWorn(item) ? "on" : ""}
+                >
+                  <button
+                    className="mine-btn"
+                    onClick={() => wear(item)}
+                    aria-pressed={isWorn(item)}
+                    aria-label={`${item.name}${
+                      isWorn(item) ? ", wearing" : ""
+                    }`}
+                  >
+                    {item.kind === "palette" ? (
+                      <LookArt look={item} size={60} />
+                    ) : (
+                      <SlimeIcon
+                        tier={item.kind === "hat" ? 4 : 5}
+                        size={60}
+                        hat={item.kind === "hat" ? item.id : null}
+                        face={item.kind === "face" ? item.id : undefined}
+                      />
+                    )}
                     <small>{item.name}</small>
                   </button>
                 </li>
@@ -177,18 +293,31 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
       )}
       {/* Not enough goo: how much more, how close, and a way to earn it */}
       {short && (
-        <div className="short-goo" role="alertdialog" aria-label={`Not enough goo for ${short.name}`} key={short.key}>
-          <button className="short-close" onClick={() => setShort(null)} aria-label="Close">
+        <div
+          className="short-goo"
+          role="alertdialog"
+          aria-label={`Not enough goo for ${short.name}`}
+          key={short.key}
+        >
+          <button
+            className="short-close"
+            onClick={() => setShort(null)}
+            aria-label="Close"
+          >
             ✕
           </button>
           <p className="short-need">
-            <GooIcon size={26} /> <b>{(short.price - goo).toLocaleString()}</b> more
+            <GooIcon size={26} /> <b>{(short.price - goo).toLocaleString()}</b>{" "}
+            more
           </p>
           <span className="short-bar" aria-hidden="true">
-            <i style={{ width: `${Math.min(100, (goo / short.price) * 100)}%` }} />
+            <i
+              style={{ width: `${Math.min(100, (goo / short.price) * 100)}%` }}
+            />
           </span>
           <small>
-            {goo.toLocaleString()} / {short.price.toLocaleString()} for {short.name}
+            {goo.toLocaleString()} / {short.price.toLocaleString()} for{" "}
+            {short.name}
           </small>
           <button className="btn small" onClick={onEarn}>
             Play to earn

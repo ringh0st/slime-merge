@@ -238,7 +238,7 @@ The owner asked for "something slimy" on Play (`SlimyButton`): the button breath
 
 The owner asked for goo packs like Lumipals' diamonds: €0.99 for 1,000 goo, €4.99 for 6,000 and €9.99 for 13,000 (`src/purchases.js`, "More goo" in the shop). They go through the same checkout and payment webhooks as the Lumipals diamonds (the prism repository: `create-checkout`, `supabase/slime_goo.sql`, and the "Slime Merge goo" section of PAYMENTS.md for the setup). Goo is only for looks.
 
-- **Who can buy:** a signed-in player on the website. The store apps don't show the packs, because selling there needs the stores' own in-app purchases.
+- **Who can buy:** a signed-in player on the website, and anyone in the iPhone app through Apple's in-app purchases (1.33.0, `src/applePurchases.js`, setup in APP_STORE.md): signed in, the shared `apple-purchase` function checks the purchase with Apple and adds it to the same goo bought; a guest's goo stays on the phone. Children (the age question) never see the packs. The Android app doesn't sell goo yet.
 - **Where the goo is kept:** the server keeps each player's goo bought as a running total, and only the payment webhook can raise it. The game adds whatever it hasn't seen yet (`slime.gooBoughtSeen`), so a purchase arrives once on every device, and a refund is taken back.
 - **After paying:** coming back from the checkout shows a thank-you card that waits for the goo to arrive.
 - **Before buying:** a note asks children to ask a grown-up first.
