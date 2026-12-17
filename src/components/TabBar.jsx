@@ -1,12 +1,12 @@
-import homeIcon from '../assets/icons/home.png';
+import SlimeIcon from './SlimeIcon.jsx';
 import jarIcon from '../assets/icons/jars.png';
 import shopIcon from '../assets/icons/shop.png';
 import trophyIcon from '../assets/icons/top.png';
 import moreIcon from '../assets/icons/more.png';
 
-/** The tabs, with the owner's casual game icons: Home, Jars (with the Book), Shop, Top, and More (the Arena and the rest). */
+/** The tabs, with the owner's soft game icons (Home is Wobblo's own pink slime): Home, Jars (with the Book), Shop, Top, and More (the Arena and the rest). */
 const TABS = [
-  { id: 'play', label: 'Home', icon: homeIcon },
+  { id: 'play', label: 'Home', icon: null },
   { id: 'jars', label: 'Jars', icon: jarIcon },
   { id: 'shop', label: 'Shop', icon: shopIcon },
   { id: 'top', label: 'Top', icon: trophyIcon },
@@ -30,7 +30,7 @@ export default function TabBar({ tab, dots = {}, onTab }) {
         >
           <span className="tab-blob" aria-hidden="true" />
           <span className="tab-art" key={tab === item.id ? 'on' : 'off'} aria-hidden="true">
-            <img src={item.icon} alt="" />
+            {item.icon ? <img src={item.icon} alt="" /> : <SlimeIcon tier={3} size={40} />}
           </span>
           <span className="tab-label">{item.label}</span>
           {dots[item.id] && <i className="tab-dot" aria-hidden="true" />}
