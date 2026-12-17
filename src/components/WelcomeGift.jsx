@@ -50,6 +50,11 @@ function useCountUp(n, delay) {
   return shown;
 }
 
+/** "+N" running up from zero; it mounts as the gift opens, so the count starts then. */
+function CountUp({ n, delay }) {
+  return <>+{useCountUp(n, delay)}</>;
+}
+
 /** Collect: a handful of coins fly from the prize into the coin counter at the top, which bounces as they land. */
 function flyCoinsHome(from) {
   const target = document.querySelector('.bar-count.goo .goo-icon');
@@ -98,7 +103,6 @@ function flyCoinsHome(from) {
 export default function WelcomeGift({ door, onOpened, onDone }) {
   const prizeRef = useRef(null);
   const [isLeaving, setIsLeaving] = useState(false);
-  const shown = useCountUp(door.goo, 900);
   const look = door.look && lookById(door.look);
   const collect = () => {
     if (isLeaving) return;
@@ -116,7 +120,7 @@ export default function WelcomeGift({ door, onOpened, onDone }) {
         </span>
         {look ? <LookArt look={look} size={120} /> : <img className="gift-prize-coin" src={coin} alt="" />}
         <b id="prize-title" className="gift-prize-count" aria-label={look ? `${look.name} and ${door.goo} coins` : `${door.goo} coins`}>
-          +{shown}
+          <CountUp n={door.goo} delay={700} />
         </b>
       </div>
       <button className="btn gift-collect" autoFocus onClick={collect} disabled={isLeaving}>
