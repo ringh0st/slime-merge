@@ -137,10 +137,10 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
           {/* Goo for real money (the website's checkout when signed in, or Apple's in the iPhone app): three packs, a parent's note */}
           {canBuyGoo && (
             <section className="goo-packs" aria-labelledby="goo-packs">
-              <h3 className="goo-banner" id="goo-packs">
-                <GooIcon size={30} />
+              <h3 className="goo-title" id="goo-packs">
+                <GooIcon size={26} />
                 <span>Fill your coin jar!</span>
-                <GooIcon size={30} />
+                <GooIcon size={26} />
               </h3>
               <ul>
                 {GOO_PACKS.map((pack, i) => (
