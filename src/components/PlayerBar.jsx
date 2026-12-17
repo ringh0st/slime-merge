@@ -1,9 +1,9 @@
 import GooIcon from './GooIcon.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
 import smallStar from '../assets/home/star-icon.svg';
-import star from '../assets/home/star-icon1.svg';
+import star from '../assets/icons/star.png';
 import plus from '../assets/home/plus-icon.svg';
-import gear from '../assets/home/gear-icon.svg';
+import gear from '../assets/icons/settings.png';
 
 /** A count that fits its pill: 2,340 as it is, 123,400 as 123K. */
 const shortCount = (n) => (n < 100000 ? n.toLocaleString('en-US') : `${Math.floor(n / 1000)}K`);

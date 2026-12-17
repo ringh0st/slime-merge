@@ -11,7 +11,7 @@ import FreezeIcon from './FreezeIcon.jsx';
 import CastleHero, { ArcadeSky } from './CastleHero.jsx';
 import dailyJarArt from '../assets/home/daily-jar.webp';
 import penguinArt from '../assets/home/winter-penguin.webp';
-import calIcon from '../assets/home/cal-icon.svg';
+import calIcon from '../assets/icons/events.png';
 import snowIcon from '../assets/home/snow-icon.svg';
 import playIcon from '../assets/home/play-icon.svg';
 

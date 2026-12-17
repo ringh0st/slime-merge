@@ -1,10 +1,10 @@
-import homeIcon from '../assets/home/home-icon.svg';
-import jarIcon from '../assets/home/jar-icon.svg';
-import shopIcon from '../assets/home/shop-icon.svg';
-import trophyIcon from '../assets/home/trophy-icon.svg';
-import moreIcon from '../assets/home/more-icon.svg';
+import homeIcon from '../assets/icons/home.png';
+import jarIcon from '../assets/icons/jars.png';
+import shopIcon from '../assets/icons/shop.png';
+import trophyIcon from '../assets/icons/top.png';
+import moreIcon from '../assets/icons/more.png';
 
-/** The tabs (owner's Figma design): Home, Jars (with the Book), Shop, Top, and More (the Arena and the rest). */
+/** The tabs, with the owner's casual game icons: Home, Jars (with the Book), Shop, Top, and More (the Arena and the rest). */
 const TABS = [
   { id: 'play', label: 'Home', icon: homeIcon },
   { id: 'jars', label: 'Jars', icon: jarIcon },

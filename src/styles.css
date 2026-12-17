@@ -3222,16 +3222,17 @@ a.icon-btn {
   z-index: 1;
   display: grid;
   place-items: center;
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
 }
 .tab-art img {
-  width: 24px;
-  height: 24px;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 .tab-item.on .tab-art img {
-  width: 26px;
-  height: 26px;
+  width: 36px;
+  height: 36px;
 }
 .tab-label {
   position: relative;
@@ -7304,8 +7305,8 @@ body.gift-open .winter-cal .aurora {
   inset: -8px -2px;
 }
 .bar-count img {
-  width: 19px;
-  height: 19px;
+  width: 22px;
+  height: 22px;
 }
 .bar-count b {
   font-weight: 700;
@@ -7344,8 +7345,8 @@ body.gift-open .winter-cal .aurora {
   transition: transform 0.15s ease;
 }
 .bar-gear img {
-  width: 21px;
-  height: 21px;
+  width: 28px;
+  height: 28px;
 }
 :is(.bar-count, .bar-gear, .player-id):active {
   transform: scale(0.95);
@@ -7974,8 +7975,8 @@ body.gift-open .winter-cal .aurora {
   text-align: left;
 }
 .arcade-events-head img {
-  width: 20px;
-  height: 20px;
+  width: 28px;
+  height: 28px;
 }
 .arcade-event {
   position: relative;
@@ -8195,9 +8196,6 @@ body.gift-open .winter-cal .aurora {
 }
 .app.arcade.day .tab-item {
   color: #7a5fa6;
-}
-.app.arcade.day .tab-item:not(.on) .tab-art img {
-  filter: brightness(0.62) saturate(1.6);
 }
 .app.arcade.day .tab-item.on {
   color: #fff;
