@@ -4813,7 +4813,7 @@ a.icon-btn {
   gap: 8px;
   margin: 0;
   padding: 7px 18px 9px;
-  border-radius: 14px;
+  border-radius: 7px;
   white-space: nowrap;
   color: #fff;
   font: 700 21px/1 'Fredoka', system-ui, sans-serif;
@@ -4828,22 +4828,26 @@ a.icon-btn {
   paint-order: stroke fill;
   text-shadow: 0 2px 0 #8a4a06;
 }
+/* The ribbon's tails: smaller than the band, they start a little lower and tuck in behind it, with a dark fold
+   where they turn under it, and end in a swallowtail notch. */
 .goo-banner::before,
 .goo-banner::after {
   content: '';
   position: absolute;
   z-index: -1;
-  top: 9px;
-  width: 26px;
-  height: 100%;
-  background: #e8951f;
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%);
+  top: 14px;
+  width: 32px;
+  height: calc(100% - 6px);
+  background:
+    linear-gradient(to top right, #9a5106 50%, transparent 52%) right bottom / 8px 8px no-repeat,
+    linear-gradient(90deg, #f7ae3e, #e8901c 70%, #d47d10);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 10px 50%);
 }
 .goo-banner::before {
-  left: -16px;
+  left: -24px;
 }
 .goo-banner::after {
-  right: -16px;
+  right: -24px;
   scale: -1 1;
 }
 .goo-banner .goo-icon {
