@@ -31,15 +31,21 @@ const gooOfPack = (packId) => GOO_PACKS.find((pack) => pack.id === packId)?.goo 
 const DELIVERED_KEY = 'slime.appleGooDelivered';
 
 // The StoreKit plugin is only loaded in the app, and only when the shop needs it.
+// The plugin is never returned from an async function or awaited itself: Capacitor's plugin object answers every
+// property, `then` too, so `await plugin` waits forever (the Shop said "no answer (start)").
 let plugin = null;
-async function appStore() {
-  if (!plugin) {
+let connecting = null;
+function connectAppStore() {
+  connecting ??= (async () => {
     const { NativePurchases } = await import('@capgo/native-purchases');
     // Nothing is marked as delivered until the goo is in.
     await NativePurchases.configure({ autoFinishTransactions: false });
     plugin = NativePurchases;
-  }
-  return plugin;
+  })().catch((error) => {
+    connecting = null;
+    throw error;
+  });
+  return connecting;
 }
 
 /** Gives up on a step of the App Store that never answers, so the Shop can say so instead of waiting forever. */
@@ -51,10 +57,10 @@ const withTimeout = (promise, step, ms = 15000) =>
  * small in the Shop when a pack is missing, so a screenshot tells why): { prices: { 'goo-1000': '0,99 €', … }, report }.
  */
 export async function fetchApplePrices() {
-  const shop = await withTimeout(appStore(), 'start');
-  const { products } = await withTimeout(shop.getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) }), 'packs');
+  await withTimeout(connectAppStore(), 'start');
+  const { products } = await withTimeout(plugin.getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) }), 'packs');
   const priceOf = Object.fromEntries(products.map((product) => [product.identifier, product.priceString]));
-  const country = await withTimeout(shop.getStorefront(), 'country', 5000)
+  const country = await withTimeout(plugin.getStorefront(), 'country', 5000)
     .then((storefront) => storefront.countryCode)
     .catch((error) => error?.message ?? 'unknown');
   return {
@@ -88,7 +94,8 @@ async function deliver(transaction, userId, addGoo) {
     }
     where = 'phone';
   }
-  await (await appStore()).finishTransaction({ transactionId: transaction.transactionId }).catch(() => {});
+  await connectAppStore();
+  await plugin.finishTransaction({ transactionId: transaction.transactionId }).catch(() => {});
   return where;
 }
 
@@ -99,10 +106,10 @@ async function deliver(transaction, userId, addGoo) {
  * @returns {Promise<{ where?: 'account'|'phone', problem?: string } | null>} null when the sheet was closed without buying
  */
 export async function buyGooInApp(packId, userId, addGoo) {
-  const shop = await appStore();
+  await connectAppStore();
   let transaction;
   try {
-    transaction = await shop.purchaseProduct({
+    transaction = await plugin.purchaseProduct({
       productIdentifier: APPLE_GOO_PRODUCTS[packId],
       quantity: 1,
       // Stamps the purchase with the buyer's account, so the server credits the right player.
@@ -123,7 +130,8 @@ export async function buyGooInApp(packId, userId, addGoo) {
  */
 export async function deliverWaitingApplePurchases(userId, addGoo) {
   if (!canBuyInApp) return false;
-  const { transactions } = await (await appStore()).getUnfinishedTransactions();
+  await connectAppStore();
+  const { transactions } = await plugin.getUnfinishedTransactions();
   let toAccount = false;
   for (const transaction of transactions) {
     const where = await deliver(transaction, userId, addGoo).catch(() => null);

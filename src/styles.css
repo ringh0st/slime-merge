@@ -8774,3 +8774,15 @@ body.gift-open .winter-cal .aurora {
   font-size: 12px;
   color: var(--muted);
 }
+
+/* A full stock of streak freezes: a quiet badge instead of a price that looked buyable */
+.freeze-offer .freeze-full {
+  flex: none;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: color-mix(in srgb, #4fbf7a 18%, transparent);
+  color: #2f8a52;
+  font-weight: 800;
+  font-size: 15px;
+  white-space: nowrap;
+}

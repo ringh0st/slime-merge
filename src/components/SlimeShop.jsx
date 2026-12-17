@@ -137,16 +137,21 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <FreezeIcon size={40} />
             <span>
               <b>Streak freeze</b>
-              <small>Saves your streak on a missed day · {freezes}/{MAX_FREEZES}</small>
+              <small>{freezes >= MAX_FREEZES ? `You have the most you can hold (${MAX_FREEZES}). A missed day uses one.` : `Saves your streak on a missed day · ${freezes}/${MAX_FREEZES}`}</small>
             </span>
-            <button
-              className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
-              disabled={freezes >= MAX_FREEZES}
-              onClick={() => tryBuy('A streak freeze', FREEZE_PRICE, onBuyFreeze)}
-              aria-label={`Buy a streak freeze for ${FREEZE_PRICE} coins`}
-            >
-              <GooIcon /> {FREEZE_PRICE}
-            </button>
+            {freezes >= MAX_FREEZES ? (
+              <span className="freeze-full" aria-label={`Full: ${MAX_FREEZES} of ${MAX_FREEZES} streak freezes`}>
+                ✓ Full
+              </span>
+            ) : (
+              <button
+                className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
+                onClick={() => tryBuy('A streak freeze', FREEZE_PRICE, onBuyFreeze)}
+                aria-label={`Buy a streak freeze for ${FREEZE_PRICE} coins`}
+              >
+                <GooIcon /> {FREEZE_PRICE}
+              </button>
+            )}
           </div>
           {/* Goo for real money (the website's checkout when signed in, or Apple's in the iPhone app): three packs, a parent's note */}
           {canBuyGoo && (
