@@ -110,7 +110,7 @@ export default function Home({ best, life, jar, dailyPlayed, passedBy, target, n
         <img className="arcade-daily-art" src={dailyJarArt} alt="" aria-hidden="true" />
         <span className="arcade-daily-text">
           <b>Daily Jar</b>
-          <small>{todayScore == null ? `${jarForDay(today).name} today · play for goo` : `Done today · ${todayScore.toLocaleString()} points`}</small>
+          <small>{todayScore == null ? `${jarForDay(today).name} today · play for coins` : `Done today · ${todayScore.toLocaleString()} points`}</small>
           {(streak > 1 || freezes > 0) && (
             <span className="arcade-daily-chips">
               {streak > 1 && <i className="streak-chip">{streak} days in a row</i>}
@@ -183,7 +183,7 @@ export default function Home({ best, life, jar, dailyPlayed, passedBy, target, n
           <b>Slime Arena</b>
           <span className="chip fresh">{isArenaOpen ? 'Play' : 'Soon'}</span>
         </span>
-        <small>{isArenaOpen ? 'Play at the same time: big merges throw rocks at the other jar · win goo and climb the weekly board' : 'Coming soon: battle a friend, big merges throw rocks into their jar'}</small>
+        <small>{isArenaOpen ? 'Play at the same time: big merges throw rocks at the other jar · win coins and climb the weekly board' : 'Coming soon: battle a friend, big merges throw rocks into their jar'}</small>
       </button>
 
 

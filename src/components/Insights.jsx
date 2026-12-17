@@ -30,7 +30,7 @@ const NAMES = {
 /** The sections of the page: a title, a line on what it tells, and the events in it. */
 const SECTIONS = [
   ['Jars', 'Which jars get played, how long a game lasts, how big it gets', [['game', 'Games per jar'], ['game_min', 'Minutes a game'], ['top', 'Biggest slime made'], ['mode', 'Kind of game'], ['left_mid_game', 'Left in the middle']]],
-  ['Shop', 'What players look at, buy and wear', [['preview', 'Looked at up close'], ['buy', 'Bought'], ['wear', 'Put on'], ['rescue', 'Second chance: yes or no'], ['goo_pack', 'Opened a goo pack to buy']]],
+  ['Shop', 'What players look at, buy and wear', [['preview', 'Looked at up close'], ['buy', 'Bought'], ['wear', 'Put on'], ['rescue', 'Second chance: yes or no'], ['goo_pack', 'Opened a coin pack to buy']]],
   ['Arena', 'How players find matches and how matches end', [['arena', 'What they did'], ['arena_end', 'How matches ended'], ['arena_min', 'Minutes a match']]],
   ['Habits', 'The daily and weekly things', [['tasks_all', 'All 3 daily tasks done'], ['weekly_chest', 'Weekly chest won'], ['streak', 'Daily streak when playing the daily jar'], ['cal_door', 'Calendar doors opened']]],
   ['Players', 'Where and who, in rough groups only', [['open', 'Opened the game on'], ['version', 'Version'], ['lang', 'Phone language (new players)'], ['zone', 'Time zone (new players)'], ['age', 'Age group (when asked)']]],

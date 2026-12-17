@@ -1376,19 +1376,19 @@ export default function App() {
     for (const reward of longerNews?.seasonRewards.filter((r) => r.id) ?? [])
       add({ key: `season-${reward.step}`, art: <LookArt look={reward} size={34} />, value: (lookById(reward.id)?.name ?? 'New!').split(' ')[0], label: `Season step ${reward.step}: ${lookById(reward.id)?.name}`, tone: 'season', onClick: () => openCard('season', 'over') });
     for (const id of result.newHats ?? []) add({ key: `hat-${id}`, art: <SlimeIcon tier={4} hat={id} size={34} />, value: (HATS[id]?.name ?? 'New!').split(' ')[0], label: `New hat: ${HATS[id]?.name ?? ''}` });
-    for (const rank of longerNews?.ranks ?? []) add({ key: `rank-${rank.id}`, art: <span className={`rank-badge rank-${rank.id}`}>◆</span>, value: `+${rank.goo}`, goo: true, label: `${rank.name} rank in the ${jarById(result.jar).name}: ${rank.goo} goo` });
-    if (result.levelUp) add({ key: 'level', art: <span className="tile-lv">LV {result.levelUp.level}</span>, value: `+${result.levelUp.goo}`, goo: true, label: `Level up! Level ${result.levelUp.level}: ${result.levelUp.goo} goo` });
+    for (const rank of longerNews?.ranks ?? []) add({ key: `rank-${rank.id}`, art: <span className={`rank-badge rank-${rank.id}`}>◆</span>, value: `+${rank.goo}`, goo: true, label: `${rank.name} rank in the ${jarById(result.jar).name}: ${rank.goo} coins` });
+    if (result.levelUp) add({ key: 'level', art: <span className="tile-lv">LV {result.levelUp.level}</span>, value: `+${result.levelUp.goo}`, goo: true, label: `Level up! Level ${result.levelUp.level}: ${result.levelUp.goo} coins` });
     if (result.newStars?.length) add({ key: 'stars', art: <span className="tile-star">★</span>, value: `+${result.newStars.length}`, label: `Jar stars: ${result.newStars.map((star) => star.text).join(', ')}`, tone: 'gold' });
-    if (result.dailyBonus > 0) add({ key: 'daily', art: <span className="tile-emoji">🔥</span>, value: `+${result.dailyGoo}`, goo: true, label: `${result.streak} days in a row: ${result.dailyGoo} goo${result.allJarsOpen ? '' : ` and ${result.dailyBonus} jar points`}` });
+    if (result.dailyBonus > 0) add({ key: 'daily', art: <span className="tile-emoji">🔥</span>, value: `+${result.dailyGoo}`, goo: true, label: `${result.streak} days in a row: ${result.dailyGoo} coins${result.allJarsOpen ? '' : ` and ${result.dailyBonus} jar points`}` });
     if (longerNews?.seasonStars > 0) add({ key: 'season', art: <span className="tile-star season-star">★</span>, value: `+${longerNews.seasonStars}${longerNews.catchUp ? ' ×2' : ''}`, label: `${season.theme.name}: ${longerNews.seasonStars} season stars${longerNews.catchUp ? ' (double: catching up)' : ''}, step ${longerNews.seasonStep}`, tone: 'season', onClick: () => openCard('season', 'over') });
     if (result.tasksDone?.length) {
       const goo = result.tasksDone.reduce((sum, task) => sum + task.goo, 0) + (result.allTasks ? ALL_TASKS_BONUS : 0);
-      add({ key: 'tasks', art: <span className="tile-check">✓</span>, value: `+${goo}`, goo: true, label: `Tasks done: ${result.tasksDone.map((task) => task.text).join(', ')}. ${goo} goo` });
+      add({ key: 'tasks', art: <span className="tile-check">✓</span>, value: `+${goo}`, goo: true, label: `Tasks done: ${result.tasksDone.map((task) => task.text).join(', ')}. ${goo} coins` });
     }
-    if (longerNews?.weeklyDone.length) add({ key: 'weekly', art: <span className="tile-emoji">{longerNews.chest ? '🎁' : '📅'}</span>, value: `+${longerNews.weeklyGoo}`, goo: true, label: `${longerNews.chest ? 'Week chest! ' : ''}Week tasks done: ${longerNews.weeklyDone.join(', ')}. ${longerNews.weeklyGoo} goo` });
+    if (longerNews?.weeklyDone.length) add({ key: 'weekly', art: <span className="tile-emoji">{longerNews.chest ? '🎁' : '📅'}</span>, value: `+${longerNews.weeklyGoo}`, goo: true, label: `${longerNews.chest ? 'Week chest! ' : ''}Week tasks done: ${longerNews.weeklyDone.join(', ')}. ${longerNews.weeklyGoo} coins` });
     const stepGoo = longerNews?.seasonRewards.filter((r) => r.kind === 'goo').reduce((sum, r) => sum + r.n, 0) ?? 0;
-    if (stepGoo) add({ key: 'season-goo', art: <span className="tile-emoji">🎁</span>, value: `+${stepGoo}`, goo: true, label: `Season step ${longerNews.seasonStep}: ${stepGoo} goo`, tone: 'season' });
-    if (result.newGoldens?.length) add({ key: 'golden', art: <SlimeIcon tier={result.newGoldens.at(-1)} golden size={30} />, value: `+${result.newGoldens.length * GOLDEN_FIND_GOO}`, goo: true, label: `${result.newGoldens.length} new golden slimes: ${result.newGoldens.length * GOLDEN_FIND_GOO} goo` });
+    if (stepGoo) add({ key: 'season-goo', art: <span className="tile-emoji">🎁</span>, value: `+${stepGoo}`, goo: true, label: `Season step ${longerNews.seasonStep}: ${stepGoo} coins`, tone: 'season' });
+    if (result.newGoldens?.length) add({ key: 'golden', art: <SlimeIcon tier={result.newGoldens.at(-1)} golden size={30} />, value: `+${result.newGoldens.length * GOLDEN_FIND_GOO}`, goo: true, label: `${result.newGoldens.length} new golden slimes: ${result.newGoldens.length * GOLDEN_FIND_GOO} coins` });
     if (longerNews?.freezesGained) add({ key: 'freeze', art: <FreezeIcon size={28} />, value: `+${longerNews.freezesGained}`, label: `${longerNews.freezesGained} streak freeze` });
   }
   const joinClub = (code) => {
@@ -1419,12 +1419,12 @@ export default function App() {
             ) : checkout.status === 'late' ? (
               <>
                 <h2>Thank you!</h2>
-                <p className="sub">Your goo is on its way. It shows up in the shop in a minute or two.</p>
+                <p className="sub">Your coins are on their way. They show up in the shop in a minute or two.</p>
               </>
             ) : (
               <>
                 <h2>Thank you!</h2>
-                <p className="sub">Your goo is on its way…</p>
+                <p className="sub">Your coins are on their way…</p>
               </>
             )}
             <button
@@ -1890,7 +1890,7 @@ export default function App() {
                       ⚔️
                     </span>
                     <span>
-                      <b>Slime Arena</b> {isArenaOpen ? 'Slime Attack: play a friend at the same time, and big merges throw rocks into their jar. First jar to overflow loses. Win goo and climb the weekly board.' : 'Coming soon: play a friend at the same time, and big merges throw rocks into their jar.'}
+                      <b>Slime Arena</b> {isArenaOpen ? 'Slime Attack: play a friend at the same time, and big merges throw rocks into their jar. First jar to overflow loses. Win coins and climb the weekly board.' : 'Coming soon: play a friend at the same time, and big merges throw rocks into their jar.'}
                     </span>
                   </li>
                   <li>
@@ -1942,7 +1942,7 @@ export default function App() {
                 <button className="arena-prize" onClick={() => setArenaPrize(null)}>
                   <SlimeIcon tier={5} hat="champion" size={48} />
                   <span>
-                    <b>#{arenaPrize.place} in the arena last week!</b> +{WEEKLY_PRIZES[arenaPrize.place - 1]} goo and the Champion laurel
+                    <b>#{arenaPrize.place} in the arena last week!</b> +{WEEKLY_PRIZES[arenaPrize.place - 1]} coins and the Champion laurel
                   </span>
                 </button>
               )}
@@ -2209,7 +2209,7 @@ export default function App() {
                   track('rescue', 'yes');
                   gameRef.current.clearTop();
                 }}
-                aria-label={`Clear the top for ${rescueCost} goo`}
+                aria-label={`Clear the top for ${rescueCost} coins`}
               >
                 <span>Clear the top</span>
                 <span className="rescue-price">
@@ -2230,7 +2230,7 @@ export default function App() {
             </div>
             {/* What it costs, as the goo before and after (round 5: a child didn't see it took their goo) */}
             <p className="rescue-note">
-              <span aria-label={`Your goo: ${goo.toLocaleString()}, then ${(goo - rescueCost).toLocaleString()}`}>
+              <span aria-label={`Your coins: ${goo.toLocaleString()}, then ${(goo - rescueCost).toLocaleString()}`}>
                 <GooIcon size={16} /> {goo.toLocaleString()} → {(goo - rescueCost).toLocaleString()}
               </span>
               <span>Once a game</span>

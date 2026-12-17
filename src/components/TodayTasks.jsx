@@ -44,7 +44,7 @@ export default function TodayTasks({ log, week, goo, onShop }) {
             Week <small>{doneWeek}/7</small>
           </button>
         </span>
-        <button className="chip goo-chip" onClick={onShop} aria-label={`Slime shop, ${goo} goo`}>
+        <button className="chip goo-chip" onClick={onShop} aria-label={`Slime shop, ${goo} coins`}>
           <GooIcon /> {goo.toLocaleString()}
         </button>
       </div>
@@ -74,7 +74,7 @@ export default function TodayTasks({ log, week, goo, onShop }) {
               <TaskRow key={i} text={taskText(task)} have={task.have} n={task.n} isDone={taskDone(task)} goo={TASK_GOO[i]} />
             ))}
           </ul>
-          <small className="task-bonus">{doneToday === 3 ? 'All done! New tasks tomorrow.' : `All three: +${ALL_TASKS_BONUS} more goo`}</small>
+          <small className="task-bonus">{doneToday === 3 ? 'All done! New tasks tomorrow.' : `All three: +${ALL_TASKS_BONUS} more coins`}</small>
         </>
       )}
     </section>

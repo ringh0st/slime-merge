@@ -92,7 +92,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
       )}
       <h2>Slime shop</h2>
       <p className="goo-balance">
-        <GooIcon /> <b>{goo.toLocaleString()}</b> goo
+        <GooIcon /> <b>{goo.toLocaleString()}</b> coins
       </p>
       <div className="task-tabs shop-tabs" role="tablist">
         <button role="tab" aria-selected={!isMine} className={!isMine ? 'on' : ''} onClick={() => setIsMine(false)}>
@@ -124,7 +124,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                     </button>
                   )
                 ) : (
-                  <button className={`btn small ${goo < item.price ? 'is-short' : ''}`} onClick={() => tryBuy(item.name, item.price, () => onBuy(item))} aria-label={`Buy ${item.name} for ${item.price} goo`}>
+                  <button className={`btn small ${goo < item.price ? 'is-short' : ''}`} onClick={() => tryBuy(item.name, item.price, () => onBuy(item))} aria-label={`Buy ${item.name} for ${item.price} coins`}>
                     <GooIcon /> {item.price.toLocaleString()}
                   </button>
                 )}
@@ -142,7 +142,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               className={`btn small ${goo < FREEZE_PRICE ? 'is-short' : ''}`}
               disabled={freezes >= MAX_FREEZES}
               onClick={() => tryBuy('A streak freeze', FREEZE_PRICE, onBuyFreeze)}
-              aria-label={`Buy a streak freeze for ${FREEZE_PRICE} goo`}
+              aria-label={`Buy a streak freeze for ${FREEZE_PRICE} coins`}
             >
               <GooIcon /> {FREEZE_PRICE}
             </button>
@@ -152,7 +152,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <section className="goo-packs" aria-labelledby="goo-packs">
               <h3 className="goo-banner" id="goo-packs">
                 <GooIcon size={30} />
-                <span>Fill your goo jar!</span>
+                <span>Fill your coin jar!</span>
                 <GooIcon size={30} />
               </h3>
               <ul>
@@ -169,12 +169,12 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                     {extraGooPercent(pack) > 0 && <span className="pack-extra">+{extraGooPercent(pack)}%</span>}
                     <b>
                       {pack.goo.toLocaleString()}
-                      <small>goo</small>
+                      <small>coins</small>
                     </b>
                     <button
                       className="btn small"
                       disabled={paying.id != null || !priceOf(pack)}
-                      aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} goo for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} goo, price loading`}
+                      aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} coins for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} coins, price loading`}
                       onClick={async () => {
                         // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
                         if (!isSignedIn && !inApp) return onSignIn();
@@ -194,7 +194,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                 </p>
               )}
               <small className="parent-note">
-                {isSignedIn ? 'Ask a grown-up before buying. Goo is only for looks.' : inApp ? 'Ask a grown-up before buying. Sign in to keep your goo on every phone.' : 'Sign in to buy goo. Ask a grown-up first.'}
+                {isSignedIn ? 'Ask a grown-up before buying. Coins are only for looks.' : inApp ? 'Ask a grown-up before buying. Sign in to keep your coins on every phone.' : 'Sign in to buy coins. Ask a grown-up first.'}
               </small>
             </section>
           )}
@@ -218,7 +218,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
       )}
       {/* Not enough goo: how much more, how close, and a way to earn it */}
       {short && (
-        <div className="short-goo" role="alertdialog" aria-label={`Not enough goo for ${short.name}`} key={short.key}>
+        <div className="short-goo" role="alertdialog" aria-label={`Not enough coins for ${short.name}`} key={short.key}>
           <button className="short-close" onClick={() => setShort(null)} aria-label="Close">
             ✕
           </button>

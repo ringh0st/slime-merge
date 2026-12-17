@@ -31,7 +31,7 @@ export default function MorePage({ name, hat, avatar = { tier: 3, golden: false 
       id: 'arena',
       art: <img className="more-icon" src={swordIcon} alt="" />,
       title: 'Slime Arena',
-      text: isArenaOpen ? 'Play a friend at the same time · win goo' : 'Coming soon: battle a friend',
+      text: isArenaOpen ? 'Play a friend at the same time · win coins' : 'Coming soon: battle a friend',
     },
     {
       id: 'account',

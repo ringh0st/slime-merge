@@ -35,7 +35,7 @@ function prizeLine(door, opened, upTo, today) {
     : opened.length >= DOORS.length || isNewYear
       ? `That's every door. Happy ${NEW_YEAR}!`
       : 'Come back tomorrow for the next door.';
-  if (door.look) return `${wish}A new look for your slimes, plus ${door.goo} goo. ${next}`;
+  if (door.look) return `${wish}A new look for your slimes, plus ${door.goo} coins. ${next}`;
   if (door.day === 31) return isNewYear ? `Happy ${NEW_YEAR}! ${more ? next : ''}` : `Happy New Year! See you in ${NEW_YEAR}.`;
   return next;
 }
@@ -180,7 +180,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
             ))}
         </h2>
         <p className="cal-left">{left > 1 ? `${left} days to go` : left === 1 ? 'Tonight!' : `Happy ${NEW_YEAR}!`}</p>
-        <div className="cal-meter" role="img" aria-label={`${collected} of 1,000 goo collected`}>
+        <div className="cal-meter" role="img" aria-label={`${collected} of 1,000 coins collected`}>
           <span style={{ width: `${collected / 10}%` }} />
           <b>
             <GooIcon size={16} /> {collected.toLocaleString()} / 1,000
@@ -200,7 +200,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
                 className={`cal-door ${state} ${isToday ? 'today' : ''} ${door.holiday ?? ''} ${swinging.includes(door.day) ? 'swing' : ''} tint-${door.day % 5}`}
                 onClick={() => open(door)}
                 disabled={state === 'locked'}
-                aria-label={`December ${door.day}${isOpen ? `, opened: ${door.goo} goo${door.look ? ` and ${lookById(door.look).name}` : ''}` : isReady ? ', ready to open' : ', not yet'}`}
+                aria-label={`December ${door.day}${isOpen ? `, opened: ${door.goo} coins${door.look ? ` and ${lookById(door.look).name}` : ''}` : isReady ? ', ready to open' : ', not yet'}`}
               >
                 <span className="door-inside" aria-hidden="true">
                   <Prize door={door} size={door.day === 31 ? 48 : 34} />
@@ -227,7 +227,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
           <div className="prize-big">
             <Prize door={shown} size={96} />
           </div>
-          <h2 id="prize-title">{shown.look ? lookById(shown.look).name : `+${shown.goo} goo`}</h2>
+          <h2 id="prize-title">{shown.look ? lookById(shown.look).name : `+${shown.goo} coins`}</h2>
           <p className="sub">{prizeLine(shown, opened, upTo, today)}</p>
           {shown.look && !preview && (
             <button

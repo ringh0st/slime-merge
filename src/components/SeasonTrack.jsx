@@ -4,7 +4,7 @@ import { SEASON_STARS, SEASON_STEPS, STEP_STARS, EXTRA_STEP_GOO, seasonTrack, st
 import { lookById } from '../game/shop.js';
 
 /** What a step gives, in a few words (for screen readers and under the big prizes). */
-const rewardName = (reward) => (reward.id ? (lookById(reward.id)?.name ?? '') : reward.kind === 'freeze' ? 'Streak freeze' : `${reward.n} goo`);
+const rewardName = (reward) => (reward.id ? (lookById(reward.id)?.name ?? '') : reward.kind === 'freeze' ? 'Streak freeze' : `${reward.n} coins`);
 
 /**
  * The season's whole track: 25 steps, each with its prize as a picture, the ones won ticked, the step now glowing,
@@ -61,7 +61,7 @@ export default function SeasonTrack({ season, log, owned, onClose }) {
         })}
       </ol>
       <p className="season-after">
-        <GooIcon /> After step {SEASON_STEPS}: +{EXTRA_STEP_GOO} goo every step, +{EXTRA_STEP_GOO * 4} every fifth
+        <GooIcon /> After step {SEASON_STEPS}: +{EXTRA_STEP_GOO} coins every step, +{EXTRA_STEP_GOO * 4} every fifth
       </p>
     </div>
   );

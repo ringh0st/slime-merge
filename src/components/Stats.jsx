@@ -174,9 +174,9 @@ export default function Stats({ onClose, onTestGoo }) {
               setGooAdded((n) => n + 1000);
             }}
           >
-            +1,000 goo
+            +1,000 coins
           </button>
-          {gooAdded > 0 && <small role="status">Added {gooAdded.toLocaleString()} goo ✓</small>}
+          {gooAdded > 0 && <small role="status">Added {gooAdded.toLocaleString()} coins ✓</small>}
           <button
             className="btn small"
             onClick={() => {

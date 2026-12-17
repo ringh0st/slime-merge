@@ -100,7 +100,7 @@ export async function buyGooInApp(packId, userId, addGoo) {
     return { problem: 'The purchase didn’t go through. You were not charged.' };
   }
   const where = await deliver(transaction, userId, addGoo);
-  return where ? { where } : { problem: 'Your payment went through, but the goo is late. It arrives when you open the app again.' };
+  return where ? { where } : { problem: 'Your payment went through, but the coins are late. They arrive when you open the app again.' };
 }
 
 /**

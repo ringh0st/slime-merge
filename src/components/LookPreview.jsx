@@ -43,11 +43,11 @@ export default function LookPreview({ look, hat, goo, isOwned, isWorn, onBuy, on
               <GooIcon /> {look.price.toLocaleString()} · you need {(look.price - goo).toLocaleString()} more goo
             </p>
             <button className="btn" onClick={onEarn}>
-              Play for goo
+              Play for coins
             </button>
           </>
         ) : (
-          <button className="btn" onClick={onBuy} aria-label={`Buy ${look.name} for ${look.price} goo`}>
+          <button className="btn" onClick={onBuy} aria-label={`Buy ${look.name} for ${look.price} coins`}>
             Buy · <GooIcon /> {look.price.toLocaleString()}
           </button>
         )}

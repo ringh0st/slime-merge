@@ -18,7 +18,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
   const myScore = played[today];
   const streak = dailyStreak(played, today, frozenDays);
   // What a day's jar pays: jar points while jars are still closed, goo once they are all open.
-  const todayReward = (days) => (allJarsOpen ? `${dailyGoo(days) + dailyGooForJarPoints(days)} goo` : `${dailyBonus(days)} jar points · ${dailyGoo(days)} goo`);
+  const todayReward = (days) => (allJarsOpen ? `${dailyGoo(days) + dailyGooForJarPoints(days)} coins` : `${dailyBonus(days)} jar points · ${dailyGoo(days)} coins`);
   // With a club the board opens on it; the world is one tap away.
   const [scope, setScope] = useState(club ? 'club' : 'world');
   const [copied, setCopied] = useState(false);

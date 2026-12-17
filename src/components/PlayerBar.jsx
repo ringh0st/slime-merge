@@ -37,7 +37,7 @@ export default function PlayerBar({ name, level, stars, goo, hat, avatar = { tie
           <img src={star} alt="" aria-hidden="true" />
           <b>{shortCount(stars)}</b>
         </button>
-        <button className="bar-count goo" onClick={onGoo} aria-label={`${goo} goo: get more in the shop`}>
+        <button className="bar-count goo" onClick={onGoo} aria-label={`${goo} coins: get more in the shop`}>
           <GooIcon size={19} />
           <b>{shortCount(goo)}</b>
           <span className="bar-plus" aria-hidden="true">

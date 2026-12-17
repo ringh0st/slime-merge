@@ -100,7 +100,7 @@ Push changes to `main`, then run the iOS workflow again. Each run gets a new bui
 
 Every push builds a test APK: [Actions → Android](https://github.com/ringh0st/slime-merge/actions/workflows/android.yml) → latest run → **Artifacts** → `slime-merge-apk`. Unzip it, copy it to an Android phone and open it to install. You may need to allow "Install unknown apps". Publishing on Google Play ($25 one-time) needs a signed release build, which can be added later.
 
-## Goo packs in the iPhone app (in-app purchases, 1.33.0)
+## Coin packs in the iPhone app (called goo before 1.35) (in-app purchases, 1.33.0)
 
 The iPhone app sells the same three goo packs as the website, through Apple (Apple's rule for anything sold in an app). Signed in, the goo goes onto the account through the shared server (the prism repository's `apple-purchase` function, which asks Apple what was bought), so it reaches every device and a refund takes it back; a guest's goo stays on that phone. A purchase paid but not delivered is delivered the next time the app opens. Code: `src/applePurchases.js`. The Android app doesn't sell goo yet (Google Play's billing isn't set up).
 
@@ -111,13 +111,13 @@ One-time setup in App Store Connect:
 
    | Reference name | Product ID | Price |
    | --- | --- | --- |
-   | 1,000 goo | `com.ringh0st.slimemerge.goo1000` | €0.99 |
-   | 6,000 goo | `com.ringh0st.slimemerge.goo6000` | €4.99 |
-   | 13,000 goo | `com.ringh0st.slimemerge.goo13000` | €9.99 |
+   | 1,000 coins | `com.ringh0st.slimemerge.goo1000` | €0.99 |
+   | 6,000 coins | `com.ringh0st.slimemerge.goo6000` | €4.99 |
+   | 13,000 coins | `com.ringh0st.slimemerge.goo13000` | €9.99 |
 
-   For each: price, a display name and description in English ("1,000 goo", "Goo to spend on slime looks"), and a review screenshot of the shop's "More goo" packs. The first time, add the three to the app version before **Add for Review**.
+   For each: price, a display name and description in English ("1,000 coins", "Coins to spend on slime looks"), and a review screenshot of the shop's "Fill your coin jar!" packs. The first time, add the three to the app version before **Add for Review**.
 3. **The server key:** the same In-App Purchase key as Lumipals serves every app of the account. If Lumipals' three `APPLE_IAP_…` secrets are already in Supabase, there is nothing to do; otherwise follow PAYMENTS.md (prism repository), "Apple in-app purchases", step C.
 4. **Refund notices:** Wobblo → **App Information → App Store Server Notifications**: Production and Sandbox URL `https://wapxwfpgrijxaclsbwkq.supabase.co/functions/v1/apple-notifications`, **Version 2**.
 5. **Test:** Users and Access → Sandbox → Test Accounts → a tester; on the iPhone, Settings → Developer → Sandbox Apple Account. Install from TestFlight, open the Shop: the packs show Apple's prices; buying one costs nothing in the sandbox. Try once as a guest and once signed in.
 
-Review note to add: "Goo is a consumable used only for cosmetic looks; the three packs are in the Shop tab under More goo. Buying works without signing in."
+Review note to add: "Coins are a consumable used only for cosmetic looks; the three packs are in the Shop tab under Fill your coin jar!. Buying works without signing in."

@@ -19,7 +19,7 @@ export default function SaveOffer({ hat, age, onAge, onDone }) {
         <span className="welcome-heart">♥</span>
       </span>
       <h2 id="save-offer-title">Keep your slimes safe</h2>
-      <p className="sub">Sign in to save your jars, hats and goo, and play on any phone.</p>
+      <p className="sub">Sign in to save your jars, hats and coins, and play on any phone.</p>
       {isAsking && !age ? (
         <AgeAsk
           onAge={(years) => {
