@@ -8418,3 +8418,70 @@ body.gift-open .winter-cal .aurora {
 :root[data-theme='dark'] .btn.ghost {
   -webkit-text-stroke-width: 3px;
 }
+
+/* ---------- Clay buttons ----------
+   Owner's pick ("Claymorphic 3D Showcase" in Figma, with the jelly colors and outlined words): no outline and no
+   hard edge; a soft puffy body, light pressed in at the top left, shade at the bottom right, and a soft shadow in
+   the button's own color underneath. A press squashes it a little. */
+.btn,
+.arcade-play,
+.app .arcade-open,
+.bar-gear {
+  --clay-glow: color-mix(in oklab, var(--jelly-low) 55%, transparent);
+  border: 0;
+  background-image:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0)),
+    linear-gradient(160deg, var(--jelly-top) 0%, var(--jelly-mid) 50%, var(--jelly-low) 100%);
+  background-position:
+    18% 14%,
+    0 0;
+  background-size:
+    min(40%, 90px) 46%,
+    100% 100%;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 5px 6px 10px rgba(255, 255, 255, 0.6),
+    inset -6px -8px 14px color-mix(in oklab, var(--jelly-line) 38%, transparent),
+    0 12px 22px -8px var(--clay-glow),
+    0 4px 8px -2px rgba(40, 20, 60, 0.18);
+  margin-bottom: 4px;
+  transition:
+    transform 0.14s cubic-bezier(0.3, 1.5, 0.6, 1),
+    box-shadow 0.14s ease;
+}
+.btn:active:not(:disabled),
+.btn.alt:active,
+.btn.save:active,
+.btn.ghost:active,
+.arcade-play:active,
+.bar-gear:active {
+  transform: translateY(2px) scale(0.97, 0.95);
+  box-shadow:
+    inset 4px 5px 9px rgba(255, 255, 255, 0.5),
+    inset -5px -6px 12px color-mix(in oklab, var(--jelly-line) 45%, transparent),
+    0 5px 10px -6px var(--clay-glow),
+    0 2px 4px -2px rgba(40, 20, 60, 0.18);
+}
+.btn.ghost {
+  --clay-glow: rgba(150, 100, 60, 0.35);
+}
+.btn.ghost.quiet,
+.btn.ghost.quiet:active {
+  background: none;
+  box-shadow: none;
+}
+.bar-gear {
+  background-image:
+    radial-gradient(closest-side, rgba(255, 255, 255, 0.6), rgba(255, 255, 255, 0)),
+    radial-gradient(circle at 35% 30%, var(--jelly-top), var(--jelly-mid) 55%, var(--jelly-low));
+  background-position:
+    28% 20%,
+    0 0;
+  background-size:
+    46% 40%,
+    100% 100%;
+  box-shadow:
+    inset 3px 4px 6px rgba(255, 255, 255, 0.6),
+    inset -3px -5px 8px color-mix(in oklab, var(--jelly-line) 38%, transparent),
+    0 6px 12px -5px var(--clay-glow);
+}
