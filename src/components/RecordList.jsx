@@ -11,7 +11,7 @@ import { JARS, jarById } from '../game/jars.js';
 import { boardTrouble, reportName } from '../records.js';
 
 /** How often a board on screen looks for new scores. */
-const REFRESH_MS = 8000;
+const REFRESH_MS = 15000;
 
 /**
  * A board of scores: place, the player's slime (their biggest, in their hat), name and score.

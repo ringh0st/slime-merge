@@ -17,8 +17,8 @@ export const DANGER_Y = 100;
 export const MAX_JAR_DPR = 2;
 const DROP_Y = 48;
 const STEP = 1000 / 120;
-// While nothing in the jar moves (between drops), it is drawn about 30 times a second instead of 60: a player's
-// iPhone used 7% of its battery in an 8-minute game. Anything moving brings full speed back at once.
+// While nothing in the jar moves (between drops), it is drawn and stepped 20 times a second instead of 60-120: a
+// player's iPhone used 7% of its battery in an 8-minute game. Anything moving, or a touch, brings full speed back at once.
 const CALM_FRAME_MS = 50;
 // Paused (the pause card, or a menu page over the game): the jar is drawn once, then only about once a second, so a
 // game left under a menu costs next to nothing (it was drawn 16-30 times a second).
@@ -88,6 +88,36 @@ const DOTS = { cols: 6, rows: 7, top: 170, r: 5, points: 5, bigPoints: 25, backA
 // The snow jar: snowflakes drift down through the jar; a slime that touches one catches it for points, more for
 // each one caught soon after the last (a chain). Now and then the jar gives a snow-globe shake and a flurry falls.
 const SNOW = { every: 1900, most: 7, r: 9, fall: 0.035, points: 15, chainStep: 5, chainMs: 3000, globeEvery: 26000, flurry: 6 };
+// The snow jar's flake, with its soft blue glow, drawn once and reused: a canvas blur on every flake in every frame
+// is one of the most costly things a phone can be asked to draw.
+const FLAKE_SPRITE_SIZE = (SNOW.r + 8) * 2;
+let flakeCanvas = null;
+function flakeSprite() {
+  if (flakeCanvas) return flakeCanvas;
+  const scale = 3;
+  flakeCanvas = document.createElement('canvas');
+  flakeCanvas.width = flakeCanvas.height = FLAKE_SPRITE_SIZE * scale;
+  const g = flakeCanvas.getContext('2d');
+  g.scale(scale, scale);
+  g.translate(FLAKE_SPRITE_SIZE / 2, FLAKE_SPRITE_SIZE / 2);
+  g.strokeStyle = '#ffffff';
+  g.shadowColor = 'rgba(95, 184, 255, 0.9)';
+  g.shadowBlur = 3 * scale; // the same glow as before (6 canvas pixels on the 2x jar)
+  g.lineWidth = 2.2;
+  g.lineCap = 'round';
+  for (let arm = 0; arm < 6; arm++) {
+    g.rotate(Math.PI / 3);
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.lineTo(0, -SNOW.r);
+    g.moveTo(0, -SNOW.r * 0.55);
+    g.lineTo(SNOW.r * 0.3, -SNOW.r * 0.8);
+    g.moveTo(0, -SNOW.r * 0.55);
+    g.lineTo(-SNOW.r * 0.3, -SNOW.r * 0.8);
+    g.stroke();
+  }
+  return flakeCanvas;
+}
 const BRICKS = { count: 6, y: 300, h: 22, gap: 4, points: 20, backEvery: 8, colors: ['#ff5d73', '#ff9f43', '#ffd93d', '#6bcb77', '#4d96ff', '#b983ff'] };
 // Line jar: a row that is filled from wall to wall clears. Alien jar: a squad marches under the line; land on one
 // to squash it.
@@ -367,6 +397,7 @@ export class Game {
    * another, spread over the width. A merge beside a rock cracks it (crackRocks).
    */
   throwRocks(n) {
+    this.wake();
     if (this.over || n <= 0) return;
     for (let i = 0; i < n; i++) {
       const x = 40 + ((i * 0.618 + Math.random() * 0.3) % 1) * (W - 80);
@@ -740,6 +771,7 @@ export class Game {
 
   /** Helper: everything in the jar jumps, so slimes that almost touch can meet. */
   shake() {
+    this.wake();
     if (this.mode !== 'play' || this.over || this.paused || this.helpers.shake < 1) return false;
     this.helpers.shake--;
     for (const b of this.bodies()) {
@@ -753,6 +785,7 @@ export class Game {
 
   /** Helper: pop the piece at a point of the jar (no points for it). */
   popAt(x, y) {
+    this.wake();
     if (this.mode !== 'play' || this.over || this.paused || this.helpers.pop < 1) return false;
     const hit = this.bodies()
       .map((b) => ({ b, d: Math.hypot(b.position.x - x, b.position.y - y) - b.plugin.r }))
@@ -771,6 +804,7 @@ export class Game {
 
   /** Helper: put the waiting piece aside, or swap it with the one put aside. Once per drop, free. */
   hold() {
+    this.wake();
     if (this.mode !== 'play' || this.over || this.paused || !this.canHold) return false;
     if (this.held) {
       [this.held, this.current] = [this.current, this.held];
@@ -802,11 +836,13 @@ export class Game {
   }
 
   setAim(x) {
+    this.wake();
     this.aimX = x;
     this.aimedAt = performance.now();
   }
 
   nudgeAim(dx) {
+    this.wake();
     this.aimX = this.clampAim() + dx;
   }
 
@@ -848,6 +884,7 @@ export class Game {
   }
 
   drop() {
+    this.wake();
     if (this.mode !== 'play' || this.over || this.paused || this.locked) return false;
     // A tap during the short wait between drops is kept and dropped the moment it's allowed, so no tap is lost
     // (a fast-tapping child saw "it didn't drop" about one tap in thirteen).
@@ -1105,6 +1142,7 @@ export class Game {
    * The score stays; the popped pieces give no points.
    */
   clearTop() {
+    this.wake();
     if (!this.asking) return;
     this.asking = false;
     this.rescued = true;
@@ -1160,7 +1198,6 @@ export class Game {
       }, PAUSED_FRAME_MS - (now - this.renderedAt));
       return;
     }
-    this.raf = requestAnimationFrame(this.loop);
     const dt = this.last ? Math.min(50, now - this.last) : 16;
     this.last = now;
     if (!this.paused) {
@@ -1179,9 +1216,21 @@ export class Game {
       }
       this.tickFx(dt);
     }
-    if (now - this.renderedAt < CALM_FRAME_MS && this.isCalm(now)) return;
-    this.renderedAt = now;
-    this.render(now);
+    const isCalm = this.isCalm(now);
+    if (now - this.renderedAt >= CALM_FRAME_MS || !isCalm) {
+      this.renderedAt = now;
+      this.render(now);
+    }
+    // Calm: no next frame is asked for until the calm frame is due (asking every frame woke the phone 60-120 times a
+    // second for nothing and made every CSS animation on the page restyle each time); a tap or a move wakes it at once.
+    if (isCalm && !this.paused) {
+      this.napTimer = setTimeout(() => {
+        this.napTimer = 0;
+        this.raf = requestAnimationFrame(this.loop);
+      }, CALM_FRAME_MS - 16);
+    } else {
+      this.raf = requestAnimationFrame(this.loop);
+    }
   }
 
   /** Nothing in the jar moves, nothing flashes and the player isn't aiming: it can be drawn less often. */
@@ -1401,26 +1450,13 @@ export class Game {
       for (let x = 0; x <= W; x += 20) ctx.lineTo(x, this.h - 7 - 4 * Math.sin(x * 0.05 + 1));
       ctx.lineTo(W, this.h);
       ctx.fill();
+      const sprite = flakeSprite();
+      const half = FLAKE_SPRITE_SIZE / 2;
       for (const flake of this.flakes) {
         ctx.save();
         ctx.translate(flake.x, flake.y);
         ctx.rotate(flake.spin);
-        ctx.strokeStyle = '#ffffff';
-        ctx.shadowColor = 'rgba(95, 184, 255, 0.9)';
-        ctx.shadowBlur = 6;
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = 'round';
-        for (let arm = 0; arm < 6; arm++) {
-          ctx.rotate(Math.PI / 3);
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(0, -SNOW.r);
-          ctx.moveTo(0, -SNOW.r * 0.55);
-          ctx.lineTo(SNOW.r * 0.3, -SNOW.r * 0.8);
-          ctx.moveTo(0, -SNOW.r * 0.55);
-          ctx.lineTo(-SNOW.r * 0.3, -SNOW.r * 0.8);
-          ctx.stroke();
-        }
+        ctx.drawImage(sprite, -half, -half, FLAKE_SPRITE_SIZE, FLAKE_SPRITE_SIZE);
         ctx.restore();
       }
     }

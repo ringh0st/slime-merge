@@ -7773,8 +7773,19 @@ body.gift-open .winter-cal .aurora {
   line-height: 1;
   white-space: nowrap;
   cursor: pointer;
-  animation: playBreathe 2.6s ease-in-out infinite;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+/* Its breathing glow: a glow layer that only fades in and out (an animated box-shadow repainted the button every
+   frame; a fading layer is moved by the graphics chip alone, so it costs almost nothing). */
+.arcade-play::after {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  border-radius: inherit;
+  box-shadow: 0 1px 28px rgba(167, 249, 82, 0.4);
+  opacity: 0;
+  pointer-events: none;
+  animation: playBreathe 2.6s ease-in-out infinite;
 }
 /* The gloss stroke on its top-left shoulder */
 .arcade-play::before {
@@ -7810,10 +7821,7 @@ body.gift-open .winter-cal .aurora {
 }
 @keyframes playBreathe {
   50% {
-    box-shadow:
-      0 1px 28px rgba(167, 249, 82, 0.45),
-      0 10px 16px rgba(20, 17, 43, 0.69),
-      0 5px 0 #528c36;
+    opacity: 1;
   }
 }
 .arcade-under {
@@ -8009,7 +8017,7 @@ body.gift-open .winter-cal .aurora {
   .berry-eye,
   .berry-sparkle,
   .hero-twinkle,
-  .arcade-play,
+  .arcade-play::after,
   .arcade-event-dot {
     animation: none;
   }

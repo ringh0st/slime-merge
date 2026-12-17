@@ -1,6 +1,6 @@
 // Insights (supabase/slime_insights.sql): anonymous counts of what happens in the game, for the owner's admin page.
 // Nothing here says who the player is: an event is a short word and a detail (a jar, a look, a step), counted per
-// day on the server. Events wait in a small queue and go in batches (every 20 s, and when the app is hidden). Coming
+// day on the server. Events wait in a small queue and go in batches (every 2 minutes, and when the app is hidden: each send wakes the phone's radio for several seconds, so fewer, bigger batches save battery). Coming
 // back is counted by the day the player first played, once each for the next day, the first week and a month on.
 import { API_HEADERS, API_URL } from './records.js';
 import { store } from './storage.js';
@@ -8,7 +8,7 @@ import { APP_VERSION } from './appInfo.js';
 import { isNative } from './native.js';
 
 const QUEUE_MAX = 200;
-const SEND_EVERY = 20000;
+const SEND_EVERY = 120000;
 const queue = [];
 const isOn = import.meta.env.PROD;
 

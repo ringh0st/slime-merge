@@ -679,9 +679,14 @@ export default function App() {
   }, []);
 
   /** Writes the game being played to the device, to continue it later. */
+  const keptRunRef = useRef('');
   const keepRun = useCallback(() => {
     const state = gameRef.current.serialize();
     if (!state || state.drops < 1) return;
+    // Nothing moved since the last time (a still jar, a pause): no write and no redraw of the whole app.
+    const kept = `${gameTicketRef.current}|${JSON.stringify(state)}`;
+    if (kept === keptRunRef.current) return;
+    keptRunRef.current = kept;
     const run = { ticket: gameTicketRef.current, day: dailyRun, twist: twistRun, jarId: challengeRef.current?.jarId ?? (twistRun ? twistForWeek(twistRun).jar.id : (gameJarId ?? jar.id)), score: state.score, banked: bankedRef.current, state, seed: gameSeedRef.current, versus: challengeRef.current };
     store.set('slime.run', run);
     setSavedRun(run);
