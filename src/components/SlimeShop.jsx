@@ -136,14 +136,17 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               </h3>
               <ul>
                 {GOO_PACKS.map((pack, i) => (
-                  <li key={pack.id}>
+                  <li key={pack.id} className={i === GOO_PACKS.length - 1 ? 'best' : ''}>
+                    {pack.tag && <small className="pack-tag">{pack.tag}</small>}
                     <span className="pack-art" aria-hidden="true">
                       {Array.from({ length: i + 1 }, (_, n) => (
-                        <GooIcon key={n} size={30 + i * 4} />
+                        <GooIcon key={n} size={28 + i * 3} />
                       ))}
                     </span>
-                    <b>{pack.goo.toLocaleString()}</b>
-                    {pack.tag && <small className="pack-tag">{pack.tag}</small>}
+                    <b>
+                      {pack.goo.toLocaleString()}
+                      <small>goo</small>
+                    </b>
                     <button
                       className="btn small"
                       disabled={paying.id != null || !priceOf(pack)}

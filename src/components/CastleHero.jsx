@@ -17,7 +17,6 @@ import aurora from '../assets/home/aurora.svg';
 import stageShadow from '../assets/home/stage-shadow.svg';
 import dew from '../assets/home/dew.svg';
 import honey from '../assets/home/honey.svg';
-import crest from '../assets/home/berry-crest.svg';
 import jelly from '../assets/home/jelly-body.svg';
 import reflected from '../assets/home/reflected-light.svg';
 import gloss from '../assets/home/gloss.svg';
@@ -167,7 +166,6 @@ export default function CastleHero() {
         <img src={honey} alt="" style={fill('-24.32% -26.09% -34.78% -26.09%')} />
       </span>
       <span className="hero-slime berry" style={box(103.5, 141, 143, 143)} aria-hidden="true">
-        <img src={crest} alt="" style={onBerry(43, -14.44, 31.19, 25.71, 27, 19, -16)} />
         <img src={jelly} alt="" style={fill('-7.62% -11.43% -15.24% -11.43%')} />
         <img src={reflected} alt="" style={onBerry(67.21, 86.72, 69.78, 45.55, 64.35, 32.89, -12)} />
         <img src={gloss} alt="" style={onBerry(30.03, 7.55, 36.03, 27.25, 32.89, 14.73, -25)} />
