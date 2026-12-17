@@ -13,6 +13,8 @@ import { boardTrouble, reportName } from '../records.js';
 
 /** How often a board on screen looks for new scores. */
 const REFRESH_MS = 15000;
+/** The rows each board showed last (by `watch`), so a board opened again shows them at once while it refreshes. */
+const lastRows = new Map();
 
 /**
  * A board of scores: place, the player's slime (their biggest, in their hat), name and score.
@@ -22,9 +24,11 @@ const REFRESH_MS = 15000;
  * @param empty what to say when nobody is on the board yet
  * @param limit show only the first few rows (the home page's top three)
  * @param crowned a name that wears a small crown (last week's club winner)
+ * @param ghosts how many placeholder rows show while it loads (a small board in a card: one, so nothing jumps)
  */
-export default function RecordList({ load, watch, mine, empty = 'No records yet. Be the first!', limit = Infinity, crowned = null }) {
-  const [state, setState] = useState({ status: 'loading', rows: [] });
+export default function RecordList({ load, watch, mine, empty = 'No records yet. Be the first!', limit = Infinity, crowned = null, ghosts = 4 }) {
+  const shownBefore = () => (lastRows.has(watch) ? { status: 'ready', rows: lastRows.get(watch) } : { status: 'loading', rows: [] });
+  const [state, setState] = useState(shownBefore);
   // Reporting an unkind name: the row asked about, and the names already reported from this board.
   const [asking, setAsking] = useState(null);
   const [reported, setReported] = useState([]);
@@ -33,13 +37,16 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
 
   useEffect(() => {
     let current = true;
-    setState({ status: 'loading', rows: [] });
+    setState(shownBefore());
     // Loads the board; `quietly` keeps what is on screen while the new rows are on their way (no flicker).
     const refresh = (quietly) =>
       load()
-        .then((rows) => current && setState({ status: 'ready', rows: rows ?? [] }))
+        .then((rows) => {
+          lastRows.set(watch, rows ?? []);
+          if (current) setState({ status: 'ready', rows: rows ?? [] });
+        })
         .catch((error) => current && !quietly && setState({ status: 'error', rows: [], message: boardTrouble(error) }));
-    refresh(false);
+    refresh(lastRows.has(watch));
     // Other players' scores show up by themselves: the board looks again every few seconds while it is on screen,
     // and the moment the player comes back to the game.
     const timer = setInterval(() => document.hidden || refresh(true), REFRESH_MS);
@@ -57,9 +64,9 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
 
   return (
     <div className="record-list" aria-busy={state.status === 'loading'}>
-      {state.status === 'loading' && Array.from({ length: Math.min(4, limit) }, (_, i) => <div key={i} className="record-row ghost-row" />)}
+      {state.status === 'loading' && Array.from({ length: Math.min(ghosts, limit) }, (_, i) => <div key={i} className="record-row ghost-row" />)}
       {state.status === 'error' && <p className="sub">{state.message}</p>}
-      {state.status === 'ready' && state.rows.length === 0 && <p className="sub">{empty}</p>}
+      {state.status === 'ready' && state.rows.length === 0 && <p className="sub record-empty">{empty}</p>}
       {state.status === 'ready' && state.rows.length > 0 && (
         <ol>
           {state.rows.slice(0, limit).map((row) => (

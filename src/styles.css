@@ -904,8 +904,16 @@ h2 {
 }
 .card.daily .record-list,
 .card.club .record-list {
-  min-height: 84px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 56px;
   max-height: 26vh;
+}
+/* A board with nobody on it yet: the line sits in the middle of the space the rows (or the one loading row) take, so
+   the card doesn't jump when the board arrives. */
+.record-empty {
+  margin: 0;
 }
 
 /* Cards with several parts: a column with even gaps. */
@@ -1534,6 +1542,12 @@ h2 {
   gap: 8px;
   margin: 0;
   font-size: 17.5px;
+}
+.today-jar-art {
+  width: 40px;
+  height: 34px;
+  object-fit: contain;
+  flex: none;
 }
 
 .unlocked .more-rewards {

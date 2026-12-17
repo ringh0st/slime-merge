@@ -4,6 +4,7 @@ import { loadDaily } from '../records.js';
 import { dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, dayLabel, jarForDay, weekOf } from '../daily.js';
 import { dailyGoo } from '../game/shop.js';
 import FreezeIcon from './FreezeIcon.jsx';
+import dailyJarArt from '../assets/home/daily-jar.webp';
 
 const DAY_LETTERS = ['M', 'T', 'W', 'T', 'F', 'S', 'S'];
 
@@ -40,7 +41,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
     <div className="card daily">
       <h2>Daily jar</h2>
       <p className="today-jar">
-        <span className={`jar-mini tiny jar-${jarForDay(today).id}`} aria-hidden="true" />
+        <img className="today-jar-art" src={dailyJarArt} alt="" />
         <span>
           Today: <b>{jarForDay(today).name}</b>
         </span>
@@ -85,6 +86,7 @@ export default function DailyCard({ played, club, mine, stamp, onPlay, isOpen = 
         load={() => loadDaily(today, scope === 'club' ? club : null)}
         watch={`${today}|${scope}|${stamp}`}
         mine={mine}
+        ghosts={1}
         empty="Nobody has played today’s jar yet."
       />
       {myScore == null ? (

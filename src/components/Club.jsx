@@ -101,6 +101,7 @@ export default function Club({ club, mine, stamp, onJoin, onLeave, onClose }) {
         load={() => loadRecords(period, club)}
         watch={`${period}|${club}|${stamp}`}
         mine={mine}
+        ghosts={1}
         crowned={winner?.name}
         empty="Nobody yet. Play a game and save your score!"
       />
