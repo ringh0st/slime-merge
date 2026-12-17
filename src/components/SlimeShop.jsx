@@ -137,7 +137,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <FreezeIcon size={40} />
             <span>
               <b>Streak freeze</b>
-              <small>{freezes >= MAX_FREEZES ? `You have the most you can hold (${MAX_FREEZES}). A missed day uses one.` : `Saves your streak on a missed day · ${freezes}/${MAX_FREEZES}`}</small>
+              <small>Keeps your streak if you miss a day · {freezes}/{MAX_FREEZES}</small>
             </span>
             {freezes >= MAX_FREEZES ? (
               <span className="freeze-full" aria-label={`Full: ${MAX_FREEZES} of ${MAX_FREEZES} streak freezes`}>
