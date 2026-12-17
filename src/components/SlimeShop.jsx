@@ -37,7 +37,12 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
   useEffect(() => {
     if (!canBuyGoo || !inApp) return;
     fetchApplePrices()
-      .then(setApplePrices)
+      .then((prices) => {
+        setApplePrices(prices);
+        // The App Store answered but doesn't offer the packs (new ones take a while to reach it, or the agreement isn't
+        // active yet): say so instead of a "…" that never changes.
+        if (Object.values(prices).some((price) => !price)) setPaying({ id: null, problem: 'The coin packs aren’t ready in the App Store yet. Try again later.' });
+      })
       .catch(() => setPaying({ id: null, problem: 'The App Store isn’t answering right now. Try again later.' }));
   }, [canBuyGoo, inApp]);
   /** The price on a pack's button: Apple's in the app ("…" until it loads), the website's otherwise. */
