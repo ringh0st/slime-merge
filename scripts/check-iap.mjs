@@ -69,3 +69,9 @@ for (const iap of iaps.data ?? []) {
   const names = await api(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations`);
   console.log(`  names: ${names.error ?? (names.data ?? []).map((item) => `${item.attributes.locale} "${item.attributes.name}" ${item.attributes.state ?? ''}`).join(', ')}`);
 }
+
+const builds = await api(`/v1/builds?filter[app]=${app.id}&sort=-uploadedDate&limit=3&include=preReleaseVersion`);
+for (const build of builds.data ?? []) {
+  const pre = builds.included?.find((item) => item.id === build.relationships?.preReleaseVersion?.data?.id);
+  console.log(`Build ${pre?.attributes?.version ?? '?'} (${build.attributes.version}): ${build.attributes.processingState}, uploaded ${build.attributes.uploadedDate}`);
+}
