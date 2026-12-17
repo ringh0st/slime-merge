@@ -8457,3 +8457,10 @@ body.gift-open .winter-cal .aurora {
     animation: none;
   }
 }
+
+/* A gift picture from the owner's icon pack (WelcomeGift): the same drop, nudge and burst as the drawn present. */
+.present.present-art {
+  width: 190px;
+  height: 190px;
+  object-fit: contain;
+}

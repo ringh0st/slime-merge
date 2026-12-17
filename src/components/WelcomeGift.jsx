@@ -1,5 +1,11 @@
 import { GiftBurst, Prize, prizeLine } from './WinterCalendar.jsx';
 import { lookById } from '../game/shop.js';
+import giftBlue from '../assets/icons/gift-blue.png';
+import giftGreen from '../assets/icons/gift-green.png';
+import giftPurple from '../assets/icons/gift-purple.png';
+
+/** The gift's wrapping takes turns day by day (owner's picks from her icon pack): blue, green, purple. */
+const GIFTS = [giftBlue, giftGreen, giftPurple];
 
 /**
  * The gift waiting when the app opens (owner: so players don't miss the day's calendar door): after the opening
@@ -10,7 +16,7 @@ import { lookById } from '../game/shop.js';
  */
 export default function WelcomeGift({ door, opened, upTo, today, onOpened, onDone }) {
   return (
-    <GiftBurst door={door} waitForTap onOpened={onOpened} onClose={onDone}>
+    <GiftBurst door={door} art={GIFTS[door.day % GIFTS.length]} waitForTap onOpened={onOpened} onClose={onDone}>
       <p className="cal-eyebrow">Today’s gift · December {door.day}</p>
       <div className="prize-big">
         <Prize door={door} size={96} />
