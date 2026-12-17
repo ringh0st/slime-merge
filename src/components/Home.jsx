@@ -15,8 +15,9 @@ import calIcon from '../assets/home/cal-icon.svg';
 import snowIcon from '../assets/home/snow-icon.svg';
 import playIcon from '../assets/home/play-icon.svg';
 
-/** The big green Play (owner's design): a glossy lime pill with gold sparks either side. */
-function PlayButton({ onClick, label }) {
+/** The big Play (owner's design): a honey clay pill with gold sparks either side. It says just "Play" (owner: no jar
+ * name on it); screen readers still hear which jar starts. */
+function PlayButton({ onClick, jarName }) {
   return (
     <div className="arcade-play-row">
       <span className="play-rays left" aria-hidden="true">
@@ -24,9 +25,9 @@ function PlayButton({ onClick, label }) {
         <i />
         <i />
       </span>
-      <button className="arcade-play" onClick={onClick}>
+      <button className="arcade-play" onClick={onClick} aria-label={`Play ${jarName}`}>
         <img src={playIcon} alt="" aria-hidden="true" />
-        <span>{label}</span>
+        <span>Play</span>
       </button>
       <span className="play-rays right" aria-hidden="true">
         <i />
@@ -72,7 +73,7 @@ export default function Home({ best, life, jar, dailyPlayed, passedBy, target, n
         </>
       ) : (
         <>
-          <PlayButton onClick={onPlay} label={`Play ${jar.name.replace(/ jar$/i, '')}`} />
+          <PlayButton onClick={onPlay} jarName={jar.name.replace(/ jar$/i, '')} />
           {best > 0 && <span className="arcade-under">Your best · {best.toLocaleString()}</span>}
           {savedRun && (
             <button className="chip-btn arcade-chip" onClick={onContinue}>
