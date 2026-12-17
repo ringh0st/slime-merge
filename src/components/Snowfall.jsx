@@ -4,7 +4,7 @@ const FLAKES = Array.from({ length: 34 }, (_, i) => ({
   size: 3 + ((i * 7) % 6),
   delay: -((i * 1.37) % 14).toFixed(2),
   time: (9 + ((i * 0.83) % 7)).toFixed(2),
-  drift: ((i % 5) - 2) * 14,
+  drift: ['drift-l2', 'drift-l1', '', 'drift-r1', 'drift-r2'][i % 5],
   blur: i % 4 === 0,
 }));
 
@@ -15,8 +15,8 @@ export default function Snowfall() {
       {FLAKES.map((flake, i) => (
         <i
           key={i}
-          className={flake.blur ? 'far' : ''}
-          style={{ left: `${flake.left}%`, width: flake.size, height: flake.size, animationDelay: `${flake.delay}s`, animationDuration: `${flake.time}s`, '--drift': `${flake.drift}px` }}
+          className={`${flake.blur ? 'far' : ''} ${flake.drift}`.trim() || undefined}
+          style={{ left: `${flake.left}%`, width: flake.size, height: flake.size, animationDelay: `${flake.delay}s`, animationDuration: `${flake.time}s` }}
         />
       ))}
     </span>

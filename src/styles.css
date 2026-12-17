@@ -4988,16 +4988,74 @@ a.icon-btn {
 .snowfall i.far {
   opacity: 0.45;
 }
+.snowfall i.drift-l1 {
+  animation-name: snowFallL1;
+}
+.snowfall i.drift-l2 {
+  animation-name: snowFallL2;
+}
+.snowfall i.drift-r1 {
+  animation-name: snowFallR1;
+}
+.snowfall i.drift-r2 {
+  animation-name: snowFallR2;
+}
 :root[data-theme='light'] .snowfall i,
 :root:not([data-theme]) .snowfall i {
   box-shadow: 0 0 4px rgba(120, 160, 220, 0.6);
 }
+/* A flake drifts to one side on its way down: five fixed drifts (a CSS variable inside the keyframes kept the phone
+   from handing the snow to its graphics chip, so it was worked out again on every frame). */
 @keyframes snowFall {
   0% {
     transform: translate(0, 0);
   }
   50% {
-    transform: translate(var(--drift, 0px), 52vh);
+    transform: translate(0px, 52vh);
+  }
+  100% {
+    transform: translate(0, 106vh);
+  }
+}
+@keyframes snowFallL1 {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-14px, 52vh);
+  }
+  100% {
+    transform: translate(0, 106vh);
+  }
+}
+@keyframes snowFallL2 {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-28px, 52vh);
+  }
+  100% {
+    transform: translate(0, 106vh);
+  }
+}
+@keyframes snowFallR1 {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(14px, 52vh);
+  }
+  100% {
+    transform: translate(0, 106vh);
+  }
+}
+@keyframes snowFallR2 {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(28px, 52vh);
   }
   100% {
     transform: translate(0, 106vh);
@@ -5936,20 +5994,34 @@ a.icon-btn {
   line-height: 1;
 }
 .cal-year span {
+  position: relative;
   color: #fff;
   text-shadow:
     0 0 12px rgba(160, 230, 255, 0.9),
     0 0 34px rgba(150, 120, 255, 0.7),
     0 4px 0 #6b5ad6;
+  animation: yearBob 2.4s ease-in-out var(--delay, 0s) infinite;
+}
+/* The year's light swells behind it: a soft glow fading in and out (an animated text-shadow repainted the big digits
+   every frame; a fading layer costs the phone almost nothing). */
+.cal-year::before {
+  content: '';
+  position: absolute;
+  inset: -6px 18%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(190, 240, 255, 0.55), rgba(170, 140, 255, 0.3) 55%, rgba(170, 140, 255, 0));
+  opacity: 0;
   animation: yearGlow 2.4s ease-in-out infinite;
+}
+@keyframes yearBob {
+  50% {
+    transform: translateY(-4px);
+  }
 }
 @keyframes yearGlow {
   50% {
-    transform: translateY(-4px);
-    text-shadow:
-      0 0 18px rgba(200, 245, 255, 1),
-      0 0 44px rgba(170, 140, 255, 0.9),
-      0 4px 0 #6b5ad6;
+    opacity: 1;
   }
 }
 .cal-left {
@@ -6261,6 +6333,7 @@ a.icon-btn {
 @media (prefers-reduced-motion: reduce) {
   .aurora,
   .cal-year span,
+  .cal-year::before,
   .cal-door.ready.today .door-front,
   .prize-rays {
     animation: none;
@@ -6992,15 +7065,25 @@ body.gift-open .winter-cal .aurora {
   left: 50%;
   transform: translateX(-50%);
   filter: drop-shadow(0 0 7px rgba(255, 214, 110, 1)) drop-shadow(0 0 3px #fff);
+}
+/* Its candle glow swells: a soft light behind it fading in and out (an animated filter repainted it every frame). */
+.door-light::before {
+  content: '';
+  position: absolute;
+  inset: -9px;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 230, 150, 0.85), rgba(255, 214, 110, 0));
+  opacity: 0;
   animation: lightGlow 2.4s ease-in-out infinite;
 }
 @keyframes lightGlow {
   50% {
-    filter: drop-shadow(0 0 10px rgba(255, 224, 138, 1)) drop-shadow(0 0 3px #fff);
+    opacity: 1;
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .door-light {
+  .door-light::before {
     animation: none;
   }
 }

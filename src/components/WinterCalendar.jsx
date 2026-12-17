@@ -198,7 +198,7 @@ export default function WinterCalendar({ saved, today, onOpen, onWear, preview =
           {String(NEW_YEAR)
             .split('')
             .map((digit, i) => (
-              <span key={i} style={{ animationDelay: `${i * 0.12}s` }}>
+              <span key={i} style={{ '--delay': `${i * 0.12}s` }}>
                 {digit}
               </span>
             ))}
