@@ -8485,3 +8485,9 @@ body.gift-open .winter-cal .aurora {
     inset -3px -5px 8px color-mix(in oklab, var(--jelly-line) 38%, transparent),
     0 6px 12px -5px var(--clay-glow);
 }
+/* Room round Play's word for its outline and the tail of the "y" (the box clips anything past its edge, which
+   cut the y off in a hard white block) */
+.arcade-play span {
+  padding: 0.12em 0.2em 0.26em;
+  margin: -0.12em -0.2em -0.26em;
+}
