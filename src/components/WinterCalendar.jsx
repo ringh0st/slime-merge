@@ -94,9 +94,9 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
  * `waitForTap` (the gift waiting when the app opens): the present keeps wiggling under "Tap to open!" until it's
  * tapped, so the opening is the player's own (and the tap lets the phone play its sound); `onOpened` runs then.
  * `art`: { whole, box, lid }, a gift from the owner's icon pack and the same gift cut in two, in place of the drawn present: the lid flies off and
- * the open box stays under the prize.
+ * the open box stays under the prize. `bare`: the prize floats on its own, without a card (the opening gift).
  */
-export function GiftBurst({ door, children, onClose, waitForTap = false, onOpened, art }) {
+export function GiftBurst({ door, children, onClose, waitForTap = false, onOpened, art, bare = false }) {
   const isCalm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const [stage, setStage] = useState(isCalm && !waitForTap ? 'open' : 'drop');
   useEffect(() => {
@@ -151,7 +151,7 @@ export function GiftBurst({ door, children, onClose, waitForTap = false, onOpene
           <Present holiday={door.holiday} isOpen={stage === 'open'} />
         )}
         {stage === 'open' && (
-          <div className="card small prize-card" role="dialog" aria-labelledby="prize-title" onClick={(event) => event.stopPropagation()}>
+          <div className={bare ? 'prize-card bare' : 'card small prize-card'} role="dialog" aria-labelledby="prize-title" onClick={(event) => event.stopPropagation()}>
             {children}
           </div>
         )}

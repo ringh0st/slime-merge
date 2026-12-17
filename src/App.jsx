@@ -50,7 +50,7 @@ import InstallHelp from './components/InstallHelp.jsx';
 import WinterCalendar from './components/WinterCalendar.jsx';
 import WelcomeGift from './components/WelcomeGift.jsx';
 import DailyJarAsk from './components/DailyJarAsk.jsx';
-import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor, openableUpTo } from './game/calendar.js';
+import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor } from './game/calendar.js';
 import Stats from './components/Stats.jsx';
 import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
@@ -1571,9 +1571,6 @@ export default function App() {
       {welcomeGift && (
         <WelcomeGift
           door={welcomeGift}
-          opened={calendarLog(calendarNow).opened.filter((day) => day !== welcomeGift.day)}
-          upTo={openableUpTo(calendarToday)}
-          today={calendarToday}
           onOpened={() => openCalendarDoor(welcomeGift.day)}
           onDone={finishWelcomeGift}
         />

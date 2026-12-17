@@ -272,6 +272,10 @@ export const sfx = {
     [7, 9, 10, 12, 14].forEach((n, i) => note(step(n), step(n), 0.3, { vol: 0.08, type: 'triangle', delay: 0.05 + i * 0.07, wet: 0.6 }));
     note(step(0, 130.81), step(0, 130.81), 0.5, { vol: 0.1, delay: 0.05 });
   }),
+  /** A coin lands (the gift's count running up, coins flying into the counter): a tiny bright tick. */
+  coinTick: fx(() => {
+    note(1900 + Math.random() * 500, 2400, 0.05, { type: 'triangle', vol: 0.05 });
+  }),
   /** An invitation pops up (the Daily Jar after the day's gift): a soft pop and three rising bell notes. */
   invite: fx(() => {
     note(700, 1100, 0.08, { vol: 0.1 });

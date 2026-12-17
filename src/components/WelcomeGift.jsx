@@ -1,5 +1,9 @@
-import { GiftBurst, Prize, prizeLine } from './WinterCalendar.jsx';
+import { useEffect, useRef, useState } from 'react';
+import { GiftBurst } from './WinterCalendar.jsx';
+import LookArt from './LookArt.jsx';
+import { sfx } from '../game/audio.js';
 import { lookById } from '../game/shop.js';
+import coin from '../assets/icons/coin.png';
 import blue from '../assets/icons/gift-blue.png';
 import blueBox from '../assets/icons/gift-blue-box.png';
 import blueLid from '../assets/icons/gift-blue-lid.png';
@@ -17,23 +21,105 @@ const GIFTS = [
   { whole: purple, box: purpleBox, lid: purpleLid },
 ];
 
+/** The coins that burst out round the big one: [angle in degrees, how far]. */
+const SPRAY = [-150, -120, -90, -60, -30, -170, -10, -135, -45].map((a, i) => [a, 92 + (i % 3) * 22]);
+
+const isCalm = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+
+/** Counts up to `n` once it starts, ticking as it goes. */
+function useCountUp(n, delay) {
+  const [shown, setShown] = useState(isCalm() ? n : 0);
+  useEffect(() => {
+    if (isCalm()) return undefined;
+    let frame;
+    let ticked = 0;
+    const startAt = performance.now() + delay;
+    const step = (now) => {
+      const t = Math.min(1, Math.max(0, (now - startAt) / 700));
+      const value = Math.round(n * (1 - (1 - t) ** 3));
+      setShown(value);
+      if (Math.floor(t * 6) > ticked) {
+        ticked = Math.floor(t * 6);
+        sfx.coinTick();
+      }
+      if (t < 1) frame = requestAnimationFrame(step);
+    };
+    frame = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(frame);
+  }, [n, delay]);
+  return shown;
+}
+
+/** Collect: a handful of coins fly from the prize into the coin counter at the top, which bounces as they land. */
+function flyCoinsHome(from) {
+  const target = document.querySelector('.bar-count.goo .goo-icon');
+  if (!target || !from || isCalm()) return 0;
+  const a = from.getBoundingClientRect();
+  const b = target.getBoundingClientRect();
+  const count = 7;
+  for (let i = 0; i < count; i++) {
+    const img = document.createElement('img');
+    img.src = coin;
+    img.className = 'flying-coin';
+    img.style.left = `${a.left + a.width / 2 - 20}px`;
+    img.style.top = `${a.top + a.height / 2 - 20}px`;
+    document.body.appendChild(img);
+    const dx = b.left + b.width / 2 - (a.left + a.width / 2);
+    const dy = b.top + b.height / 2 - (a.top + a.height / 2);
+    const wobble = (i - count / 2) * 26;
+    img
+      .animate(
+        [
+          { transform: 'translate(0, 0) scale(1)', opacity: 1 },
+          { transform: `translate(${dx * 0.35 + wobble}px, ${dy * 0.2 - 40}px) scale(1.1)`, opacity: 1, offset: 0.35 },
+          { transform: `translate(${dx}px, ${dy}px) scale(0.45)`, opacity: 0.9 },
+        ],
+        { duration: 620, delay: i * 55, easing: 'cubic-bezier(0.5, 0, 0.75, 0.4)', fill: 'forwards' },
+      )
+      .finished.then(() => {
+        img.remove();
+        sfx.coinTick();
+        const pill = document.querySelector('.bar-count.goo');
+        pill?.classList.remove('coin-bump');
+        void pill?.offsetWidth;
+        pill?.classList.add('coin-bump');
+      });
+  }
+  return 620 + count * 55;
+}
+
 /**
  * The gift waiting when the app opens (owner: so players don't miss the day's calendar door): after the opening
- * screen, today's present drops in and wiggles until it's tapped; the coins (and any look) are the player's the moment
- * it opens. Collect then goes on to the Daily Jar invitation.
- * @param door the door it opens; @param opened the doors opened so far; @param upTo the last door open by now
- * @param onOpened pays the door; @param onDone after Collect
+ * screen, today's present drops in and wiggles until it's tapped; the lid flies off and the prize bursts out with
+ * no words (owner: "less texts, more animation and fun"): a spray of coins, a big one and the count running up (or the
+ * new look). Collect sends the coins flying into the counter at the top, then the Daily Jar invitation follows.
+ * @param door the door it opens; @param onOpened pays the door; @param onDone after Collect
  */
-export default function WelcomeGift({ door, opened, upTo, today, onOpened, onDone }) {
+export default function WelcomeGift({ door, onOpened, onDone }) {
+  const prizeRef = useRef(null);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const shown = useCountUp(door.goo, 900);
+  const look = door.look && lookById(door.look);
+  const collect = () => {
+    if (isLeaving) return;
+    setIsLeaving(true);
+    const wait = flyCoinsHome(prizeRef.current);
+    setTimeout(onDone, wait + 150);
+  };
   return (
-    <GiftBurst door={door} art={GIFTS[door.day % GIFTS.length]} waitForTap onOpened={onOpened} onClose={onDone}>
-      <p className="cal-eyebrow">Today’s gift · December {door.day}</p>
-      <div className="prize-big">
-        <Prize door={door} size={96} />
+    <GiftBurst door={door} art={GIFTS[door.day % GIFTS.length]} bare waitForTap onOpened={onOpened} onClose={collect}>
+      <div className={`gift-prize ${isLeaving ? 'leaving' : ''}`} ref={prizeRef}>
+        <span className="gift-spray" aria-hidden="true">
+          {SPRAY.map(([angle, far], i) => (
+            <img key={i} src={coin} alt="" style={{ '--a': `${angle}deg`, '--far': `${far}px`, animationDelay: `${0.62 + i * 0.03}s` }} />
+          ))}
+        </span>
+        {look ? <LookArt look={look} size={120} /> : <img className="gift-prize-coin" src={coin} alt="" />}
+        <b id="prize-title" className="gift-prize-count" aria-label={look ? `${look.name} and ${door.goo} coins` : `${door.goo} coins`}>
+          +{shown}
+        </b>
       </div>
-      <h2 id="prize-title">{door.look ? lookById(door.look).name : `+${door.goo} coins`}</h2>
-      <p className="sub">{prizeLine(door, [...opened, door.day], upTo, today)}</p>
-      <button className="btn" autoFocus onClick={onDone}>
+      <button className="btn gift-collect" autoFocus onClick={collect} disabled={isLeaving}>
         Collect
       </button>
     </GiftBurst>
