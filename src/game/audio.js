@@ -11,6 +11,26 @@ let musicOn = true;
 const PLAIN_VOICE = { pitch: 1, wet: 0, type: null };
 let voice = PLAIN_VOICE;
 
+// The sound system rests when it is quiet: a running audio context keeps the phone's sound hardware awake all the
+// time, even in silence (part of a player's battery drain). It rests a few seconds after the last sound while no
+// music plays, and whenever the game is hidden; the next sound wakes it.
+const REST_AFTER_MS = 4000;
+let soundAt = 0;
+let restTimer = 0;
+function restSoon() {
+  if (!restTimer) restTimer = setTimeout(rest, REST_AFTER_MS);
+}
+function rest() {
+  restTimer = 0;
+  if (!ctx || music.timer) return;
+  const quietFor = performance.now() - soundAt;
+  if (quietFor < REST_AFTER_MS) {
+    restTimer = setTimeout(rest, REST_AFTER_MS - quietFor);
+    return;
+  }
+  if (ctx.state === 'running') ctx.suspend();
+}
+
 /** The audio context, made on first use (browsers only allow sound after a tap). Null when sound is unavailable. */
 function ac() {
   try {
@@ -44,6 +64,8 @@ function ac() {
       damp.connect(sfxBus);
     }
     if (ctx.state === 'suspended') ctx.resume();
+    soundAt = performance.now();
+    restSoon();
     return ctx;
   } catch {
     return null;
@@ -282,6 +304,7 @@ const music = {
   sync() {
     if (!ctx) return;
     const shouldPlay = musicOn && !document.hidden;
+    if (shouldPlay && ctx.state === 'suspended') ctx.resume();
     musicBus.gain.cancelScheduledValues(ctx.currentTime);
     musicBus.gain.setTargetAtTime(shouldPlay ? 1 : 0, ctx.currentTime, 0.4);
     if (shouldPlay && !this.timer) {
@@ -290,6 +313,8 @@ const music = {
     } else if (!shouldPlay && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
+      soundAt = performance.now();
+      restSoon();
     }
   },
   /** Writes the next beats a little ahead of time, so the rhythm stays steady whatever the screen is doing. */
@@ -334,4 +359,9 @@ const music = {
 };
 
 // The music rests while the game is in the background.
-if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => music.sync());
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    music.sync();
+    if (document.hidden && ctx?.state === 'running') ctx.suspend();
+  });
+}

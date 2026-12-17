@@ -3,7 +3,7 @@ import SlimeIcon from './SlimeIcon.jsx';
 import GooIcon from './GooIcon.jsx';
 import GhostJar from './GhostJar.jsx';
 import RecordList from './RecordList.jsx';
-import { Game, W, H, DANGER_Y } from '../game/engine.js';
+import { Game, W, H, DANGER_Y, MAX_JAR_DPR } from '../game/engine.js';
 import { JARS } from '../game/jars.js';
 import { useArena } from '../useArena.js';
 import { ARENA_POINTS, EMOTES, FEVER_MS, WARN_MS, WIN_GOO, loadArenaBoard, tidyArenaCode } from '../arena.js';
@@ -69,7 +69,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
     const fit = () => {
       const next = jarSize();
       setSize(next);
-      game.resize(next.w, next.h, Math.min(window.devicePixelRatio || 1, 2.5));
+      game.resize(next.w, next.h, Math.min(window.devicePixelRatio || 1, MAX_JAR_DPR));
     };
     fit();
     window.addEventListener('resize', fit);

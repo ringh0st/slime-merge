@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { Game, W, H, heatAt } from './game/engine.js';
+import { Game, W, H, heatAt, MAX_JAR_DPR } from './game/engine.js';
 import { TIERS, pieceName } from './game/tiers.js';
 import { ALL_JARS_KEY, JARS, isJarOpen, jarById, openEveryJar } from './game/jars.js';
 import { EMPTY_LIFE, HATS, JAR_STARS, countJarStars, jarStarsOf, lifeAfterGame, unlockedHats } from './game/goals.js';
@@ -960,7 +960,10 @@ export default function App() {
     // While developing: the running game, for trying special pieces from the browser console.
     if (import.meta.env.DEV) window.slimeGame = game;
     const s0 = fitJar();
-    game.resize(s0.w, s0.h, Math.min(window.devicePixelRatio || 1, 2.5), shownJar.isPixel ? PIXEL_JAR_WIDTH : 0);
+    game.resize(s0.w, s0.h, Math.min(window.devicePixelRatio || 1, MAX_JAR_DPR), shownJar.isPixel ? PIXEL_JAR_WIDTH : 0);
+    // The app opens on a page, and the effect that pauses the game behind pages ran before the game existed: without
+    // this the hidden jar was drawn ~20 times a second on every menu until the first game.
+    game.setPaused(isPageShown);
     return () => game.destroy();
   }, []);
 
@@ -1005,7 +1008,7 @@ export default function App() {
   const jarH = size.h;
   useLayoutEffect(() => {
     // An arcade jar is drawn with few, big pixels.
-    gameRef.current?.resize(jarW, jarH, Math.min(window.devicePixelRatio || 1, 2.5), shownJar.isPixel ? PIXEL_JAR_WIDTH : 0);
+    gameRef.current?.resize(jarW, jarH, Math.min(window.devicePixelRatio || 1, MAX_JAR_DPR), shownJar.isPixel ? PIXEL_JAR_WIDTH : 0);
   }, [jarW, jarH, shownJar]);
 
   useEffect(() => {

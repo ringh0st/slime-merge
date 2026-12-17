@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { DEMO_H, DEMO_W } from '../howtoScenes.js';
+import { MAX_JAR_DPR } from '../game/engine.js';
 
 /**
  * A little jar that plays one scene of the "How to play" demo on a loop. With reduced motion it shows the scene's
@@ -9,7 +10,7 @@ export default function DemoJar({ scene }) {
   const ref = useRef(null);
   useEffect(() => {
     const canvas = ref.current;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_JAR_DPR);
     canvas.width = DEMO_W * dpr;
     canvas.height = DEMO_H * dpr;
     const ctx = canvas.getContext('2d');

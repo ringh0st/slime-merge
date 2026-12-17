@@ -12,11 +12,17 @@ const { Engine, Bodies, Body, Composite, Events } = Matter;
 export const W = 400;
 export const H = 600;
 export const DANGER_Y = 100;
+/** The sharpest the jar is drawn: 2× is crisp for soft slimes, and on a 3× phone it is about 36% fewer pixels to
+ * draw every frame than the old 2.5× (a player's iPhone 16 Pro got hot and lost 7% battery in 8 minutes). */
+export const MAX_JAR_DPR = 2;
 const DROP_Y = 48;
 const STEP = 1000 / 120;
 // While nothing in the jar moves (between drops), it is drawn about 30 times a second instead of 60: a player's
 // iPhone used 7% of its battery in an 8-minute game. Anything moving brings full speed back at once.
-const CALM_FRAME_MS = 30;
+const CALM_FRAME_MS = 50;
+// Paused (the pause card, or a menu page over the game): the jar is drawn once, then only about once a second, so a
+// game left under a menu costs next to nothing (it was drawn 16-30 times a second).
+const PAUSED_FRAME_MS = 1000;
 // Jar features that never move by themselves; a jar with any other (bubbles, wind, snow, swirls, aliens, a paddle,
 // a painted sky…) is always drawn at full speed.
 const STILL_FEATURES = new Set(['hasPegs', 'hasWaist', 'hasDivider', 'isRound', 'isUpsideDown', 'isJarOpen', 'isPixel']);
@@ -156,6 +162,7 @@ export class Game {
 
   destroy() {
     cancelAnimationFrame(this.raf);
+    clearTimeout(this.napTimer);
     Events.off(this.engine, 'collisionStart', this.onStart);
     Events.off(this.engine, 'collisionActive', this.onActive);
     Composite.clear(this.world, false);
@@ -167,6 +174,8 @@ export class Game {
    *   up without smoothing, so every pixel shows as a block (0 for the normal smooth drawing)
    */
   resize(cssW, cssH, dpr, pixelWidth = 0) {
+    this.wake();
+    this.renderedAt = 0;
     this.dpr = dpr;
     this.scale = cssW / W;
     this.canvas.width = Math.round(cssW * dpr);
@@ -780,6 +789,16 @@ export class Game {
   setPaused(p) {
     this.paused = p;
     this.last = 0;
+    this.wake();
+  }
+
+  /** Back to drawing every frame at once (after a pause, or anything that must show now). */
+  wake() {
+    if (!this.napTimer) return;
+    clearTimeout(this.napTimer);
+    this.napTimer = 0;
+    this.renderedAt = 0;
+    this.raf = requestAnimationFrame(this.loop);
   }
 
   setAim(x) {
@@ -1133,6 +1152,14 @@ export class Game {
   }
 
   loop(now) {
+    // Paused and already drawn: sleep instead of asking for the next frame.
+    if (this.paused && this.renderedAt && now - this.renderedAt < PAUSED_FRAME_MS) {
+      this.napTimer = setTimeout(() => {
+        this.napTimer = 0;
+        this.raf = requestAnimationFrame(this.loop);
+      }, PAUSED_FRAME_MS - (now - this.renderedAt));
+      return;
+    }
     this.raf = requestAnimationFrame(this.loop);
     const dt = this.last ? Math.min(50, now - this.last) : 16;
     this.last = now;

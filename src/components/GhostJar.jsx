@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { drawSlime } from '../game/draw.js';
 import { tierInfo } from '../game/tiers.js';
-import { W } from '../game/engine.js';
+import { W, MAX_JAR_DPR } from '../game/engine.js';
 
 /**
  * The other player's jar in the arena, drawn live from what their game sends several times a second (`jarRef.current`, see
@@ -12,7 +12,7 @@ export default function GhostJar({ jarRef, hat, width, height, dangerY, scale = 
   useEffect(() => {
     const canvas = canvasRef.current;
     const ctx = canvas.getContext('2d');
-    const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+    const dpr = Math.min(window.devicePixelRatio || 1, MAX_JAR_DPR);
     canvas.width = Math.round(width * dpr);
     canvas.height = Math.round(height * dpr);
     const k = (width / W) * dpr;

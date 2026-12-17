@@ -116,6 +116,15 @@ button {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+/* In a game a light snow is enough (12 of the 34 flakes): every moving flake keeps the screen redrawing, and the
+   eyes are on the jar anyway. The home page keeps the full snow. Flakes also lose their glow, one less soft edge
+   to draw as they fall. */
+.app.in-game .snowfall i:nth-child(n + 13) {
+  display: none;
+}
+.app.in-game .snowfall i {
+  box-shadow: none;
+}
 .backdrop {
   position: fixed;
   inset: 0;
