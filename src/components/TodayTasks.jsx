@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import GooIcon from './GooIcon.jsx';
 import FreezeIcon from './FreezeIcon.jsx';
+import giftIcon from '../assets/icons/gift.png';
 import { ALL_TASKS_BONUS, TASK_GOO, taskDone, taskText } from '../game/tasks.js';
 import { WEEKLY_CHEST, WEEKLY_TASK_GOO, weeklyDone, weeklyText } from '../game/weekly.js';
 
@@ -56,7 +57,7 @@ export default function TodayTasks({ log, week, goo, onShop }) {
           </ul>
           <div className={`week-chest ${week.chestPaid ? 'open' : ''}`}>
             <span className="chest-art" aria-hidden="true">
-              {week.chestPaid ? '✓' : '🎁'}
+              {week.chestPaid ? '✓' : <img src={giftIcon} alt="" />}
             </span>
             <span className="chest-meter" aria-hidden="true">
               <i style={{ width: `${(doneWeek / 7) * 100}%` }} />

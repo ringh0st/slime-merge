@@ -1,6 +1,8 @@
 import { isArenaOpen } from '../stage.js';
 import { isInstalled } from '../install.js';
 import SlimeIcon from './SlimeIcon.jsx';
+import swordIcon from '../assets/icons/sword.png';
+import missionIcon from '../assets/icons/mission.png';
 
 const Chevron = (
   <svg
@@ -27,7 +29,7 @@ export default function MorePage({ name, hat, avatar = { tier: 3, golden: false 
   const rows = [
     {
       id: 'arena',
-      art: <span className="more-emoji">⚔️</span>,
+      art: <img className="more-icon" src={swordIcon} alt="" />,
       title: 'Slime Arena',
       text: isArenaOpen ? 'Play a friend at the same time · win goo' : 'Coming soon: battle a friend',
     },
@@ -45,7 +47,7 @@ export default function MorePage({ name, hat, avatar = { tier: 3, golden: false 
     },
     {
       id: 'howto',
-      art: <span className="more-emoji">❓</span>,
+      art: <img className="more-icon" src={missionIcon} alt="" />,
       title: 'How to play',
       text: 'Drop, match, merge in pictures',
     },

@@ -1,5 +1,12 @@
 import { useEffect, useState } from 'react';
 import SlimeIcon from './SlimeIcon.jsx';
+import crownIcon from '../assets/icons/crown.png';
+import goldMedal from '../assets/icons/medal-gold.png';
+import silverMedal from '../assets/icons/medal-silver.png';
+import bronzeMedal from '../assets/icons/medal-bronze.png';
+
+/** The top three places wear a medal with their number on it. */
+const MEDALS = [goldMedal, silverMedal, bronzeMedal];
 import { JARS, jarById } from '../game/jars.js';
 import { boardTrouble, reportName } from '../records.js';
 
@@ -54,7 +61,11 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
         <ol>
           {state.rows.slice(0, limit).map((row) => (
             <li key={row.place} className={`record-row ${row.place <= 3 ? `top top${row.place}` : ''} ${mine && row.name.toLowerCase() === mine.toLowerCase() ? 'mine' : ''}`}>
-              <span className={`place p${row.place}`}>{row.place}</span>
+              {row.place <= 3 ? (
+                <img className="place medal" src={MEDALS[row.place - 1]} alt={`${row.place}`} />
+              ) : (
+                <span className="place">{row.place}</span>
+              )}
               <SlimeIcon tier={row.top ?? 3} hat={row.hat} size={34} />
               <span className="who">
                 {/* Tapping someone else's name offers to report it (Apple asks for a way to report names on public
@@ -69,9 +80,7 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
                 {/* The jar the score was made in (scores saved before jars were recorded have none). */}
                 {row.jar && JARS.some((jar) => jar.id === row.jar) && <small className="jar-tag">{jarById(row.jar).name.replace(' jar', '')}</small>}
                 {crowned && crowned.toLowerCase() === row.name.toLowerCase() && (
-                  <svg viewBox="0 0 24 24" width="26" height="26" aria-label="Last week’s winner" className="mini-crown">
-                    <path d="M3 18l1.5-10 4.5 4 3-7 3 7 4.5-4L21 18z" fill="#ffd45e" stroke="#c9962a" strokeWidth="1.5" strokeLinejoin="round" />
-                  </svg>
+                  <img src={crownIcon} width="26" height="26" alt="Last week’s winner" className="mini-crown" />
                 )}
               </span>
               <span className="pts">{row.score.toLocaleString()}</span>

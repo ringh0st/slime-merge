@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import JarArt from './JarArt.jsx';
 import NewGameAsk from './NewGameAsk.jsx';
 import { JARS, isJarOpen, nextJarProgress } from '../game/jars.js';
+import lockIcon from '../assets/icons/lock.png';
 import { JAR_RANKS, JAR_STARS, jarRankOf, jarStarsOf } from '../game/goals.js';
 
 /**
@@ -68,12 +69,7 @@ export default function JarPicker({ jarId, lifetimePoints, life, openGame = null
                   </span>
                 )}
                 {!isOpen && (
-                  <span className="lock" aria-hidden="true">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round">
-                      <rect x="5" y="11" width="14" height="9" rx="2.5" />
-                      <path d="M8 11V8a4 4 0 0 1 8 0v3" />
-                    </svg>
-                  </span>
+                  <img className="lock" src={lockIcon} alt="" aria-hidden="true" />
                 )}
                 {isNext && <span className="next-tag">Next!</span>}
                 {rank && (
