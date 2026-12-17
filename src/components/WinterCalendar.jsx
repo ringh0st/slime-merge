@@ -93,8 +93,8 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
  * under it. A tap on the present opens it at once; reduced motion skips straight to the prize.
  * `waitForTap` (the gift waiting when the app opens): the present keeps wiggling under "Tap to open!" until it's
  * tapped, so the opening is the player's own (and the tap lets the phone play its sound); `onOpened` runs then.
- * `art`: { whole, box, lid }, a gift from the owner's icon pack and the same gift cut in two, in place of the drawn present: the lid flies off and
- * the open box stays under the prize. `bare`: the prize floats on its own, without a card (the opening gift).
+ * `art`: { whole, box, lid? }, a picture from the owner's icon pack in place of the drawn present: `whole` until it opens, then the open
+ * `box` (a chest) stays under the prize, with the `lid` flying off if it has one. `bare`: the prize floats on its own, without a card (the opening gift).
  */
 export function GiftBurst({ door, children, onClose, waitForTap = false, onOpened, art, bare = false }) {
   const isCalm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -141,7 +141,7 @@ export function GiftBurst({ door, children, onClose, waitForTap = false, onOpene
             {stage === 'open' ? (
               <>
                 <img className="present-art-box" src={art.box} alt="" />
-                <img className="present-art-lid" src={art.lid} alt="" />
+                {art.lid && <img className="present-art-lid" src={art.lid} alt="" />}
               </>
             ) : (
               <img src={art.whole} alt="" />

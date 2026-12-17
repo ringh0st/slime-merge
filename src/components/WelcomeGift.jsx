@@ -4,21 +4,27 @@ import LookArt from './LookArt.jsx';
 import { sfx } from '../game/audio.js';
 import { lookById } from '../game/shop.js';
 import coin from '../assets/icons/coin.png';
-import blue from '../assets/icons/gift-blue.png';
-import blueBox from '../assets/icons/gift-blue-box.png';
-import blueLid from '../assets/icons/gift-blue-lid.png';
-import green from '../assets/icons/gift-green.png';
-import greenBox from '../assets/icons/gift-green-box.png';
-import greenLid from '../assets/icons/gift-green-lid.png';
-import purple from '../assets/icons/gift-purple.png';
-import purpleBox from '../assets/icons/gift-purple-box.png';
-import purpleLid from '../assets/icons/gift-purple-lid.png';
+import chestWood from '../assets/icons/chest-wood.png';
+import chestWoodOpen from '../assets/icons/chest-wood-open.png';
+import chestSilver from '../assets/icons/chest-silver.png';
+import chestSilverOpen from '../assets/icons/chest-silver-open.png';
+import chestGold from '../assets/icons/chest-gold.png';
+import chestGoldOpen from '../assets/icons/chest-gold-open.png';
+import chestLuck from '../assets/icons/chest-luck.png';
+import chestLuckOpen from '../assets/icons/chest-luck-open.png';
+import chestPremium from '../assets/icons/chest-premium.png';
+import chestPremiumOpen from '../assets/icons/chest-premium-open.png';
+import chestSpecial from '../assets/icons/chest-special.png';
+import chestSpecialOpen from '../assets/icons/chest-special-open.png';
 
-/** The gift's wrapping takes turns day by day (owner's picks from her icon pack, each cut into a box and its lid). */
-const GIFTS = [
-  { whole: blue, box: blueBox, lid: blueLid },
-  { whole: green, box: greenBox, lid: greenLid },
-  { whole: purple, box: purpleBox, lid: purpleLid },
+/** The day's gift is a treasure chest, a different one each day (owner's pick from her Shop icon pack): shut until tapped, then open. */
+const CHESTS = [
+  { whole: chestWood, box: chestWoodOpen },
+  { whole: chestSilver, box: chestSilverOpen },
+  { whole: chestGold, box: chestGoldOpen },
+  { whole: chestLuck, box: chestLuckOpen },
+  { whole: chestPremium, box: chestPremiumOpen },
+  { whole: chestSpecial, box: chestSpecialOpen },
 ];
 
 /** The coins that burst out round the big one: [angle in degrees, how far]. */
@@ -95,7 +101,7 @@ function flyCoinsHome(from) {
 
 /**
  * The gift waiting when the app opens (owner: so players don't miss the day's calendar door): after the opening
- * screen, today's present drops in and wiggles until it's tapped; the lid flies off and the prize bursts out with
+ * screen, today's chest drops in and wiggles until it's tapped; it pops open and the prize bursts out with
  * no words (owner: "less texts, more animation and fun"): a spray of coins, a big one and the count running up (or the
  * new look). Collect sends the coins flying into the counter at the top, then the Daily Jar invitation follows.
  * @param door the door it opens; @param onOpened pays the door; @param onDone after Collect
@@ -111,7 +117,7 @@ export default function WelcomeGift({ door, onOpened, onDone }) {
     setTimeout(onDone, wait + 150);
   };
   return (
-    <GiftBurst door={door} art={GIFTS[door.day % GIFTS.length]} bare waitForTap onOpened={onOpened} onClose={collect}>
+    <GiftBurst door={door} art={CHESTS[door.day % CHESTS.length]} bare waitForTap onOpened={onOpened} onClose={collect}>
       <div className={`gift-prize ${isLeaving ? 'leaving' : ''}`} ref={prizeRef}>
         <span className="gift-spray" aria-hidden="true">
           {SPRAY.map(([angle, far], i) => (
