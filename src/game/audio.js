@@ -318,7 +318,7 @@ const music = {
     musicBus.gain.setTargetAtTime(shouldPlay ? 1 : 0, ctx.currentTime, 0.4);
     if (shouldPlay && !this.timer) {
       this.nextBeat = ctx.currentTime + 0.1;
-      this.timer = setInterval(() => this.fill(), 120);
+      this.timer = setInterval(() => this.fill(), 300);
     } else if (!shouldPlay && this.timer) {
       clearInterval(this.timer);
       this.timer = null;
@@ -326,9 +326,10 @@ const music = {
       restSoon();
     }
   },
-  /** Writes the next beats a little ahead of time, so the rhythm stays steady whatever the screen is doing. */
+  /** Writes the next beats a little ahead of time, so the rhythm stays steady whatever the screen is doing. It looks
+   * about 3 times a second (it was 8), writing nearly a second ahead, so the phone is woken less often. */
   fill() {
-    while (this.nextBeat < ctx.currentTime + 0.5) {
+    while (this.nextBeat < ctx.currentTime + 0.9) {
       // A fuller jar plays up to an eighth faster.
       const beatLength = 60 / (BPM * (1 + this.tension * 0.12));
       this.playBeat(this.beat, this.nextBeat - ctx.currentTime, beatLength);

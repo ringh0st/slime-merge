@@ -6903,6 +6903,12 @@ body.staging::after {
   box-shadow: 0 1px 0 var(--key-edge);
 }
 
+/* While a pop-up is open, the moving things behind it rest: a pop-up's background is blurred, and anything moving
+   under the blur made the phone blur the whole screen again in every frame. The pop-up's own animations still play. */
+body:has(.overlay) :is(.backdrop .orb, .backdrop .snowfall i, .arcade-sky-art, .hero-flake, .hero-flake i, .hero-slime, .hero-twinkle, .berry-eye, .berry-sparkle, .arcade-event-dot, .tab-dot),
+body:has(.overlay) .arcade-play::after {
+  animation-play-state: paused;
+}
 /* The calendar behind an open present rests (GiftBurst adds body.gift-open). */
 body.gift-open .winter-cal,
 body.gift-open .winter-cal * {
