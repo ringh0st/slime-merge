@@ -68,13 +68,7 @@ The Starry Night jar, painted like Van Gogh's night sky. A second chance when th
 
 ## Screenshots
 
-`store/screenshots-6.9/` holds five, already at the 6.9" size Apple asks for (1320 × 2868). Upload them in this order:
-
-1. `1-home.png`: the home page
-2. `2-classic.png`: a game in the Classic jar
-3. `3-starry.png`: the Starry Night jar
-4. `4-jars.png`: the jars
-5. `5-shop.png`: the shop
+`store/screenshots-6.9/` holds six, already at the 6.9" size Apple asks for (1320 × 2868). Upload them in the order below (Pictures).
 
 Apple makes the smaller iPhone sizes from these. The app is iPhone only, so no iPad screenshots are needed.
 
@@ -100,15 +94,16 @@ Primary: Games → Puzzle. Secondary: Games → Casual. Price: Free. Made for al
 
 Google Play: content rating "Everyone"; target audience: all age groups (it follows the Families policy: neutral age question, no typed names for under-13s, no ads, no purchases in the app, sign-in only for 13 and over).
 
-## Pictures (December 2026, after the new Home)
+## Pictures (December 2026, the new design: candy icons, coins, the daily gift)
 
 - **Screenshots** (`screenshots-6.9/` 1320×2868, `screenshots-6.3/` and `upload-6.3/` 1206×2622), in this order. The first three show in search results, so play comes first:
   1. Drop. Merge. Grow the King! (a game in the Classic jar)
-  2. Cute slimes, no ads (the new Home)
+  2. Cute slimes, no ads (Home)
   3. Play inside Starry Night
-  4. 19 magical jars
-  5. Dress up your slimes (the shop)
+  4. A gift every day (the daily gift chest opening)
+  5. 19 magical jars
+  6. Dress up your slimes (the shop)
 - **App Preview** (`app-preview-886x1920.mp4`, 29.5 s, 30 fps, for the 6.9" iPhone): Home, merging in Classic, the jars, Starry Night. Poster frame: about 12 s.
 - **Header** (`header-3840x1646.png`) and **Search Results** (`search-results-3840x2560.png`): Wobblo with three phones (Classic, the new Home, Starry Night).
-- To make them again (`make/`): `seed.js` sets up a sample player (Rinny); take the screens from `npm run preview` at 440×956 (×3) and put them beside `compose.html` as `g-Classic.png`, `s-home.png`, `g-Starry.png`, `s-jars.png`, `s-shop.png` and the Wobblo picture as `mascot.png` (`assets/icon-foreground.png`) with Fredoka 600/700 from `dist/assets`; `node render.cjs` writes them to `out/`; `node video2.cjs` records the three clips for the preview.
+- To make them again (`make/`): `seed.js` sets up a sample player (Rinny); take the screens from `npm run preview` at 440×956 (×3) and put them beside `compose.html` as `g-Classic.png`, `s-home.png`, `g-Starry.png`, `s-gift.png` (the welcome gift about 1.3 s after its tap), `s-jars.png`, `s-shop.png` and the Wobblo picture as `mascot.png` (`assets/icon-foreground.png`) with Fredoka 600/700 from `dist/assets`; `node render.cjs` writes them to `out/`; `node video2.cjs` records the three clips for the preview.
 - The Home screenshot shows the Winter Countdown card; after New Year, take Home again so it doesn't look old.

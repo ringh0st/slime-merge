@@ -4,8 +4,9 @@ const shots = [
   ['1-play', 'g-Classic.png', 'Drop. Merge.<br>Grow the King!', 'Squishy slime puzzle fun', 0],
   ['2-home', 's-home.png', 'Cute slimes,<br>no ads', 'Just tap Play and relax', 0],
   ['3-starry', 'g-Starry.png', 'Play inside<br>Starry Night', 'A painted sky that swirls', 0],
-  ['4-jars', 's-jars.png', '19 magical jars', 'Honey, space, snow and more', 0],
-  ['5-shop', 's-shop.png', 'Dress up<br>your slimes', 'New looks every week', 0],
+  ['4-gift', 's-gift.png', 'A gift<br>every day', 'Open a chest full of coins', 0],
+  ['5-jars', 's-jars.png', '19 magical jars', 'Honey, space, snow and more', 0],
+  ['6-shop', 's-shop.png', 'Dress up<br>your slimes', 'New looks every week', 0],
 ];
 (async () => {
   const b = await chromium.launch();
