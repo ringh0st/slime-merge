@@ -4926,15 +4926,13 @@ a.icon-btn {
   height: 70px;
   background: radial-gradient(closest-side, rgba(255, 220, 120, 0.7), rgba(255, 220, 120, 0));
 }
-.pile-coin {
+.pack-art img {
   position: absolute;
-  translate: -50% -50%;
-  line-height: 0;
-  filter: drop-shadow(0 2px 1px rgba(150, 90, 10, 0.35));
-}
-.pile-1 .pile-coin .goo-icon {
-  width: 42px;
-  height: 42px;
+  inset: 2px;
+  width: calc(100% - 4px);
+  height: calc(100% - 4px);
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px rgba(150, 90, 10, 0.3));
 }
 /* The extra-goo sticker, tilted on the pile's corner */
 .pack-extra {
