@@ -17,7 +17,7 @@ const signature = crypto.sign('sha256', Buffer.from(unsigned), { key: ASC_KEY_P8
 const token = `${unsigned}.${signature}`;
 
 async function api(path) {
-  const response = await fetch(`https://api.appstoreconnect.apple.com${path}`, { headers: { Authorization: `Bearer ${token}` } });
+  const response = await fetch(path.startsWith('http') ? path : `https://api.appstoreconnect.apple.com${path}`, { headers: { Authorization: `Bearer ${token}` } });
   const body = await response.json().catch(() => ({}));
   if (!response.ok) return { error: `${response.status} ${body.errors?.[0]?.detail ?? body.errors?.[0]?.title ?? ''}` };
   return body;
@@ -35,18 +35,35 @@ for (const version of versions.data ?? []) {
   console.log(`Version ${version.attributes.versionString}: ${version.attributes.appStoreState} · build ${build?.attributes?.version ?? '?'} (${build ? 'attached' : 'none'})`);
 }
 
-const appTerritories = await api(`/v1/apps/${app.id}/appAvailabilityV2?include=territoryAvailabilities&limit[territoryAvailabilities]=200`);
-const appFinland = appTerritories.included?.find((item) => item.id && JSON.stringify(item).includes('FIN'));
-console.log(`App availability: ${appTerritories.error ?? `${appTerritories.included?.length ?? 0} territories, Finland: ${appFinland ? JSON.stringify(appFinland.attributes) : 'not listed'}`}`);
+/** Every page of a list. */
+async function all(path) {
+  const items = [];
+  let next = path;
+  while (next) {
+    const page = await api(next);
+    if (page.error) return { error: page.error };
+    items.push(...(page.data ?? []));
+    next = page.links?.next;
+  }
+  return items;
+}
+
+const appAvailability = await api(`/v1/apps/${app.id}/appAvailabilityV2`);
+const appTerritories = appAvailability.error ? appAvailability : await all(`/v2/appAvailabilities/${appAvailability.data.id}/territoryAvailabilities?limit=200&include=territory`);
+if (appTerritories.error) console.log(`App availability: ${appTerritories.error}`);
+else {
+  const finland = appTerritories.find((item) => item.relationships?.territory?.data?.id === 'FIN');
+  console.log(`App availability: ${appTerritories.filter((item) => item.attributes.available).length} of ${appTerritories.length} territories, Finland ${finland ? JSON.stringify(finland.attributes) : 'not listed'}`);
+}
 
 const iaps = await api(`/v1/apps/${app.id}/inAppPurchasesV2?limit=50`);
 if (iaps.error) console.log(`In-app purchases: ${iaps.error}`);
 for (const iap of iaps.data ?? []) {
   const a = iap.attributes;
   console.log(`\n${a.productId} · ${a.name} · type ${a.inAppPurchaseType} · state ${a.state}`);
-  const availability = await api(`/v2/inAppPurchases/${iap.id}/inAppPurchaseAvailability?include=availableTerritories&limit[availableTerritories]=200`);
-  const territories = availability.included?.map((item) => item.id) ?? [];
-  console.log(`  available: ${availability.error ?? `${territories.length} territories, Finland ${territories.includes('FIN') ? 'yes' : 'NO'}, new territories ${availability.data?.attributes?.availableInNewTerritories}`}`);
+  const availability = await api(`/v2/inAppPurchases/${iap.id}/inAppPurchaseAvailability`);
+  const territories = availability.error ? availability : await all(`/v1/inAppPurchaseAvailabilities/${availability.data.id}/availableTerritories?limit=200`);
+  console.log(`  available: ${territories.error ?? `${territories.length} territories, Finland ${territories.some((item) => item.id === 'FIN') ? 'yes' : 'NO'}, new territories ${availability.data?.attributes?.availableInNewTerritories}`}`);
   const schedule = await api(`/v2/inAppPurchases/${iap.id}/iapPriceSchedule?include=manualPrices,baseTerritory`);
   console.log(`  price: ${schedule.error ?? `base ${schedule.data?.relationships?.baseTerritory?.data?.id ?? '?'}, ${schedule.included?.filter((item) => item.type === 'inAppPurchasePrices').length ?? 0} manual price(s)`}`);
   const names = await api(`/v2/inAppPurchases/${iap.id}/inAppPurchaseLocalizations`);
