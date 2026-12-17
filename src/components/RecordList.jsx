@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useContext, useEffect, useState } from 'react';
+import { MyLook } from '../myLook.js';
 import SlimeIcon from './SlimeIcon.jsx';
 import crownIcon from '../assets/icons/crown.png';
 import goldMedal from '../assets/icons/medal-gold.png';
@@ -27,6 +28,8 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
   // Reporting an unkind name: the row asked about, and the names already reported from this board.
   const [asking, setAsking] = useState(null);
   const [reported, setReported] = useState([]);
+  const myLook = useContext(MyLook);
+  const isMine = (row) => Boolean(mine) && row.name.toLowerCase() === mine.toLowerCase();
 
   useEffect(() => {
     let current = true;
@@ -60,17 +63,21 @@ export default function RecordList({ load, watch, mine, empty = 'No records yet.
       {state.status === 'ready' && state.rows.length > 0 && (
         <ol>
           {state.rows.slice(0, limit).map((row) => (
-            <li key={row.place} className={`record-row ${row.place <= 3 ? `top top${row.place}` : ''} ${mine && row.name.toLowerCase() === mine.toLowerCase() ? 'mine' : ''}`}>
+            <li key={row.place} className={`record-row ${row.place <= 3 ? `top top${row.place}` : ''} ${isMine(row) ? 'mine' : ''}`}>
               {row.place <= 3 ? (
                 <img className="place medal" src={MEDALS[row.place - 1]} alt={`${row.place}`} />
               ) : (
                 <span className="place">{row.place}</span>
               )}
-              <SlimeIcon tier={row.top ?? 3} hat={row.hat} size={34} />
+              {isMine(row) && myLook ? (
+                <SlimeIcon tier={myLook.tier} golden={myLook.golden} hat={myLook.hat} size={34} />
+              ) : (
+                <SlimeIcon tier={row.top ?? 3} golden={Boolean(row.golden)} hat={row.hat} size={34} />
+              )}
               <span className="who">
                 {/* Tapping someone else's name offers to report it (Apple asks for a way to report names on public
                     boards); nothing shows until then, so the boards stay clean (owner) */}
-                {mine && row.name.toLowerCase() === mine.toLowerCase() ? (
+                {isMine(row) ? (
                   <span className="who-name">{row.name}</span>
                 ) : (
                   <button className="who-name who-btn" onClick={() => setAsking(asking === row.name ? null : row.name)} aria-expanded={asking === row.name}>

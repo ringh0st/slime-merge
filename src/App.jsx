@@ -33,6 +33,7 @@ import Arena from './components/Arena.jsx';
 import ArenaSoon from './components/ArenaSoon.jsx';
 import { WIN_GOO, WEEKLY_PRIZES, claimArenaPrize, saveArenaResult } from './arena.js';
 import Snowfall from './components/Snowfall.jsx';
+import { MyLook } from './myLook.js';
 import { isWinter } from './winter.js';
 import { buyGoo, collectBoughtGoo, GOO_PACKS } from './purchases.js';
 import { buyGooInApp, canBuyInApp, deliverWaitingApplePurchases } from './applePurchases.js';
@@ -68,7 +69,7 @@ const hasAccounts = !isStaging;
 // Goo for money: the website's checkout, or Apple's in-app purchases in the iPhone app (not in the Android app yet).
 const canSellGoo = (!isNative || canBuyInApp) && !isStaging;
 import { store } from './storage.js';
-import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore, startGame } from './records.js';
+import { claimName, countGame, countVisit, loadRecords, myNameNotice, nameKey, nameNoticeSeen, renameTo, saveScore, setLook, startGame } from './records.js';
 import { nextToBeat, whoPassed } from './club.js';
 import { FREEZE_PRICE, MAX_FREEZES, addFreezes, dailyBonus, dailyGooForJarPoints, dailyStreak, dayKey, freezeLog, jarForDay, spendFreezes, withDailyScore } from './daily.js';
 
@@ -618,6 +619,20 @@ export default function App() {
   const wornHat = myHats.includes(hat) ? hat : null;
   // A slime they have found (a golden one only once found), else Jelly, the slime every player starts with.
   const avatar = savedAvatar && (savedAvatar.golden ? (life.goldens ?? []).includes(savedAvatar.tier) : savedAvatar.tier <= discovered) ? savedAvatar : { tier: 3, golden: false };
+  const myLook = useMemo(() => ({ tier: avatar.tier, golden: avatar.golden, hat: wornHat }), [avatar.tier, avatar.golden, wornHat]);
+  // The boards show the look the player has now: sent when it changes, and after each saved score (a score is saved
+  // with the picture and hat, but not whether it's golden).
+  useEffect(() => {
+    const sent = JSON.stringify(myLook);
+    if (!playerName || store.get('slime.lookSent', '') === sent) return undefined;
+    // A moment after the last change, so trying on several pictures sends only the one kept.
+    const soon = setTimeout(() => {
+      setLook(myLook)
+        .then((ok) => ok && store.set('slime.lookSent', sent))
+        .catch(() => {});
+    }, 1500);
+    return () => clearTimeout(soon);
+  }, [playerName, myLook]);
   const frozenDays = freezeLog(extras.freezes).days;
   const season = seasonAt();
   const seasonNow = seasonLog(extras.season, season);
@@ -656,7 +671,7 @@ export default function App() {
     if (!playerName || result.score < 1 || result.twist || savedResult.current === result) return;
     savedResult.current = result;
     setAutoSave('saving');
-    saveScore(playerName, result.score, { club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
+    saveScore(playerName, result.score, { club, daily: result.daily, top: avatar.tier, golden: avatar.golden, hat: wornHat, jar: result.jar, game: result.ticket, drops: result.drops })
       .then(() => {
         setSaved(true);
         setAutoSave(null);
@@ -726,7 +741,7 @@ export default function App() {
     // Only with the ticket of the game that made it (slime.bestTicket, kept when a game sets the Best).
     const proof = store.get('slime.bestTicket', null);
     if (proof?.score !== best || !proof.game) return;
-    saveScore(playerName, best, { club, top: avatar.tier, hat: wornHat, game: proof.game, drops: proof.drops })
+    saveScore(playerName, best, { club, top: avatar.tier, golden: avatar.golden, hat: wornHat, game: proof.game, drops: proof.drops })
       .then(() => {
         store.set('slime.boardBest', { ...onBoard, [playerName]: best });
         setBoardStamp((n) => n + 1);
@@ -1255,7 +1270,7 @@ export default function App() {
           store.set('slime.best', soFar);
         }
         if (playerName && soFar > 0 && !twistRun) {
-          saveScore(playerName, soFar, { club, daily: dailyRun, top: gameRef.current.runMax, hat: wornHat, jar: gameRef.current.jar.id, game: gameTicketRef.current, drops: gameRef.current.drops })
+          saveScore(playerName, soFar, { club, daily: dailyRun, top: avatar.tier, golden: avatar.golden, hat: wornHat, jar: gameRef.current.jar.id, game: gameTicketRef.current, drops: gameRef.current.drops })
             .then(() => setBoardStamp((n) => n + 1))
             .catch(() => {});
         }
@@ -1433,6 +1448,7 @@ export default function App() {
   };
 
   return (
+    <MyLook.Provider value={myLook}>
     <div className={`app ${isGameShown ? 'in-game' : ''} ${PAGES.includes(phase) ? 'is-page' : ''} ${tab ? 'has-tabs' : ''} ${winter ? 'winter' : ''} ${PAGES.includes(phase) ? `arcade ${theme === 'dark' ? '' : 'day'}` : ''}`}>
       {isSplashUp && <Splash onDone={() => setIsSplashUp(false)} />}
       {/* Back from paying: the goo arriving, or (signed out / slow) where it will show */}
@@ -1552,7 +1568,7 @@ export default function App() {
               <SaveScore
                 score={result.score}
                 initialName={playerName}
-                extras={{ club, daily: result.daily, top: avatar.tier, hat: wornHat, jar: result.jar }}
+                extras={{ club, daily: result.daily, top: avatar.tier, golden: avatar.golden, hat: wornHat, jar: result.jar }}
                 onSaved={(name) => {
                   // Typed here the first time (or after a failed save): from now on it saves by itself.
                   savedResult.current = result;
@@ -2291,5 +2307,6 @@ export default function App() {
       {/* Drawn afresh after the phone turns (`turns`), so its taps land where it shows (iPhone) */}
       {tab && <TabBar key={turns} tab={tab} dots={tabDots} onTab={openTab} />}
     </div>
+    </MyLook.Provider>
   );
 }

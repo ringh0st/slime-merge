@@ -19,6 +19,8 @@ alter table public.slime_scores add column if not exists jar text;
 -- Who made the score (the owner's hash, slime_names): a rename moves only the player's own scores. Empty for scores
 -- saved before names had owners.
 alter table public.slime_scores add column if not exists owner_hash text;
+-- A golden slime on the board (the player's picture can be a golden one).
+alter table public.slime_scores add column if not exists golden boolean not null default false;
 create index if not exists slime_scores_created_at on public.slime_scores (created_at);
 create index if not exists slime_scores_score on public.slime_scores (score desc);
 create index if not exists slime_scores_club on public.slime_scores (club) where club is not null;
@@ -589,6 +591,15 @@ begin
 end;
 $$;
 
+-- A hat the boards know (src/game/goals.js HAT_IDS and the hats in src/game/shop.js), or none.
+create or replace function public._slime_hat(p_hat text)
+returns text
+language sql
+immutable
+as $$
+  select case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna', 'champion', 'santa', 'dreidel') then p_hat end;
+$$;
+
 -- Save one score. The name rules must match nameProblem() in src/records.js, the hats HAT_IDS in src/game/goals.js and the hats in src/game/shop.js.
 drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text);
 drop function if exists public.slime_save_score(text, integer, text, date, integer, text, text, text);
@@ -608,7 +619,7 @@ declare
   -- A daily jar is the UTC day's; a day either side is allowed for clocks and late saves.
   v_daily date := case when p_daily between v_today - 1 and v_today + 1 then p_daily end;
   v_top smallint := case when p_top between 0 and 9 then p_top end;
-  v_hat text := case when p_hat in ('top', 'bow', 'party', 'cool', 'flower', 'crown', 'beanie', 'halo', 'star', 'sprout', 'wizard', 'bunny', 'cap', 'tiara', 'pirate', 'goldcrown', 'earmuffs', 'antlers', 'icecrown', 'daisies', 'ladybug', 'petalcrown', 'sunhat', 'snorkel', 'sunburst', 'witch', 'leaf', 'acorncrown', 'chef', 'cowboy', 'beret', 'headphones', 'propeller', 'viking', 'catears', 'froghat', 'unicorn', 'graduation', 'flowerpot', 'antenna', 'champion', 'santa', 'dreidel') then p_hat end;
+  v_hat text := public._slime_hat(p_hat);
   v_jar text := case when p_jar ~ '^[a-z]{3,12}$' then p_jar end;
   v_owner text := public._slime_owner(p_key);
   v_holder text;
@@ -637,17 +648,39 @@ begin
 end;
 $$;
 
+-- The player changed their picture or hat: every score they own shows the new look on the boards (owner: her own
+-- slime showed in another color on the Top list, the one she had when the score was saved).
+create or replace function public.slime_set_look(p_key text, p_top integer, p_golden boolean, p_hat text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_owner text := public._slime_owner(p_key);
+begin
+  if v_owner is null then
+    return;
+  end if;
+  update public.slime_scores
+  set top = case when p_top between 0 and 9 then p_top end, golden = coalesce(p_golden, false), hat = public._slime_hat(p_hat)
+  where owner_hash = v_owner
+    and (top is distinct from (case when p_top between 0 and 9 then p_top end) or golden is distinct from coalesce(p_golden, false) or hat is distinct from public._slime_hat(p_hat));
+end;
+$$;
+
 -- The top 20 for 'week' (from Monday, UTC), 'month' (from the 1st, UTC) or 'all': each name's best score,
 -- in the whole world or, with a club code, among the scores saved in that club.
+drop function if exists public.slime_records(text, text);
 create or replace function public.slime_records(p_period text, p_club text default null)
-returns table (place integer, name text, score integer, top smallint, hat text, jar text)
+returns table (place integer, name text, score integer, top smallint, hat text, jar text, golden boolean)
 language sql
 stable
 security definer
 set search_path = public
 as $$
   with best as (
-    select distinct on (lower(s.name)) s.name, s.score, s.created_at, s.top, s.hat, s.jar
+    select distinct on (lower(s.name)) s.name, s.score, s.created_at, s.top, s.hat, s.jar, s.golden
     from public.slime_scores s
     where s.created_at >= case p_period
       when 'week' then date_trunc('week', now() at time zone 'utc') at time zone 'utc'
@@ -658,28 +691,29 @@ as $$
       and not public._slime_hidden(s.name)
     order by lower(s.name), s.score desc, s.created_at
   )
-  select (row_number() over (order by best.score desc, best.created_at))::integer, best.name, best.score, best.top, best.hat, best.jar
+  select (row_number() over (order by best.score desc, best.created_at))::integer, best.name, best.score, best.top, best.hat, best.jar, best.golden
   from best
   order by best.score desc, best.created_at
   limit 20;
 $$;
 
 -- The top 20 of one daily jar: each name's best score that day, in the world or in a club.
+drop function if exists public.slime_daily(date, text);
 create or replace function public.slime_daily(p_day date, p_club text default null)
-returns table (place integer, name text, score integer, top smallint, hat text, jar text)
+returns table (place integer, name text, score integer, top smallint, hat text, jar text, golden boolean)
 language sql
 stable
 security definer
 set search_path = public
 as $$
   with best as (
-    select distinct on (lower(s.name)) s.name, s.score, s.created_at, s.top, s.hat, s.jar
+    select distinct on (lower(s.name)) s.name, s.score, s.created_at, s.top, s.hat, s.jar, s.golden
     from public.slime_scores s
     where s.daily = p_day and (p_club is null or s.club = public._slime_club(p_club))
       and not public._slime_hidden(s.name)
     order by lower(s.name), s.score desc, s.created_at
   )
-  select (row_number() over (order by best.score desc, best.created_at))::integer, best.name, best.score, best.top, best.hat, best.jar
+  select (row_number() over (order by best.score desc, best.created_at))::integer, best.name, best.score, best.top, best.hat, best.jar, best.golden
   from best
   order by best.score desc, best.created_at
   limit 20;
@@ -867,4 +901,5 @@ revoke all on function public.slime_daily(date, text) from public;
 grant execute on function public.slime_save_score(text, integer, text, date, integer, text, text, text, uuid, integer) to anon, authenticated;
 grant execute on function public.slime_start_game(text) to anon, authenticated;
 grant execute on function public.slime_records(text, text) to anon, authenticated;
+grant execute on function public.slime_set_look(text, integer, boolean, text) to anon, authenticated;
 grant execute on function public.slime_daily(date, text) to anon, authenticated;
