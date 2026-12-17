@@ -2,7 +2,13 @@
 // and names, and the live version and its build. Prints no secrets. Run by .github/workflows/iap-check.yml.
 import crypto from 'node:crypto';
 
-const { ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8 } = process.env;
+// Cleaned the way ios.yml cleans them (spaces, a pasted file name, small letters).
+const clean = (value) => (value ?? '').replace(/\s+/g, '');
+const ASC_KEY_ID = clean(process.env.ASC_KEY_ID).replace(/^AuthKey_/i, '').replace(/\.p8$/i, '').toUpperCase();
+const ASC_ISSUER_ID = clean(process.env.ASC_ISSUER_ID);
+const p8 = (process.env.ASC_KEY_P8 ?? '').trim();
+const body = p8.replace(/-----[^-]+-----/g, '').replace(/\s+/g, '');
+const ASC_KEY_P8 = `-----BEGIN PRIVATE KEY-----\n${body.match(/.{1,64}/g).join('\n')}\n-----END PRIVATE KEY-----\n`;
 const BUNDLE_ID = 'com.ringh0st.slimemerge';
 const b64 = (obj) => Buffer.from(JSON.stringify(obj)).toString('base64url');
 const now = Math.floor(Date.now() / 1000);
