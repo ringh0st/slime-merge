@@ -55,6 +55,9 @@ import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, op
 import Stats from './components/Stats.jsx';
 import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
+import { CandyMoon, CandyMusic, CandyPause, CandySound, CandySun } from './components/CandyIcons.jsx';
+import backArt from './assets/icons/btn-back.png';
+import bookArt from './assets/icons/book.png';
 import Splash from './components/Splash.jsx';
 import { randomNickname } from './nickname.js';
 import { ageGroup, canFixAge, forgetAge, keepAge } from './age.js';
@@ -122,22 +125,6 @@ const PAGES = ['home', 'news', 'jars', 'club', 'book', 'shop', 'season', 'accoun
 const NO_HELPERS = { shake: 0, pop: 0, charge: 0, held: null, canHold: false };
 
 const Icon = {
-  back: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M15 5l-7 7 7 7" />
-    </svg>
-  ),
-  moon: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5Z" />
-    </svg>
-  ),
-  sun: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="12" r="4" />
-      <path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4" />
-    </svg>
-  ),
   restart: (
     <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4.5h4.5" />
@@ -146,67 +133,6 @@ const Icon = {
   home: (
     <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M4 11.5 12 4l8 7.5M6.5 10v9h11v-9M10 19v-5h4v5" />
-    </svg>
-  ),
-  jar: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 3h8v3H8zM7 6h10a2 2 0 0 1 2 2v10a3 3 0 0 1-3 3H8a3 3 0 0 1-3-3V8a2 2 0 0 1 2-2z" />
-    </svg>
-  ),
-  club: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="9" cy="9" r="3.2" />
-      <circle cx="17" cy="10" r="2.4" />
-      <path d="M3 19c.6-3.2 3-5 6-5s5.4 1.8 6 5M15.5 14.2c2.700 0 4.600 1.5 5.200 4.300" />
-    </svg>
-  ),
-  book: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12 6c-2-1.5-4.5-2-8-2v14c3.5 0 6 .5 8 2 2-1.5 4.5-2 8-2V4c-3.5 0-6 .5-8 2zM12 6v14" />
-    </svg>
-  ),
-  trophy: (
-    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5c0 3 1 4.5 3 5M16 6h3c0 3-1 4.5-3 5M12 13v4M8.5 20h7M10 17h4" />
-    </svg>
-  ),
-  sound: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 5 6 9H3v6h3l5 4z" />
-      <path d="M15.5 8.5a5 5 0 0 1 0 7M18.5 5.5a9 9 0 0 1 0 13" />
-    </svg>
-  ),
-  music: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18V5l11-2v13" />
-      <circle cx="6.5" cy="18" r="2.5" />
-      <circle cx="17.5" cy="16" r="2.5" />
-    </svg>
-  ),
-  musicOff: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M9 18V5l11-2v13" opacity="0.45" />
-      <circle cx="6.5" cy="18" r="2.5" opacity="0.45" />
-      <circle cx="17.5" cy="16" r="2.5" opacity="0.45" />
-      <path d="M3 3l18 18" />
-    </svg>
-  ),
-  me: (
-    <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <circle cx="12" cy="8.5" r="4" />
-      <path d="M4.5 20.5c.8-3.8 3.8-6 7.5-6s6.7 2.2 7.5 6" />
-    </svg>
-  ),
-  mute: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M11 5 6 9H3v6h3l5 4z" />
-      <path d="m16 9 5 6M21 9l-5 6" />
-    </svg>
-  ),
-  pause: (
-    <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
-      <rect x="6" y="5" width="4" height="14" rx="1.5" />
-      <rect x="14" y="5" width="4" height="14" rx="1.5" />
     </svg>
   ),
 };
@@ -1671,32 +1597,32 @@ export default function App() {
               a game has Home. */}
           {hasBack ? (
             <button className="icon-btn" onClick={closeCard} aria-label="Back">
-              {Icon.back}
+              <img className="candy-img" src={backArt} alt="" />
             </button>
           ) : (
             phase !== 'home' &&
             !tab && (
               <button className="icon-btn" onClick={goHome} aria-label="Home">
-                {Icon.home}
+                <SlimeIcon tier={3} size={34} />
               </button>
             )
           )}
           {(phase === 'play' || phase === 'paused') && !rescueAsk && (
             <button className="icon-btn" onClick={togglePause} aria-label="Pause">
-              {Icon.pause}
+              {CandyPause}
             </button>
           )}
           {(phase === 'home' || phase === 'paused') && (
-            <button className="icon-btn help-btn" onClick={() => setIsHowToOpen(true)} aria-label="How to play">
-              ?
+            <button className="icon-btn" onClick={() => setIsHowToOpen(true)} aria-label="How to play">
+              <img className="candy-img" src={bookArt} alt="" />
             </button>
           )}
           <button className="icon-btn" onClick={toggleTheme} aria-label={theme === 'dark' ? 'Light mode' : 'Night mode'}>
-            {theme === 'dark' ? Icon.sun : Icon.moon}
+            {theme === 'dark' ? CandySun : CandyMoon}
           </button>
           {/* Music and sound effects, each its own button (owner) */}
           <button className={`icon-btn ${musicOn ? '' : 'is-off'}`} onClick={() => setMusicOn((on) => !on)} aria-label="Music" aria-pressed={musicOn} title={musicOn ? 'Music on' : 'Music off'}>
-            {musicOn ? Icon.music : Icon.musicOff}
+            {CandyMusic}
           </button>
           <button
             className={`icon-btn ${sfxOn ? '' : 'is-off'}`}
@@ -1710,12 +1636,12 @@ export default function App() {
             aria-pressed={sfxOn}
             title={sfxOn ? 'Sound effects on' : 'Sound effects off'}
           >
-            {sfxOn ? Icon.sound : Icon.mute}
+            {CandySound}
           </button>
           {/* The player's own page: nickname and sign-in (not in a game) */}
           {phase !== 'play' && phase !== 'paused' && phase !== 'account' && (
             <button className="icon-btn" onClick={() => openCard('account', phase)} aria-label="Me: nickname and sign-in">
-              {Icon.me}
+              <SlimeIcon tier={avatar.tier} golden={avatar.golden} hat={wornHat} size={34} />
             </button>
           )}
         </div>
@@ -1723,7 +1649,6 @@ export default function App() {
       )}
       {isSettingsOpen && (
         <SettingsMenu
-          icons={Icon}
           isNight={theme === 'dark'}
           onNight={toggleTheme}
           musicOn={musicOn}

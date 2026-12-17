@@ -1,5 +1,7 @@
 import { createPortal } from 'react-dom';
 import CloseButton from './CloseButton.jsx';
+import { CandyMoon, CandyMusic, CandySound } from './CandyIcons.jsx';
+import bookArt from '../assets/icons/book.png';
 
 /** One row: a picture, its name and a switch that slides on and off. */
 function SwitchRow({ icon, label, isOn, onToggle }) {
@@ -17,9 +19,8 @@ function SwitchRow({ icon, label, isOn, onToggle }) {
 /**
  * The gear's pop-up (the top bar keeps only the gear, like a game's): night mode, music and sound effects as switches,
  * and How to play. Closes with its ✕ or a tap outside.
- * @param icons the app's line pictures: { moon, music, sound, help }
  */
-export default function SettingsMenu({ icons, isNight, onNight, musicOn, onMusic, sfxOn, onSfx, onHowTo, onClose }) {
+export default function SettingsMenu({ isNight, onNight, musicOn, onMusic, sfxOn, onSfx, onHowTo, onClose }) {
   return createPortal(
     <div className="overlay settings-overlay" onClick={onClose}>
       <div
@@ -31,11 +32,12 @@ export default function SettingsMenu({ icons, isNight, onNight, musicOn, onMusic
         <CloseButton onClick={onClose} />
         <h2 id="settings-title">Settings</h2>
         <div className="setting-rows">
-          <SwitchRow icon={icons.moon} label="Night mode" isOn={isNight} onToggle={onNight} />
-          <SwitchRow icon={icons.music} label="Music" isOn={musicOn} onToggle={onMusic} />
-          <SwitchRow icon={icons.sound} label="Sounds" isOn={sfxOn} onToggle={onSfx} />
+          <SwitchRow icon={CandyMoon} label="Night mode" isOn={isNight} onToggle={onNight} />
+          <SwitchRow icon={CandyMusic} label="Music" isOn={musicOn} onToggle={onMusic} />
+          <SwitchRow icon={CandySound} label="Sounds" isOn={sfxOn} onToggle={onSfx} />
         </div>
-        <button className="btn ghost settings-howto" onClick={onHowTo}>
+        <button className="btn settings-howto" onClick={onHowTo}>
+          <img src={bookArt} alt="" />
           How to play
         </button>
       </div>

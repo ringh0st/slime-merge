@@ -226,24 +226,45 @@ button {
   gap: 8px;
 }
 .icon-btn {
+  /* A candy tile (owner's pick "A"): a solid keycap with a thin edge underneath and the colored picture on it */
+  position: relative;
   width: 48px;
   height: 48px;
   display: grid;
   place-items: center;
-  border-radius: 16px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 6px 18px -8px var(--shadow);
-  transition: transform 0.15s ease;
+  padding: 0;
+  border-radius: 15px;
+  border: 0;
+  background: var(--key);
+  box-shadow:
+    inset 0 -6px 8px -6px color-mix(in oklab, var(--key-edge) 70%, transparent),
+    0 4px 0 var(--key-edge),
+    0 9px 14px -9px var(--shadow);
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 .icon-btn:hover {
-  transform: translateY(-1px);
+  filter: brightness(1.04);
 }
 .icon-btn:active {
-  transform: translateY(1px) scale(0.96);
+  transform: translateY(3px);
+  box-shadow:
+    inset 0 -6px 8px -6px color-mix(in oklab, var(--key-edge) 70%, transparent),
+    0 1px 0 var(--key-edge);
 }
+.icon-btn .candy-icon {
+  width: 30px;
+  height: 30px;
+}
+.candy-ink {
+  fill: var(--ink);
+}
+.candy-img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  pointer-events: none;
+}
+
 
 /* ---------- HUD ---------- */
 .hud {
@@ -3175,11 +3196,6 @@ button.chip {
   color: #d9c9ff;
 }
 
-/* An icon button that is a link (all games). */
-a.icon-btn {
-  color: inherit;
-  text-decoration: none;
-}
 
 /* ================= The tab bar: a row of jelly at the bottom of the pages ================= */
 /* Floating frosted glass; the tab you're on sits on a glossy jelly blob that squishes into place, its picture bounces,
@@ -4163,9 +4179,6 @@ a.icon-btn {
   text-decoration: underline;
   text-decoration-thickness: 2px;
   text-underline-offset: 5px;
-}
-.help-btn {
-  font: 700 23px 'Fredoka', system-ui, sans-serif;
 }
 @media (prefers-reduced-motion: reduce) {
   .howto-overlay,
@@ -5716,9 +5729,20 @@ a.icon-btn {
 }
 
 /* The top row: music and sound effects as two buttons, dimmed when off; the person button opens the player's page */
-.icon-btn.is-off {
-  color: var(--muted);
-  opacity: 0.75;
+.icon-btn.is-off .candy-icon {
+  filter: grayscale(1);
+  opacity: 0.6;
+}
+/* Off is a red line across the picture too, not only grey */
+.icon-btn.is-off::after {
+  content: '';
+  position: absolute;
+  width: 58%;
+  height: 4px;
+  border-radius: 4px;
+  background: #e5536b;
+  box-shadow: 0 0 0 2px var(--key);
+  transform: rotate(-45deg);
 }
 /* Six buttons on the home page don't leave room for the name next to the slime: the page's big title says it */
 @media (max-width: 440px) {
@@ -6805,18 +6829,21 @@ body.staging::after {
   z-index: 2;
   display: grid;
   place-items: center;
-  width: 38px;
-  height: 38px;
+  width: 40px;
+  height: 40px;
   padding: 0;
   border: 0;
-  border-radius: 50%;
-  background: color-mix(in oklab, var(--muted) 14%, transparent);
-  color: var(--muted);
+  background: none;
   cursor: pointer;
-  transition: transform 0.1s ease, background 0.15s ease;
+  transition: transform 0.1s ease;
+}
+.close-x img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
 }
 .close-x:hover {
-  background: color-mix(in oklab, var(--muted) 22%, transparent);
+  filter: brightness(1.04);
 }
 .close-x:active {
   transform: scale(0.92);
@@ -7486,54 +7513,98 @@ body.gift-open .winter-cal .aurora {
   align-items: center;
   gap: 12px;
   width: 100%;
-  min-height: 52px;
-  padding: 6px 12px;
-  border-radius: 16px;
-  border: 1px solid var(--glass-border);
-  background: var(--glass);
+  min-height: 58px;
+  padding: 8px 10px;
+  border-radius: 18px;
+  border: 0;
+  background: color-mix(in oklab, var(--key-edge) 22%, var(--key));
+  box-shadow: 0 3px 0 color-mix(in oklab, var(--key-edge) 60%, var(--key));
   color: var(--ink);
   font-family: 'Fredoka', system-ui, sans-serif;
   font-size: 17px;
-  font-weight: 500;
+  font-weight: 600;
   cursor: pointer;
+}
+.setting-row:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 color-mix(in oklab, var(--key-edge) 60%, var(--key));
 }
 .setting-icon {
   display: grid;
   place-items: center;
-  width: 26px;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  background: var(--key);
+  box-shadow: 0 3px 0 var(--key-edge);
+}
+.setting-icon .candy-icon {
+  width: 28px;
+  height: 28px;
 }
 .setting-label {
   flex: 1;
   text-align: left;
+  white-space: nowrap;
 }
+/* A chunky switch: grey when off, green with a tick when on (on never shows by color alone) */
 .setting-switch {
   position: relative;
-  width: 50px;
-  height: 30px;
+  width: 58px;
+  height: 34px;
   border-radius: 999px;
-  background: color-mix(in oklab, var(--muted) 35%, transparent);
-  transition: background 0.2s ease;
+  background: #c9bfd6;
+  border: 3px solid #a99cba;
+  box-shadow: 0 3px 0 #a99cba;
+  transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
 }
 .setting-switch::after {
   content: '';
   position: absolute;
-  top: 3px;
-  left: 3px;
+  top: 2px;
+  left: 2px;
   width: 24px;
   height: 24px;
   border-radius: 50%;
   background: #fff;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.15);
   transition: transform 0.2s cubic-bezier(0.3, 1.4, 0.5, 1);
 }
+.setting-switch::before {
+  content: '';
+  position: absolute;
+  left: 9px;
+  top: 4px;
+  width: 7px;
+  height: 13px;
+  border: solid #fff;
+  border-width: 0 3px 3px 0;
+  transform: rotate(40deg);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
 .setting-row.is-on .setting-switch {
-  background: linear-gradient(180deg, #a57cff, var(--accent-deep));
+  background: #7fd36b;
+  border-color: #4fa33f;
+  box-shadow: 0 3px 0 #4fa33f;
+}
+.setting-row.is-on .setting-switch::before {
+  opacity: 1;
 }
 .setting-row.is-on .setting-switch::after {
-  transform: translateX(20px);
+  transform: translateX(24px);
 }
 .settings-howto {
   width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.settings-howto img {
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
 }
 
 /* ================= The home page, from the owner's Figma design ("Slime Merge · Arcade Home") ================= */
@@ -8680,4 +8751,19 @@ body.gift-open .winter-cal .aurora {
   .gift-prize-coin {
     animation: none;
   }
+}
+/* Settings' How to play: a pink candy pill with the red book (owner's pick "A") */
+.btn.settings-howto {
+  min-width: 0;
+  padding: 10px 20px;
+  font-size: 20px;
+  font-weight: 700;
+  background: #ff8fb6;
+  border: 3px solid #d9577f;
+  box-shadow: 0 4px 0 #d9577f;
+  text-shadow: 0 2px 0 #d9577f;
+}
+.btn.settings-howto:active {
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #d9577f;
 }
