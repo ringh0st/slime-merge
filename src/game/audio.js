@@ -272,6 +272,11 @@ export const sfx = {
     [7, 9, 10, 12, 14].forEach((n, i) => note(step(n), step(n), 0.3, { vol: 0.08, type: 'triangle', delay: 0.05 + i * 0.07, wet: 0.6 }));
     note(step(0, 130.81), step(0, 130.81), 0.5, { vol: 0.1, delay: 0.05 });
   }),
+  /** An invitation pops up (the Daily Jar after the day's gift): a soft pop and three rising bell notes. */
+  invite: fx(() => {
+    note(700, 1100, 0.08, { vol: 0.1 });
+    [0, 4, 7].forEach((n, i) => note(step(n + 12), step(n + 12), 0.32, { type: 'triangle', vol: 0.08, delay: 0.1 + i * 0.11, wet: 0.6 }));
+  }),
   /** A helper earned: two bright notes. */
   helper: fx(() => {
     note(step(7), step(7), 0.14, { type: 'triangle', vol: 0.09, wet: 0.4 });

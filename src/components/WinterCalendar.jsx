@@ -10,7 +10,7 @@ import { DOORS, NEW_YEAR, calendarLog, daysToNewYear, openableUpTo } from '../ga
 import { lookById } from '../game/shop.js';
 
 /** The little picture inside an opened door, or the prize card: goo, or a look with its goo beside it. */
-function Prize({ door, size }) {
+export function Prize({ door, size }) {
   const look = door.look && lookById(door.look);
   return (
     <span className="door-prize">
@@ -26,7 +26,7 @@ function Prize({ door, size }) {
  * What the prize card says under the prize: a holiday wish with a look, a new year's wish on the last door, and then
  * what comes next: more doors waiting, the next one tomorrow, or every door done (round 5: it always said "tomorrow").
  */
-function prizeLine(door, opened, upTo, today) {
+export function prizeLine(door, opened, upTo, today) {
   const wish = door.holiday === 'hanukkah' ? 'Happy Hanukkah! ' : door.holiday === 'christmas' ? 'Merry Christmas! ' : '';
   const more = DOORS.some((d) => d.day <= upTo && d.day !== door.day && !opened.includes(d.day));
   const isNewYear = today.year >= NEW_YEAR;
@@ -91,24 +91,27 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
  * Opening a door (owner: "a better gift opening effect"): the screen dims, a wrapped present drops in and wiggles,
  * then bursts open (lid off, light rays, confetti, a jingle) and the prize rises out big, with the words and buttons
  * under it. A tap on the present opens it at once; reduced motion skips straight to the prize.
+ * `waitForTap` (the gift waiting when the app opens): the present keeps wiggling under "Tap to open!" until it's
+ * tapped, so the opening is the player's own (and the tap lets the phone play its sound); `onOpened` runs then.
  */
-function GiftBurst({ door, children, onClose }) {
+export function GiftBurst({ door, children, onClose, waitForTap = false, onOpened }) {
   const isCalm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-  const [stage, setStage] = useState(isCalm ? 'open' : 'drop');
+  const [stage, setStage] = useState(isCalm && !waitForTap ? 'open' : 'drop');
   useEffect(() => {
     if (stage !== 'drop') return undefined;
     const wiggle = setTimeout(() => sfx.giftWiggle(), 650);
-    const open = setTimeout(() => setStage('open'), 1300);
+    const open = waitForTap ? null : setTimeout(() => setStage('open'), 1300);
     return () => {
       clearTimeout(wiggle);
       clearTimeout(open);
     };
-  }, [stage]);
+  }, [stage, waitForTap]);
   useEffect(() => {
     if (stage !== 'open') return;
+    onOpened?.();
     sfx.giftOpen();
     haptic('success');
-  }, [stage]);
+  }, [stage]); // eslint-disable-line react-hooks/exhaustive-deps
   // While the present is up, the calendar behind it (northern lights, snow) rests: hidden under the dark, it still
   // cost the phone frames, and the present is what should move smoothly.
   useEffect(() => {
@@ -117,7 +120,13 @@ function GiftBurst({ door, children, onClose }) {
   }, []);
   // Drawn at the top of the page, over everything (the calendar card's own animation would trap a fixed overlay).
   return createPortal(
-    <div className={`overlay cal-reveal gift-burst ${stage}`} onClick={() => (stage === 'drop' ? setStage('open') : onClose())}>
+    <div className={`overlay cal-reveal gift-burst ${stage} ${waitForTap ? 'waiting' : ''}`} onClick={() => (stage === 'drop' ? setStage('open') : onClose())}>
+      {waitForTap && stage === 'drop' && (
+        <button className="gift-tap" autoFocus onClick={(event) => (event.stopPropagation(), setStage('open'))}>
+          <b>A gift is waiting!</b>
+          <span>Tap to open</span>
+        </button>
+      )}
       <div className="gift-stage" aria-hidden={stage === 'drop'}>
         <span className="prize-rays" aria-hidden="true" />
         <span className="gift-confetti" aria-hidden="true">

@@ -8323,3 +8323,137 @@ body.gift-open .winter-cal .aurora {
   font-size: 14px;
   color: var(--muted);
 }
+
+/* The gift waiting when the app opens (WelcomeGift): the present keeps nudging under a "Tap to open" bubble. */
+.gift-burst.waiting.drop .present {
+  animation:
+    presentDrop 0.7s cubic-bezier(0.25, 1.35, 0.5, 1) both,
+    presentNudge 1.8s ease-in-out 0.9s infinite;
+}
+@keyframes presentNudge {
+  0%,
+  45%,
+  100% {
+    transform: none;
+  }
+  10% {
+    transform: rotate(-7deg) scale(1.04);
+  }
+  22% {
+    transform: rotate(6deg) scale(1.05, 0.96);
+  }
+  34% {
+    transform: rotate(-3deg);
+  }
+}
+.gift-tap {
+  position: absolute;
+  z-index: 2;
+  left: 50%;
+  top: calc(50% - 250px);
+  translate: -50% 0;
+  display: grid;
+  gap: 2px;
+  padding: 10px 22px 12px;
+  border: 0;
+  border-radius: 20px;
+  background: #fff8e6;
+  color: #5a3000;
+  font: 600 15px 'Fredoka', system-ui, sans-serif;
+  text-align: center;
+  white-space: nowrap;
+  box-shadow: 0 10px 24px -10px rgba(0, 0, 0, 0.5);
+  cursor: pointer;
+  animation: tapBob 1.8s ease-in-out infinite;
+}
+.gift-tap b {
+  font-size: 21px;
+  color: #3a1d00;
+}
+.gift-tap::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: -9px;
+  width: 18px;
+  height: 18px;
+  translate: -50% 0;
+  rotate: 45deg;
+  border-radius: 3px;
+  background: #fff8e6;
+}
+.gift-tap:focus-visible {
+  outline: 3px solid #ffd45e;
+  outline-offset: 3px;
+}
+@keyframes tapBob {
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@media (max-height: 640px) {
+  .gift-tap {
+    top: 16px;
+  }
+}
+
+/* The Daily Jar invitation after the day's gift: the jar's picture bounces in on a warm card. */
+.overlay.daily-ask-overlay {
+  z-index: 200;
+  background: rgba(30, 14, 50, 0.6);
+}
+.daily-ask {
+  max-width: 330px;
+  background: #fffaf2;
+  color: #2b2118;
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  text-align: center;
+  animation: askIn 0.45s cubic-bezier(0.25, 1.35, 0.5, 1) both;
+}
+.daily-ask-art {
+  width: 124px;
+  height: 124px;
+  margin-top: 22px;
+  border-radius: 28px;
+  object-fit: cover;
+  box-shadow: 0 14px 26px -12px rgba(60, 20, 90, 0.6);
+  animation: askArt 0.7s cubic-bezier(0.25, 1.5, 0.5, 1) 0.1s both;
+}
+.daily-ask h2 {
+  margin: 0;
+  color: #2b2118;
+}
+.daily-ask .sub {
+  color: #6b5a4c;
+}
+.daily-ask-eyebrow {
+  margin: 4px 0 0;
+  color: #b0569a;
+  font: 700 13px 'Fredoka', system-ui, sans-serif;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.daily-ask .btn {
+  width: 100%;
+}
+@keyframes askIn {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.92);
+  }
+}
+@keyframes askArt {
+  from {
+    transform: scale(0.4) rotate(-12deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gift-burst.waiting.drop .present,
+  .gift-tap,
+  .daily-ask,
+  .daily-ask-art {
+    animation: none;
+  }
+}

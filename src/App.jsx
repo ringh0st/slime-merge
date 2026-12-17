@@ -48,7 +48,9 @@ import Home from './components/Home.jsx';
 import MorePage from './components/MorePage.jsx';
 import InstallHelp from './components/InstallHelp.jsx';
 import WinterCalendar from './components/WinterCalendar.jsx';
-import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor } from './game/calendar.js';
+import WelcomeGift from './components/WelcomeGift.jsx';
+import DailyJarAsk from './components/DailyJarAsk.jsx';
+import { calendarLog, daysToNewYear, doorsWaiting, isCalendarTime, localDate, openDoor, openableUpTo } from './game/calendar.js';
 import Stats from './components/Stats.jsx';
 import SaveScore from './components/SaveScore.jsx';
 import SlimeIcon from './components/SlimeIcon.jsx';
@@ -567,6 +569,28 @@ export default function App() {
   const calendarCard = calendarPreview || isCalendarTime(calendarToday, calendarLog(calendarSaved).opened)
     ? { waiting: doorsWaiting(calendarNow, calendarToday).length, left: daysToNewYear(calendarToday) }
     : null;
+  // When the app opens (owner: so nobody misses the day's door): after the opening screen, on Home with nothing else
+  // up, today's calendar door, while it still waits, drops in as a present to tap open (missed doors wait in the
+  // calendar, so opening the app never turns into a string of presents).
+  // After Collect comes the Daily Jar invitation, once a day and only while today's jar is unplayed.
+  const [welcomeGift, setWelcomeGift] = useState(null);
+  const [isDailyAskUp, setIsDailyAskUp] = useState(false);
+  const welcomeCheckedRef = useRef(false);
+  useEffect(() => {
+    if (welcomeCheckedRef.current || isSplashUp || phase !== 'home' || isHowToOpen || checkout) return undefined;
+    welcomeCheckedRef.current = true;
+    const door = doorsWaiting(calendarNow, calendarToday).find((d) => d.day === calendarToday.day);
+    if (!door) return undefined;
+    const timer = setTimeout(() => setWelcomeGift(door), 450);
+    return () => clearTimeout(timer);
+  }, [isSplashUp, phase, isHowToOpen, checkout]); // eslint-disable-line react-hooks/exhaustive-deps
+  const finishWelcomeGift = () => {
+    setWelcomeGift(null);
+    const today = dayKey();
+    if (dailyPlayedRef.current[today] != null || store.get('slime.dailyAskDay', null) === today || phase !== 'home') return;
+    store.set('slime.dailyAskDay', today);
+    setTimeout(() => setIsDailyAskUp(true), 350);
+  };
   // Back goes where the screen was opened from. The cards on Home (the daily jar, the season, the countdown, Add to
   // Home Screen) always go back Home unless a game's card or More opened them: on a phone the daily jar's back once
   // landed on Jars (owner's video), so these never trust an older place.
@@ -1413,7 +1437,7 @@ export default function App() {
             <GooIcon size={56} />
             {checkout.status === 'arrived' ? (
               <>
-                <h2>+{checkout.goo.toLocaleString()} goo!</h2>
+                <h2>+{checkout.goo.toLocaleString()} coins!</h2>
                 <p className="sub">Thank you! Spend it in the shop.</p>
               </>
             ) : checkout.status === 'late' ? (
@@ -1543,6 +1567,30 @@ export default function App() {
             </nav>
           </div>
         </div>
+      )}
+      {welcomeGift && (
+        <WelcomeGift
+          door={welcomeGift}
+          opened={calendarLog(calendarNow).opened.filter((day) => day !== welcomeGift.day)}
+          upTo={openableUpTo(calendarToday)}
+          today={calendarToday}
+          onOpened={() => openCalendarDoor(welcomeGift.day)}
+          onDone={finishWelcomeGift}
+        />
+      )}
+      {isDailyAskUp && (
+        <DailyJarAsk
+          jarName={jarForDay(dayKey()).name}
+          onPlay={() => {
+            setIsDailyAskUp(false);
+            if (savedRun?.day === dayKey()) continueRun();
+            else start(dayKey());
+          }}
+          onLater={() => {
+            sfx.click();
+            setIsDailyAskUp(false);
+          }}
+        />
       )}
       {isHowToOpen && !isSplashUp && (
         <div className="howto-overlay">
