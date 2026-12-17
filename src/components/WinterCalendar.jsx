@@ -93,7 +93,8 @@ const CONFETTI = Array.from({ length: 26 }, (_, i) => ({
  * under it. A tap on the present opens it at once; reduced motion skips straight to the prize.
  * `waitForTap` (the gift waiting when the app opens): the present keeps wiggling under "Tap to open!" until it's
  * tapped, so the opening is the player's own (and the tap lets the phone play its sound); `onOpened` runs then.
- * `art`: a gift picture from the owner's icon pack in place of the drawn present (it pops open instead of losing its lid).
+ * `art`: { whole, box, lid }, a gift from the owner's icon pack and the same gift cut in two, in place of the drawn present: the lid flies off and
+ * the open box stays under the prize.
  */
 export function GiftBurst({ door, children, onClose, waitForTap = false, onOpened, art }) {
   const isCalm = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
@@ -135,7 +136,20 @@ export function GiftBurst({ door, children, onClose, waitForTap = false, onOpene
             <i key={i} style={{ '--a': `${bit.angle}deg`, '--far': `${bit.far}px`, '--c': bit.color, animationDelay: `${bit.delay}s` }} />
           ))}
         </span>
-        {art ? <img className={`present present-art ${stage === 'open' ? 'open' : ''}`} src={art} alt="" /> : <Present holiday={door.holiday} isOpen={stage === 'open'} />}
+        {art ? (
+          <span className={`present present-art ${stage === 'open' ? 'open' : ''}`} aria-hidden="true">
+            {stage === 'open' ? (
+              <>
+                <img className="present-art-box" src={art.box} alt="" />
+                <img className="present-art-lid" src={art.lid} alt="" />
+              </>
+            ) : (
+              <img src={art.whole} alt="" />
+            )}
+          </span>
+        ) : (
+          <Present holiday={door.holiday} isOpen={stage === 'open'} />
+        )}
         {stage === 'open' && (
           <div className="card small prize-card" role="dialog" aria-labelledby="prize-title" onClick={(event) => event.stopPropagation()}>
             {children}

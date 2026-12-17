@@ -8460,7 +8460,49 @@ body.gift-open .winter-cal .aurora {
 
 /* A gift picture from the owner's icon pack (WelcomeGift): the same drop, nudge and burst as the drawn present. */
 .present.present-art {
+  display: block;
   width: 190px;
   height: 190px;
-  object-fit: contain;
+}
+.present-art img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+.present-art-lid {
+  transform-origin: 50% 60%;
+  animation: lidFly 0.8s cubic-bezier(0.2, 1.1, 0.4, 1) both;
+}
+/* Open: the lid flies off spinning, and the open box settles under the prize card instead of melting away. */
+@keyframes lidFly {
+  40% {
+    opacity: 1;
+  }
+  100% {
+    transform: translate(90px, -240px) rotate(38deg);
+    opacity: 0;
+  }
+}
+.gift-burst.open .present.present-art {
+  animation: openBoxSettle 1.3s cubic-bezier(0.3, 1.3, 0.5, 1) both;
+}
+@keyframes openBoxSettle {
+  0% {
+    transform: none;
+  }
+  15% {
+    transform: scale(1.12, 0.9);
+  }
+  45% {
+    transform: none;
+  }
+  100% {
+    transform: translateY(var(--box-drop, 178px)) scale(0.8);
+  }
+}
+
+/* With a gift picture the prize waits a moment, so the lid can be seen flying off the box first. */
+.gift-burst.open .present-art ~ .prize-card {
+  animation-delay: 0.6s;
 }
