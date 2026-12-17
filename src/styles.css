@@ -8306,21 +8306,13 @@ body.gift-open .winter-cal .aurora {
     min(9%, 18px) 26%,
     100% 100%;
   color: var(--jelly-label);
-  text-shadow:
-    2px 0 0 var(--jelly-line),
-    -2px 0 0 var(--jelly-line),
-    0 2px 0 var(--jelly-line),
-    0 -2px 0 var(--jelly-line),
-    1.5px 1.5px 0 var(--jelly-line),
-    -1.5px 1.5px 0 var(--jelly-line),
-    1.5px -1.5px 0 var(--jelly-line),
-    -1.5px -1.5px 0 var(--jelly-line),
-    0 3.5px 0 var(--jelly-line);
+  -webkit-text-stroke: 4px var(--jelly-line);
+  paint-order: stroke fill;
+  text-shadow: 0 3px 0 var(--jelly-line);
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.55),
-    inset 0 -5px 0 rgba(0, 0, 0, 0.1),
-    0 4px 0 var(--jelly-ledge),
-    0 4px 0 1.5px var(--jelly-line),
+    inset 0 -6px 0 var(--jelly-ledge),
+    0 3px 0 var(--jelly-line),
     0 10px 14px -6px rgba(40, 20, 60, 0.4);
   margin-bottom: 6px;
   transition:
@@ -8340,12 +8332,11 @@ body.gift-open .winter-cal .aurora {
 .btn.save:active,
 .btn.ghost:active,
 .arcade-play:active {
-  transform: translateY(4px);
+  transform: translateY(3px);
   box-shadow:
     inset 0 3px 0 rgba(255, 255, 255, 0.5),
-    inset 0 -4px 0 rgba(0, 0, 0, 0.1),
-    0 1px 0 var(--jelly-ledge),
-    0 1px 0 1.5px var(--jelly-line),
+    inset 0 -3px 0 var(--jelly-ledge),
+    0 0 0 var(--jelly-line),
     0 4px 8px -4px rgba(40, 20, 60, 0.4);
 }
 /* A label without words to outline (a cream button on light ground reads best plain) */
@@ -8368,16 +8359,8 @@ body.gift-open .winter-cal .aurora {
   border-width: 2.5px;
 }
 .btn.small {
-  text-shadow:
-    1.5px 0 0 var(--jelly-line),
-    -1.5px 0 0 var(--jelly-line),
-    0 1.5px 0 var(--jelly-line),
-    0 -1.5px 0 var(--jelly-line),
-    1px 1px 0 var(--jelly-line),
-    -1px 1px 0 var(--jelly-line),
-    1px -1px 0 var(--jelly-line),
-    -1px -1px 0 var(--jelly-line),
-    0 2.5px 0 var(--jelly-line);
+  -webkit-text-stroke-width: 3px;
+  text-shadow: 0 2px 0 var(--jelly-line);
 }
 .btn.small.ghost {
   text-shadow: none;
@@ -8387,10 +8370,6 @@ body.gift-open .winter-cal .aurora {
   animation: none;
   font-weight: 700;
 }
-.arcade-play img {
-  filter: brightness(0) invert(1) drop-shadow(2px 0 0 #761818) drop-shadow(-2px 0 0 #761818) drop-shadow(0 2px 0 #761818)
-    drop-shadow(0 -2px 0 #761818);
-}
 /* The settings gear: a round green jelly with a dark green gear */
 .bar-gear {
   border: 2.5px solid var(--jelly-line);
@@ -8398,9 +8377,8 @@ body.gift-open .winter-cal .aurora {
     radial-gradient(closest-side, rgba(255, 255, 255, 0.85), rgba(255, 255, 255, 0)) 26% 18% / 34% 26% no-repeat,
     radial-gradient(circle at 50% 30%, var(--jelly-top), var(--jelly-mid) 55%, var(--jelly-low));
   box-shadow:
-    inset 0 -3px 0 rgba(0, 0, 0, 0.12),
-    0 3px 0 var(--jelly-ledge),
-    0 3px 0 2.5px var(--jelly-line);
+    inset 0 -4px 0 var(--jelly-ledge),
+    0 2px 0 var(--jelly-line);
 }
 .bar-gear img {
   filter: brightness(0) saturate(100%) invert(24%) sepia(40%) saturate(900%) hue-rotate(90deg) brightness(0.8);
@@ -8416,12 +8394,8 @@ body.gift-open .winter-cal .aurora {
   border-radius: 999px;
   margin-bottom: 4px;
   font-size: 17px;
-  text-shadow:
-    1.5px 0 0 var(--jelly-line),
-    -1.5px 0 0 var(--jelly-line),
-    0 1.5px 0 var(--jelly-line),
-    0 -1.5px 0 var(--jelly-line),
-    0 2.5px 0 var(--jelly-line);
+  -webkit-text-stroke-width: 3px;
+  text-shadow: 0 2px 0 var(--jelly-line);
 }
 /* Already played today: a cream jelly that says See */
 .arcade-open.done {
@@ -8434,4 +8408,13 @@ body.gift-open .winter-cal .aurora {
 }
 .app .arcade-open.done {
   text-shadow: none;
+}
+/* Cream buttons read plain, with no outline round their words */
+.btn.ghost,
+.btn.ghost.quiet,
+.app .arcade-open.done {
+  -webkit-text-stroke-width: 0;
+}
+:root[data-theme='dark'] .btn.ghost {
+  -webkit-text-stroke-width: 3px;
 }
