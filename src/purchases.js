@@ -13,6 +13,12 @@ export const GOO_PACKS = [
   { id: 'goo-13000', goo: 13000, price: '€9.99', tag: 'Best value' },
 ];
 
+/** How much more goo per euro a pack gives than the smallest one, rounded to 10% (0 for the smallest): 20 and 30. */
+export function extraGooPercent(pack) {
+  const perEuro = (p) => p.goo / parseFloat(p.price.replace(/[^\d.]/g, ''));
+  return Math.round((perEuro(pack) / perEuro(GOO_PACKS[0]) - 1) * 10) * 10;
+}
+
 /** Opens the secure checkout page for a pack. Resolves with an error message when it can't. */
 export async function buyGoo(packId) {
   const { data, error } = await supabase.functions.invoke('create-checkout', {

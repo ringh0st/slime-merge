@@ -8,7 +8,26 @@ import { track } from '../insights.js';
 import { lookById } from '../game/shop.js';
 import { HATS } from '../game/goals.js';
 import { FREEZE_PRICE, MAX_FREEZES } from '../daily.js';
-import { GOO_PACKS } from '../purchases.js';
+import { GOO_PACKS, extraGooPercent } from '../purchases.js';
+
+/** The coins in each goo pack's picture, as [left, top] shares of the picture: one coin, a little pile, a big pile. */
+const COIN_SIZE = 30;
+const COIN_PILES = [
+  [[50, 55]],
+  [
+    [33, 66],
+    [67, 66],
+    [50, 36],
+  ],
+  [
+    [20, 72],
+    [50, 72],
+    [80, 72],
+    [35, 46],
+    [65, 46],
+    [50, 20],
+  ],
+];
 import { fetchApplePrices } from '../applePurchases.js';
 
 const KIND_NAMES = { palette: 'Colors', hat: 'Hats', face: 'Faces' };
@@ -131,18 +150,23 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
           {/* Goo for real money (the website's checkout when signed in, or Apple's in the iPhone app): three packs, a parent's note */}
           {canBuyGoo && (
             <section className="goo-packs" aria-labelledby="goo-packs">
-              <h3 className="shop-head" id="goo-packs">
-                More goo
+              <h3 className="goo-banner" id="goo-packs">
+                <GooIcon size={30} />
+                <span>Fill your goo jar!</span>
+                <GooIcon size={30} />
               </h3>
               <ul>
                 {GOO_PACKS.map((pack, i) => (
                   <li key={pack.id} className={i === GOO_PACKS.length - 1 ? 'best' : ''}>
                     {pack.tag && <small className="pack-tag">{pack.tag}</small>}
-                    <span className="pack-art" aria-hidden="true">
-                      {Array.from({ length: i + 1 }, (_, n) => (
-                        <GooIcon key={n} size={28 + i * 3} />
+                    <span className={`pack-art pile-${i + 1}`} aria-hidden="true">
+                      {COIN_PILES[i].map(([x, y], n) => (
+                        <span key={n} className="pile-coin" style={{ left: `${x}%`, top: `${y}%` }}>
+                          <GooIcon size={COIN_SIZE} />
+                        </span>
                       ))}
                     </span>
+                    {extraGooPercent(pack) > 0 && <span className="pack-extra">+{extraGooPercent(pack)}%</span>}
                     <b>
                       {pack.goo.toLocaleString()}
                       <small>goo</small>

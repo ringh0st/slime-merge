@@ -4790,44 +4790,172 @@ a.icon-btn {
   color: var(--muted);
 }
 
-/* Goo for real money: three cards like the shop's looks, a coin pile, the amount and a small price pill */
+/* Goo for real money: a honey panel under a ribbon banner, three cards with growing coin piles, an extra-goo
+   sticker on the bigger packs, and the best pack a little bigger with a honey ring. */
 .goo-packs {
-  margin-top: 16px;
+  margin-top: 26px;
+  padding: 30px 10px 12px;
+  border-radius: 24px;
+  position: relative;
+  background:
+    radial-gradient(120% 70% at 50% 0%, rgba(255, 236, 170, 0.75), rgba(255, 236, 170, 0) 70%),
+    color-mix(in oklab, #ffe7a8 30%, var(--glass));
+  box-shadow: inset 0 0 0 2px color-mix(in oklab, #f2b84b 45%, transparent);
+}
+/* The banner: a honey ribbon with folded ends, sitting on the panel's top edge */
+.goo-banner {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  translate: -50% -55%;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  padding: 7px 18px 9px;
+  border-radius: 14px;
+  white-space: nowrap;
+  color: #fff;
+  font: 700 21px/1 'Fredoka', system-ui, sans-serif;
+  letter-spacing: 0.01em;
+  word-spacing: 0.14em;
+  background: linear-gradient(180deg, #ffd45e, #ffac2f);
+  box-shadow:
+    inset 0 3px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -4px 0 #e08a16,
+    0 8px 14px -6px rgba(200, 120, 20, 0.6);
+  -webkit-text-stroke: 4px #8a4a06;
+  paint-order: stroke fill;
+  text-shadow: 0 2px 0 #8a4a06;
+}
+.goo-banner::before,
+.goo-banner::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 9px;
+  width: 26px;
+  height: 100%;
+  background: #e8951f;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 100%, 34% 50%);
+}
+.goo-banner::before {
+  left: -16px;
+}
+.goo-banner::after {
+  right: -16px;
+  scale: -1 1;
+}
+.goo-banner .goo-icon {
+  flex: none;
+  filter: drop-shadow(0 2px 0 rgba(138, 74, 6, 0.55));
+}
+@media (max-width: 360px) {
+  .goo-banner {
+    font-size: 18px;
+    gap: 5px;
+  }
+  .goo-banner .goo-icon {
+    width: 24px;
+    height: 24px;
+  }
 }
 .goo-packs ul {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: end;
   gap: 8px;
   margin: 0;
   padding: 0;
 }
 .goo-packs li {
+  position: relative;
   display: grid;
-  grid-template-rows: 18px 46px auto auto;
+  grid-template-rows: 20px 74px auto auto;
   justify-items: center;
   align-items: center;
   gap: 2px;
   padding: 8px 4px 10px;
-  border-radius: 18px;
-  background: var(--glass);
-  border: 1px solid var(--glass-border);
+  border-radius: 20px;
+  background: var(--glass-strong, #fff);
+  box-shadow:
+    0 10px 18px -12px rgba(150, 90, 20, 0.45),
+    inset 0 0 0 1.5px color-mix(in oklab, #f2b84b 30%, transparent);
   text-align: center;
 }
-/* The biggest pack wears a warm honey ring */
+/* The biggest pack: a honey ring and a little taller */
 .goo-packs li.best {
-  border-color: transparent;
-  box-shadow: inset 0 0 0 2px #f2b84b;
-  background: color-mix(in oklab, #ffd45e 14%, var(--glass));
+  padding-top: 14px;
+  background: color-mix(in oklab, #fff3cf 70%, var(--glass-strong, #fff));
+  box-shadow:
+    0 12px 22px -10px rgba(200, 120, 20, 0.55),
+    inset 0 0 0 2.5px #f2b84b;
 }
+.pack-tag {
+  grid-row: 1;
+  padding: 0 9px;
+  border-radius: 99px;
+  color: #fff;
+  background: #f07a9c;
+  font: 600 12.5px/20px 'Fredoka', system-ui, sans-serif;
+  white-space: nowrap;
+}
+.goo-packs li.best .pack-tag {
+  background: #ffac2f;
+  color: #5a3000;
+}
+/* The coin pile on a soft glow */
 .pack-art {
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
   grid-row: 2;
+  position: relative;
+  width: 84px;
+  height: 70px;
+  background: radial-gradient(closest-side, rgba(255, 220, 120, 0.7), rgba(255, 220, 120, 0));
 }
-.pack-art svg + svg {
-  margin-left: -14px;
+.pile-coin {
+  position: absolute;
+  translate: -50% -50%;
+  line-height: 0;
+  filter: drop-shadow(0 2px 1px rgba(150, 90, 10, 0.35));
+}
+.pile-1 .pile-coin .goo-icon {
+  width: 42px;
+  height: 42px;
+}
+/* The extra-goo sticker, tilted on the pile's corner */
+.pack-extra {
+  position: absolute;
+  top: 30px;
+  right: 4px;
+  rotate: 12deg;
+  padding: 2px 7px;
+  border-radius: 10px;
+  color: #fff;
+  background: #3fb68b;
+  font: 700 13px/1.2 'Fredoka', system-ui, sans-serif;
+  box-shadow: 0 3px 0 #2a8a66;
+}
+@media (max-width: 360px) {
+  .goo-packs {
+    padding-inline: 6px;
+  }
+  .goo-packs ul {
+    gap: 5px;
+  }
+  .pack-art {
+    scale: 0.78;
+  }
+  .pack-extra {
+    top: 40px;
+    right: -4px;
+    padding: 1px 5px;
+    font-size: 11.5px;
+  }
+  .goo-packs .btn {
+    padding: 4px 9px;
+    font-size: 15px;
+  }
 }
 .goo-packs b {
   grid-row: 3;
@@ -4838,15 +4966,6 @@ a.icon-btn {
   display: block;
   font: 500 13px 'Fredoka', system-ui, sans-serif;
   color: var(--muted);
-}
-.pack-tag {
-  grid-row: 1;
-  padding: 0 8px;
-  border-radius: 99px;
-  color: #8a5300;
-  background: #ffe3a3;
-  font: 600 12px/18px 'Fredoka', system-ui, sans-serif;
-  white-space: nowrap;
 }
 .goo-packs .btn {
   grid-row: 4;
@@ -7730,44 +7849,6 @@ body.gift-open .winter-cal .aurora {
       0 5px 0 #528c36;
   }
 }
-.play-rays {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 34px;
-  pointer-events: none;
-}
-.play-rays.left {
-  left: 1%;
-}
-.play-rays.right {
-  right: 1%;
-}
-.play-rays i {
-  position: absolute;
-  height: 5px;
-  border-radius: 3px;
-  background: linear-gradient(180deg, #fff2ad, #ffe17b 47%, #ffb855);
-  box-shadow: 0 1px 7px rgba(252, 164, 75, 0.38);
-  animation: rayGlint 2.6s ease-in-out infinite;
-}
-.play-rays.left i:nth-child(1) { left: 6px; top: 20px; width: 16px; rotate: 32deg; }
-.play-rays.left i:nth-child(2) { left: 1px; top: 33px; width: 17px; height: 6px; rotate: 5deg; }
-.play-rays.left i:nth-child(3) { left: 8px; top: 47px; width: 11px; height: 4px; rotate: -26deg; }
-.play-rays.right i:nth-child(1) { right: 12px; top: 6px; width: 15px; rotate: -34deg; }
-.play-rays.right i:nth-child(2) { right: 0; top: 29px; width: 16px; height: 6px; rotate: -9deg; }
-.play-rays.right i:nth-child(3) { right: 9px; top: 50px; width: 11px; height: 4px; rotate: 20deg; }
-.play-rays i:nth-child(2) {
-  animation-delay: -0.9s;
-}
-.play-rays i:nth-child(3) {
-  animation-delay: -1.7s;
-}
-@keyframes rayGlint {
-  50% {
-    opacity: 0.55;
-  }
-}
 .arcade-under {
   margin-top: 4px;
   color: #e9cdf7;
@@ -7785,7 +7866,7 @@ body.gift-open .winter-cal .aurora {
   display: flex;
   align-items: center;
   gap: 11px;
-  width: min(350px, 100%);
+  width: 100%;
   min-height: 80px;
   margin-top: 12px;
   padding: 0 11px 0 0;
@@ -7870,7 +7951,7 @@ body.gift-open .winter-cal .aurora {
 .arcade-events {
   display: grid;
   gap: 9px;
-  width: min(350px, 100%);
+  width: 100%;
   padding: 10px 8px 8px;
   border-radius: 18px;
   border: 1px solid rgba(144, 93, 182, 0.55);
@@ -7962,7 +8043,6 @@ body.gift-open .winter-cal .aurora {
   .berry-sparkle,
   .hero-twinkle,
   .arcade-play,
-  .play-rays i,
   .arcade-event-dot {
     animation: none;
   }

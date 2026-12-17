@@ -15,25 +15,15 @@ import calIcon from '../assets/home/cal-icon.svg';
 import snowIcon from '../assets/home/snow-icon.svg';
 import playIcon from '../assets/home/play-icon.svg';
 
-/** The big Play (owner's design): a honey clay pill with gold sparks either side. It says just "Play" (owner: no jar
+/** The big Play (owner's design): a honey clay pill (owner: no rays either side). It says just "Play" (owner: no jar
  * name on it); screen readers still hear which jar starts. */
 function PlayButton({ onClick, jarName }) {
   return (
     <div className="arcade-play-row">
-      <span className="play-rays left" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
       <button className="arcade-play" onClick={onClick} aria-label={`Play ${jarName}`}>
         <img src={playIcon} alt="" aria-hidden="true" />
         <span>Play</span>
       </button>
-      <span className="play-rays right" aria-hidden="true">
-        <i />
-        <i />
-        <i />
-      </span>
     </div>
   );
 }
