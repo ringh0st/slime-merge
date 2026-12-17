@@ -34,17 +34,26 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
   const [paying, setPaying] = useState({ id: null, problem: null });
   // In the iPhone app, each pack's price as the App Store shows it (in the player's own currency).
   const [applePrices, setApplePrices] = useState(null);
+  // What the App Store answered, shown small under the packs when one is missing (a screenshot then tells why).
+  const [appleReport, setAppleReport] = useState(null);
+  const [askTick, setAskTick] = useState(0);
   useEffect(() => {
     if (!canBuyGoo || !inApp) return;
+    setAppleReport(null);
     fetchApplePrices()
-      .then((prices) => {
+      .then(({ prices, report }) => {
         setApplePrices(prices);
-        // The App Store answered but doesn't offer the packs (new ones take a while to reach it, or the agreement isn't
-        // active yet): say so instead of a "…" that never changes.
-        if (Object.values(prices).some((price) => !price)) setPaying({ id: null, problem: 'The coin packs aren’t ready in the App Store yet. Try again later.' });
+        // The App Store answered without some packs: say so instead of a "…" that never changes.
+        if (Object.values(prices).some((price) => !price)) {
+          setAppleReport(report);
+          setPaying({ id: null, problem: 'The coin packs aren’t ready in the App Store yet. Tap to try again.' });
+        } else setPaying({ id: null, problem: null });
       })
-      .catch(() => setPaying({ id: null, problem: 'The App Store isn’t answering right now. Try again later.' }));
-  }, [canBuyGoo, inApp]);
+      .catch((error) => {
+        setAppleReport(`App Store: ${error?.message ?? error}`);
+        setPaying({ id: null, problem: 'The App Store isn’t answering right now. Tap to try again.' });
+      });
+  }, [canBuyGoo, inApp, askTick]);
   /** The price on a pack's button: Apple's in the app ("…" until it loads), the website's otherwise. */
   const priceOf = (pack) => (inApp ? applePrices?.[pack.id] : pack.price);
   const [isMine, setIsMine] = useState(false);
@@ -178,7 +187,14 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
               </ul>
               {paying.problem && (
                 <p className="problem" role="alert">
-                  {paying.problem}
+                  {inApp && (!applePrices || Object.values(applePrices).some((price) => !price)) ? (
+                    <button type="button" className="link-btn" onClick={() => setAskTick((tick) => tick + 1)}>
+                      {paying.problem}
+                    </button>
+                  ) : (
+                    paying.problem
+                  )}
+                  {appleReport && <small className="apple-report">{appleReport}</small>}
                 </p>
               )}
               <small className="parent-note">

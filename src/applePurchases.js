@@ -42,11 +42,25 @@ async function appStore() {
   return plugin;
 }
 
-/** Each pack's price as the App Store shows it in the player's own currency: { 'goo-1000': '0,99 €', … }. */
+/** Gives up on a step of the App Store that never answers, so the Shop can say so instead of waiting forever. */
+const withTimeout = (promise, step, ms = 15000) =>
+  Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error(`no answer (${step})`)), ms))]);
+
+/**
+ * Each pack's price as the App Store shows it in the player's own currency, and what the App Store answered (shown
+ * small in the Shop when a pack is missing, so a screenshot tells why): { prices: { 'goo-1000': '0,99 €', … }, report }.
+ */
 export async function fetchApplePrices() {
-  const { products } = await (await appStore()).getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) });
+  const shop = await withTimeout(appStore(), 'start');
+  const { products } = await withTimeout(shop.getProducts({ productIdentifiers: Object.values(APPLE_GOO_PRODUCTS) }), 'packs');
   const priceOf = Object.fromEntries(products.map((product) => [product.identifier, product.priceString]));
-  return Object.fromEntries(Object.entries(APPLE_GOO_PRODUCTS).map(([packId, productId]) => [packId, priceOf[productId]]));
+  const country = await withTimeout(shop.getStorefront(), 'country', 5000)
+    .then((storefront) => storefront.countryCode)
+    .catch((error) => error?.message ?? 'unknown');
+  return {
+    prices: Object.fromEntries(Object.entries(APPLE_GOO_PRODUCTS).map(([packId, productId]) => [packId, priceOf[productId]])),
+    report: `App Store ${country}: ${products.length} of ${Object.keys(APPLE_GOO_PRODUCTS).length} packs${products.length ? ` (${products.map((product) => product.identifier.split('.').pop()).join(', ')})` : ''}`,
+  };
 }
 
 /**
