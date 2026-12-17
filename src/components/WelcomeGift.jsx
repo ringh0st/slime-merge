@@ -103,8 +103,8 @@ function flyCoinsHome(from) {
  * The gift waiting when the app opens (owner: so players don't miss the day's calendar door): after the opening
  * screen, today's chest drops in and wiggles until it's tapped; it pops open and the prize bursts out with
  * no words (owner: "less texts, more animation and fun"): a spray of coins, a big one and the count running up (or the
- * new look). Collect sends the coins flying into the counter at the top, then the Daily Jar invitation follows.
- * @param door the door it opens; @param onOpened pays the door; @param onDone after Collect
+ * new look). A tap anywhere sends the coins flying into the counter at the top, then the Daily Jar invitation follows.
+ * @param door the door it opens; @param onOpened pays the door; @param onDone once the coins are home
  */
 export default function WelcomeGift({ door, onOpened, onDone }) {
   const prizeRef = useRef(null);
@@ -118,7 +118,7 @@ export default function WelcomeGift({ door, onOpened, onDone }) {
   };
   return (
     <GiftBurst door={door} art={CHESTS[door.day % CHESTS.length]} bare waitForTap onOpened={onOpened} onClose={collect}>
-      <div className={`gift-prize ${isLeaving ? 'leaving' : ''}`} ref={prizeRef}>
+      <div className={`gift-prize ${isLeaving ? 'leaving' : ''}`} ref={prizeRef} onClick={collect}>
         <span className="gift-spray" aria-hidden="true">
           {SPRAY.map(([angle, far], i) => (
             <img key={i} src={coin} alt="" style={{ '--a': `${angle}deg`, '--far': `${far}px`, animationDelay: `${0.62 + i * 0.03}s` }} />
@@ -129,7 +129,8 @@ export default function WelcomeGift({ door, onOpened, onDone }) {
           <CountUp n={door.goo} delay={700} />
         </b>
       </div>
-      <button className="btn gift-collect" autoFocus onClick={collect} disabled={isLeaving}>
+      {/* No button to see (owner: "just tapping is enough"): a tap anywhere collects; this one is for keyboards and screen readers. */}
+      <button className="gift-collect" autoFocus onClick={collect} disabled={isLeaving}>
         Collect
       </button>
     </GiftBurst>

@@ -8464,7 +8464,7 @@ body.gift-open .winter-cal .aurora {
 }
 
 /* The opening gift's prize, without words (owner: "less texts, more animation and fun"): coins spray out of the box,
-   a big coin bobs with the count running up under it, and Collect sends them flying into the counter at the top. */
+   a big coin bobs with the count running up under it, and a tap anywhere sends them flying into the counter at the top. */
 .prize-card.bare {
   display: grid;
   justify-items: center;
@@ -8538,7 +8538,16 @@ body.gift-open .winter-cal .aurora {
   }
 }
 .gift-collect {
-  min-width: 190px;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  border: 0;
+  padding: 0;
+}
+.gift-prize {
+  cursor: pointer;
 }
 .flying-coin {
   position: fixed;
