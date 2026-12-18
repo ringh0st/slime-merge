@@ -2,6 +2,7 @@ import { createPortal } from 'react-dom';
 import CloseButton from './CloseButton.jsx';
 import { CandyMoon, CandyMusic, CandySound } from './CandyIcons.jsx';
 import bookArt from '../assets/icons/book.png';
+import AccountBlock from './AccountBlock.jsx';
 
 /** One row: a picture, its name and a switch that slides on and off. */
 function SwitchRow({ icon, label, isOn, onToggle }) {
@@ -18,9 +19,10 @@ function SwitchRow({ icon, label, isOn, onToggle }) {
 
 /**
  * The gear's pop-up (the top bar keeps only the gear, like a game's): night mode, music and sound effects as switches,
- * and How to play. Closes with its ✕ or a tap outside.
+ * How to play and the account (sign in, sign out, delete; owner's ask). Closes with its ✕ or a tap outside.
+ * @param account { user, isReady } or null (no sign-in: the staging copy)
  */
-export default function SettingsMenu({ isNight, onNight, musicOn, onMusic, sfxOn, onSfx, onHowTo, onClose }) {
+export default function SettingsMenu({ isNight, onNight, musicOn, onMusic, sfxOn, onSfx, onHowTo, account = null, age = null, onAge, onFixAge, onClose }) {
   return createPortal(
     <div className="overlay settings-overlay" onClick={onClose}>
       <div
@@ -40,6 +42,11 @@ export default function SettingsMenu({ isNight, onNight, musicOn, onMusic, sfxOn
           <img src={bookArt} alt="" />
           How to play
         </button>
+        {account && (
+          <div className="settings-account">
+            <AccountBlock account={account} age={age} onAge={onAge} onFixAge={onFixAge} />
+          </div>
+        )}
       </div>
     </div>,
     document.body

@@ -7488,6 +7488,15 @@ body.gift-open .winter-cal .aurora {
   position: relative;
   gap: 14px;
 }
+.settings-account {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid var(--glass-border);
+}
 .settings-card h2 {
   margin: 0;
 }

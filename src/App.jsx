@@ -1689,6 +1689,10 @@ export default function App() {
             setIsSettingsOpen(false);
             setIsHowToOpen(true);
           }}
+          account={hasAccounts ? account : null}
+          age={age}
+          onAge={answerAge}
+          onFixAge={canFixAge() ? () => { forgetAge(); setAge(null); } : null}
           onClose={() => setIsSettingsOpen(false)}
         />
       )}
