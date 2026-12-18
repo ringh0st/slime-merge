@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { freeNames, nameProblem, tidyName } from '../records.js';
 import { randomNickname } from '../nickname.js';
 import AgeAsk from './AgeAsk.jsx';
+import DiceButton from './DiceButton.jsx';
 
 /** Friendly words for suggestions when a name is taken ("Rini" → "Rini Star", "Rini 27"…). */
 const ADD_ONS = ['Star', 'Mochi', 'Jelly', 'Bubbles', 'Sparkle', 'Puff', 'Gloop', 'Sunny'];
@@ -130,18 +131,14 @@ export default function Nickname({ name, onChange, isTaken = false, age = 'older
         <span className="roll-name" aria-live="polite">
           {typed || name}
         </span>
-        <button
-          type="button"
-          className="btn ghost roll-btn"
-          aria-label="Roll a new name"
-          onClick={() => {
+        <DiceButton
+          spin={typed}
+          onRoll={() => {
             setTyped(randomNickname());
             setFree(null);
             setProblem(null);
           }}
-        >
-          🎲
-        </button>
+        />
         <button type="button" className="btn save" disabled={isChecking || isOwnName} onClick={() => save(typed)}>
           {isChecking ? '…' : 'Save'}
         </button>
@@ -151,7 +148,7 @@ export default function Nickname({ name, onChange, isTaken = false, age = 'older
           </button>
         )}
         <p className={`name-status ${problem ? 'bad' : ''}`} role="status" aria-live="polite">
-          {problem ? 'Someone has that one. Roll again!' : 'Tap 🎲 for a new name.'}
+          {problem ? 'Someone has that one. Roll again!' : 'Tap the die for a new name.'}
         </p>
       </div>
     );

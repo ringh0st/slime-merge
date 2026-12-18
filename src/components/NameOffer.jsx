@@ -2,6 +2,7 @@ import { useState } from 'react';
 import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
 import CloseButton from './CloseButton.jsx';
+import DiceButton from './DiceButton.jsx';
 import { randomNickname } from '../nickname.js';
 
 /**
@@ -59,9 +60,7 @@ export default function NameOffer({ name, hat, age, onAge, onName, onDone }) {
             <span key={spin} className="welcome-name-text" aria-live="polite">
               {shown}
             </span>
-            <button type="button" className="welcome-dice" onClick={roll} aria-label="Roll another name">
-              <span key={spin}>🎲</span>
-            </button>
+            <DiceButton spin={spin} onRoll={roll} />
           </div>
           <p className="welcome-note" role="status">
             {note}

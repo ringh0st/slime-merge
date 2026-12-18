@@ -43,6 +43,8 @@ import JarPicker from './components/JarPicker.jsx';
 import NewGameAsk from './components/NewGameAsk.jsx';
 import NameOffer from './components/NameOffer.jsx';
 import SaveOffer from './components/SaveOffer.jsx';
+import FirstWelcome from './components/FirstWelcome.jsx';
+import { claimSigninGift } from './signinGift.js';
 import SlimeBook from './components/SlimeBook.jsx';
 import HelperBar from './components/HelperBar.jsx';
 import Home from './components/Home.jsx';
@@ -216,6 +218,9 @@ export default function App() {
   };
   // How to play, in pictures: by itself on the very first visit, and from the "?" any time.
   const [isHowToOpen, setIsHowToOpen] = useState(() => !store.get('slime.howtoSeen', false) && store.get('slime.best', 0) === 0 && !store.get('slime.life', null)?.games);
+  // The welcome screen, before How to play on the very first open (FirstWelcome: the nickname, Play, and signing in
+  // for a gift). Only for a brand-new player.
+  const [isFirstWelcome, setIsFirstWelcome] = useState(() => !store.get('slime.welcomeSeen', false) && !store.get('slime.howtoSeen', false) && store.get('slime.best', 0) === 0 && !store.get('slime.life', null)?.games);
   // A match is on in the arena (the tab bar steps aside).
   const [isArenaMatch, setIsArenaMatch] = useState(false);
   // Last week's arena prize (the top three of the weekly board), claimed when the arena opens.
@@ -279,17 +284,26 @@ export default function App() {
     }
     let tries = 0;
     let timer = 0;
+    // The sign-in gift (signinGift.js), asked for once per account on this device; it arrives with the coins below.
+    let gift = 0;
+    const giftKey = `slime.signinGift.${userId}`;
+    const askGift = store.get(giftKey, false) || !hasAccounts ? Promise.resolve(0) : claimSigninGift();
     const look = () =>
       collectBoughtGoo(userId, addGooHere).then((change) => {
         if (change > 0) {
-          setCheckout({ status: 'arrived', goo: change });
+          setCheckout({ status: 'arrived', goo: change, gift: gift > 0 });
           sfx.discover();
           haptic('success');
           setTimeout(() => pushSave(userId), 300);
         } else if (checkout?.status === 'waiting' && tries++ < 15) timer = setTimeout(look, 2000);
         else if (checkout?.status === 'waiting') setCheckout({ status: 'late' });
       });
-    look();
+    askGift.then((given) => {
+      gift = given ?? 0;
+      // Asked once the server answered (given now or before); offline it's asked again next time.
+      if (given != null) store.set(giftKey, true);
+      look();
+    });
     return () => clearTimeout(timer);
   }, [account.user?.id, account.isReady]); // eslint-disable-line react-hooks/exhaustive-deps
   const [challenge, setChallenge] = useState(null);
@@ -504,13 +518,13 @@ export default function App() {
   const [isDailyAskUp, setIsDailyAskUp] = useState(false);
   const welcomeCheckedRef = useRef(false);
   useEffect(() => {
-    if (welcomeCheckedRef.current || isSplashUp || phase !== 'home' || isHowToOpen || checkout) return undefined;
+    if (welcomeCheckedRef.current || isSplashUp || phase !== 'home' || isHowToOpen || isFirstWelcome || checkout) return undefined;
     welcomeCheckedRef.current = true;
     const door = doorsWaiting(calendarNow, calendarToday).find((d) => d.day === calendarToday.day);
     if (!door) return undefined;
     const timer = setTimeout(() => setWelcomeGift(door), 450);
     return () => clearTimeout(timer);
-  }, [isSplashUp, phase, isHowToOpen, checkout]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [isSplashUp, phase, isHowToOpen, isFirstWelcome, checkout]); // eslint-disable-line react-hooks/exhaustive-deps
   const finishWelcomeGift = () => {
     setWelcomeGift(null);
     const today = dayKey();
@@ -1211,7 +1225,7 @@ export default function App() {
     const card =
       life.games === 1 && store.get('slime.nameAuto', false) && !store.get('slime.nameOffered', false)
         ? 'name'
-        : hasAccounts && account.isReady && !account.user && age !== 'child' && !store.get('slime.saveOffered', false) && (life.games >= 3 || result.newJars?.length)
+        : hasAccounts && account.isReady && !account.user && age !== 'child' && !store.get('slime.saveOffered', false) && (life.games >= 3 || result.newJars?.length || store.get('slime.welcomeSeen', false))
           ? 'save'
           : null;
     if (!card) return undefined;
@@ -1385,7 +1399,7 @@ export default function App() {
             {checkout.status === 'arrived' ? (
               <>
                 <h2>+{checkout.goo.toLocaleString()} coins!</h2>
-                <p className="sub">Thank you! Spend it in the shop.</p>
+                <p className="sub">{checkout.gift ? 'Thanks for signing in! Your slimes are safe.' : 'Thank you! Spend it in the shop.'}</p>
               </>
             ) : checkout.status === 'late' ? (
               <>
@@ -1418,7 +1432,6 @@ export default function App() {
             <NameOffer name={playerName} hat={wornHat} age={age} onAge={answerAge} onName={pickName} onDone={(chosen) => { if (chosen) store.set('slime.nameAuto', false); setWelcomeCard(null); }} />
           ) : (
             <SaveOffer
-              hat={wornHat}
               age={age}
               onAge={(years) => {
                 answerAge(years);
@@ -1536,7 +1549,24 @@ export default function App() {
           }}
         />
       )}
-      {isHowToOpen && !isSplashUp && (
+      {isFirstWelcome && !isSplashUp && (
+        <FirstWelcome
+          name={playerName}
+          age={age}
+          onAge={answerAge}
+          onName={pickName}
+          user={account.user}
+          canSignIn={hasAccounts}
+          onPlay={() => {
+            sfx.click();
+            // The name is chosen here, so the card after the first game asking for one isn't needed.
+            store.set('slime.welcomeSeen', true);
+            store.set('slime.nameOffered', true);
+            setIsFirstWelcome(false);
+          }}
+        />
+      )}
+      {isHowToOpen && !isSplashUp && !isFirstWelcome && (
         <div className="howto-overlay">
           <HowToPlay
             onDone={(play) => {

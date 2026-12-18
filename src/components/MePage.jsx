@@ -3,6 +3,8 @@ import SlimeIcon from './SlimeIcon.jsx';
 import Nickname from './Nickname.jsx';
 import Account from './Account.jsx';
 import AgeAsk from './AgeAsk.jsx';
+import { signIn } from '../account.js';
+import { CHILD_UNDER } from '../age.js';
 import AvatarPicker from './AvatarPicker.jsx';
 import { levelFor } from '../game/level.js';
 
@@ -15,7 +17,7 @@ import { levelFor } from '../game/level.js';
  */
 export default function MePage({ name, onName, isNameTaken, hat, onHat, hats = [], discovered = 4, avatar = { tier: 3, golden: false }, onAvatar, life, account, age, onAge, onFixAge, onClose }) {
   const { level } = levelFor(life.points);
-  const [isAsking, setIsAsking] = useState(false);
+  const [askingFor, setAskingFor] = useState(null);
   const isSignedIn = Boolean(account?.user);
   const canSignIn = account?.isReady;
   return (
@@ -39,20 +41,22 @@ export default function MePage({ name, onName, isNameTaken, hat, onHat, hats = [
           <small>Best</small>
         </li>
       </ul>
-      {isAsking && !age ? (
+      {askingFor && !age ? (
         <AgeAsk
           onAge={(years) => {
-            setIsAsking(false);
+            setAskingFor(null);
             onAge(years);
+            // 13 or older: on to the sign-in they tapped.
+            if (years >= CHILD_UNDER) signIn(askingFor);
           }}
-          onCancel={() => setIsAsking(false)}
+          onCancel={() => setAskingFor(null)}
         />
       ) : (
         canSignIn &&
         (isSignedIn || age === 'older' ? (
           <Account user={account.user} />
         ) : (
-          !age && <Account user={null} onAsk={() => setIsAsking(true)} />
+          !age && <Account user={null} onAsk={setAskingFor} />
         ))
       )}
       {/* The age group as set (only the group is kept, never the age), with Change, once (age.js). */}
@@ -66,7 +70,7 @@ export default function MePage({ name, onName, isNameTaken, hat, onHat, hats = [
               className="link-btn"
               onClick={() => {
                 onFixAge();
-                setIsAsking(true);
+                setAskingFor(true);
               }}
             >
               Change
