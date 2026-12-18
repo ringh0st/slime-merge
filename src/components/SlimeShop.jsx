@@ -174,7 +174,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                       <small>coins</small>
                     </b>
                     <button
-                      className="btn small"
+                      className={`btn small pack-buy ${priceOf(pack) ? '' : 'is-loading'} ${paying.id === pack.id ? 'is-buying' : ''}`}
                       disabled={paying.id != null || !priceOf(pack)}
                       aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} coins for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} coins, price loading`}
                       onClick={async () => {
@@ -185,7 +185,13 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                         setPaying({ id: null, problem: typeof answer === 'string' ? answer : null, note: answer?.note ?? null });
                       }}
                     >
-                      {paying.id === pack.id || !priceOf(pack) ? '…' : priceOf(pack)}
+                      {paying.id === pack.id ? (
+                        <span className="pack-spin" aria-hidden="true">
+                          <GooIcon size={24} />
+                        </span>
+                      ) : (
+                        (priceOf(pack) ?? <span className="pack-shimmer" aria-hidden="true" />)
+                      )}
                     </button>
                   </li>
                 ))}
