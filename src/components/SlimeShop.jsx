@@ -181,8 +181,8 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                         // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
                         if (!isSignedIn && !inApp) return onSignIn();
                         setPaying({ id: pack.id, problem: null });
-                        const problem = await onBuyGoo(pack.id);
-                        setPaying({ id: null, problem: problem ?? null });
+                        const answer = await onBuyGoo(pack.id);
+                        setPaying({ id: null, problem: typeof answer === 'string' ? answer : null, note: answer?.note ?? null });
                       }}
                     >
                       {paying.id === pack.id || !priceOf(pack) ? '…' : priceOf(pack)}
@@ -190,6 +190,11 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                   </li>
                 ))}
               </ul>
+              {paying.note && (
+                <p className="buy-note" role="status" onAnimationEnd={() => setPaying((now) => ({ ...now, note: null }))}>
+                  {paying.note}
+                </p>
+              )}
               {paying.problem && (
                 <p className="problem" role="alert">
                   {inApp && (!applePrices || Object.values(applePrices).some((price) => !price)) ? (

@@ -8786,3 +8786,25 @@ body.gift-open .winter-cal .aurora {
   font-size: 15px;
   white-space: nowrap;
 }
+
+/* Apple's payment sheet closed without buying: a calm line that fades away */
+.buy-note {
+  margin: 10px auto 0;
+  padding: 8px 16px;
+  width: fit-content;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--ink) 8%, transparent);
+  color: var(--ink);
+  font-weight: 700;
+  font-size: 16px;
+  text-align: center;
+  animation: buy-note 4.5s ease forwards;
+}
+@keyframes buy-note {
+  0% { opacity: 0; transform: translateY(4px); }
+  8%, 80% { opacity: 1; transform: none; }
+  100% { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .buy-note { animation: none; }
+}

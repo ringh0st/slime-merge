@@ -2042,7 +2042,8 @@ export default function App() {
                   // Apple's payment sheet; a guest's goo goes onto this phone, an account's onto the account.
                   const userId = account.user?.id ?? null;
                   const result = await buyGooInApp(id, userId, addGooHere);
-                  if (!result) return null;
+                  // Closed Apple's sheet: a calm word, not an error.
+                  if (!result) return { note: 'Canceled. You paid nothing.' };
                   if (result.problem) return result.problem;
                   if (result.where === 'account') await collectNow(userId);
                   else {
