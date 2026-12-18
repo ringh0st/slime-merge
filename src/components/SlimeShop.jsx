@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react';
 import GooIcon from './GooIcon.jsx';
+import AgeAsk from './AgeAsk.jsx';
+import { CHILD_UNDER } from '../age.js';
 import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
 import SlimeIcon from './SlimeIcon.jsx';
@@ -29,9 +31,17 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
  * @param shelf ids on this week's shelf; @param owned ids bought or won; @param worn { palette, face }; @param hat the hat on
  * @param hats every hat the player has (goal hats and owned ones)
  */
-export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, inApp = false, isSignedIn = false, onSignIn, onBuyGoo, onClose }) {
+export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, inApp = false, isSignedIn = false, onSignIn, onBuyGoo, onClose, age = null, onAge }) {
   // A goo pack being opened at the checkout, and what went wrong if it couldn't be.
   const [paying, setPaying] = useState({ id: null, problem: null });
+  // The pack tapped while the age isn't known yet: the age is asked first (age.js), then on to paying, or for a
+  // child the packs go away (canBuyGoo turns off).
+  const [askingFor, setAskingFor] = useState(null);
+  const buyPack = async (packId) => {
+    setPaying({ id: packId, problem: null });
+    const answer = await onBuyGoo(packId);
+    setPaying({ id: null, problem: typeof answer === 'string' ? answer : null, note: answer?.note ?? null });
+  };
   // In the iPhone app, each pack's price as the App Store shows it (in the player's own currency).
   const [applePrices, setApplePrices] = useState(null);
   // What the App Store answered, shown small under the packs when one is missing (a screenshot then tells why).
@@ -161,41 +171,52 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                 <span>Fill your coin jar!</span>
                 <GooIcon size={26} />
               </h3>
-              <ul>
-                {GOO_PACKS.map((pack, i) => (
-                  <li key={pack.id} className={i === GOO_PACKS.length - 1 ? 'best' : ''}>
-                    {pack.tag && <small className="pack-tag">{pack.tag}</small>}
-                    <span className="pack-art" aria-hidden="true">
-                      <img src={PACK_ART[i]} alt="" />
-                    </span>
-                    {extraGooPercent(pack) > 0 && <span className="pack-extra">+{extraGooPercent(pack)}%</span>}
-                    <b>
-                      {pack.goo.toLocaleString()}
-                      <small>coins</small>
-                    </b>
-                    <button
-                      className={`btn small pack-buy ${priceOf(pack) ? '' : 'is-loading'} ${paying.id === pack.id ? 'is-buying' : ''}`}
-                      disabled={paying.id != null || !priceOf(pack)}
-                      aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} coins for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} coins, price loading`}
-                      onClick={async () => {
-                        // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
-                        if (!isSignedIn && !inApp) return onSignIn();
-                        setPaying({ id: pack.id, problem: null });
-                        const answer = await onBuyGoo(pack.id);
-                        setPaying({ id: null, problem: typeof answer === 'string' ? answer : null, note: answer?.note ?? null });
-                      }}
-                    >
-                      {paying.id === pack.id ? (
-                        <span className="pack-spin" aria-hidden="true">
-                          <GooIcon size={24} />
-                        </span>
-                      ) : (
-                        (priceOf(pack) ?? <span className="pack-shimmer" aria-hidden="true" />)
-                      )}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+              {askingFor ? (
+                <AgeAsk
+                  onAge={(years) => {
+                    const packId = askingFor;
+                    setAskingFor(null);
+                    onAge(years);
+                    if (years >= CHILD_UNDER) buyPack(packId);
+                  }}
+                  onCancel={() => setAskingFor(null)}
+                />
+              ) : (
+                <ul>
+                  {GOO_PACKS.map((pack, i) => (
+                    <li key={pack.id} className={i === GOO_PACKS.length - 1 ? 'best' : ''}>
+                      {pack.tag && <small className="pack-tag">{pack.tag}</small>}
+                      <span className="pack-art" aria-hidden="true">
+                        <img src={PACK_ART[i]} alt="" />
+                      </span>
+                      {extraGooPercent(pack) > 0 && <span className="pack-extra">+{extraGooPercent(pack)}%</span>}
+                      <b>
+                        {pack.goo.toLocaleString()}
+                        <small>coins</small>
+                      </b>
+                      <button
+                        className={`btn small pack-buy ${priceOf(pack) ? '' : 'is-loading'} ${paying.id === pack.id ? 'is-buying' : ''}`}
+                        disabled={paying.id != null || !priceOf(pack)}
+                        aria-label={priceOf(pack) ? `${pack.goo.toLocaleString()} coins for ${priceOf(pack)}` : `${pack.goo.toLocaleString()} coins, price loading`}
+                        onClick={async () => {
+                          // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
+                          if (!isSignedIn && !inApp) return onSignIn();
+                          if (!age) return setAskingFor(pack.id);
+                          buyPack(pack.id);
+                        }}
+                      >
+                        {paying.id === pack.id ? (
+                          <span className="pack-spin" aria-hidden="true">
+                            <GooIcon size={24} />
+                          </span>
+                        ) : (
+                          (priceOf(pack) ?? <span className="pack-shimmer" aria-hidden="true" />)
+                        )}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
               {paying.note && (
                 <p className="buy-note" role="status" onAnimationEnd={() => setPaying((now) => ({ ...now, note: null }))}>
                   {paying.note}

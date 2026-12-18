@@ -2063,6 +2063,8 @@ export default function App() {
                 onHat={pickHat}
                 onEarn={() => start(null)}
                 canBuyGoo={canSellGoo && age !== 'child'}
+                age={age}
+                onAge={answerAge}
                 isSignedIn={Boolean(account.user)}
                 onSignIn={() => openCard('account', 'shop')}
                 inApp={canBuyInApp}
