@@ -522,7 +522,8 @@ button {
   animation: rise 0.45s cubic-bezier(0.2, 1.4, 0.4, 1);
 }
 .card.small {
-  max-width: 260px;
+  /* Wide enough to read on a phone (owner: the daily jar and Settings were "always so narrow" at 260px). */
+  max-width: 340px;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -5813,7 +5814,7 @@ button.chip {
   }
 }
 .card.small.rescue-card {
-  max-width: 310px;
+  max-width: 340px;
   padding-left: 18px;
   padding-right: 18px;
   gap: 8px;
@@ -7485,7 +7486,6 @@ body.gift-open .winter-cal .aurora {
 }
 .settings-card {
   position: relative;
-  max-width: 320px;
   gap: 14px;
 }
 .settings-card h2 {
@@ -8529,7 +8529,6 @@ body.gift-open .winter-cal .aurora {
   background: rgba(30, 14, 50, 0.6);
 }
 .daily-ask {
-  max-width: 330px;
   background: #fffaf2;
   color: #2b2118;
   display: grid;
@@ -8548,6 +8547,7 @@ body.gift-open .winter-cal .aurora {
   animation: askArt 0.7s cubic-bezier(0.25, 1.5, 0.5, 1) 0.1s both;
 }
 .daily-ask h2 {
+  text-wrap: balance;
   margin: 0;
   color: #2b2118;
 }
