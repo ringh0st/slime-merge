@@ -2062,7 +2062,8 @@ export default function App() {
                 freezes={freezeLog(extras.freezes).held}
                 onHat={pickHat}
                 onEarn={() => start(null)}
-                canBuyGoo={canSellGoo && age !== 'child'}
+                // A child buys only in the iPhone app, past a grown-up's check and Apple's Ask to Buy (no account needed).
+                canBuyGoo={canSellGoo && (age !== 'child' || canBuyInApp)}
                 age={age}
                 onAge={answerAge}
                 isSignedIn={Boolean(account.user)}

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import GooIcon from './GooIcon.jsx';
 import AgeAsk from './AgeAsk.jsx';
+import AskGrownUp from './AskGrownUp.jsx';
 import { CHILD_UNDER } from '../age.js';
 import FreezeIcon from './FreezeIcon.jsx';
 import LookArt from './LookArt.jsx';
@@ -34,9 +35,15 @@ const daysToMonday = () => 7 - ((new Date().getUTCDay() + 6) % 7);
 export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes, onBuy, onWear, onHat, onBuyFreeze, onEarn, canBuyGoo = false, inApp = false, isSignedIn = false, onSignIn, onBuyGoo, onClose, age = null, onAge }) {
   // A goo pack being opened at the checkout, and what went wrong if it couldn't be.
   const [paying, setPaying] = useState({ id: null, problem: null });
-  // The pack tapped while the age isn't known yet: the age is asked first (age.js), then on to paying, or for a
-  // child the packs go away (canBuyGoo turns off).
-  const [askingFor, setAskingFor] = useState(null);
+  // A pack tapped before paying: { packId, step }: 'age' while the age isn't known yet (age.js), then for a child
+  // 'grown-up' (AskGrownUp; Apple's Ask to Buy then asks the parent), then on to paying.
+  const [asking, setAsking] = useState(null);
+  const startPack = (packId, group = age) => {
+    if (!group) return setAsking({ packId, step: 'age' });
+    if (group === 'child') return setAsking({ packId, step: 'grown-up' });
+    setAsking(null);
+    buyPack(packId);
+  };
   const buyPack = async (packId) => {
     setPaying({ id: packId, problem: null });
     const answer = await onBuyGoo(packId);
@@ -168,18 +175,24 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
             <section className="goo-packs" aria-labelledby="goo-packs">
               <h3 className="goo-title" id="goo-packs">
                 <GooIcon size={26} />
-                <span>Fill your coin jar!</span>
+                <span>Coin packs</span>
                 <GooIcon size={26} />
               </h3>
-              {askingFor ? (
+              {asking?.step === 'age' ? (
                 <AgeAsk
                   onAge={(years) => {
-                    const packId = askingFor;
-                    setAskingFor(null);
                     onAge(years);
-                    if (years >= CHILD_UNDER) buyPack(packId);
+                    startPack(asking.packId, years < CHILD_UNDER ? 'child' : 'older');
                   }}
-                  onCancel={() => setAskingFor(null)}
+                  onCancel={() => setAsking(null)}
+                />
+              ) : asking?.step === 'grown-up' ? (
+                <AskGrownUp
+                  onGo={() => {
+                    setAsking(null);
+                    buyPack(asking.packId);
+                  }}
+                  onCancel={() => setAsking(null)}
                 />
               ) : (
                 <ul>
@@ -201,8 +214,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                         onClick={async () => {
                           // The website's checkout needs an account; in the app a guest can buy (the goo stays on the phone).
                           if (!isSignedIn && !inApp) return onSignIn();
-                          if (!age) return setAskingFor(pack.id);
-                          buyPack(pack.id);
+                          startPack(pack.id);
                         }}
                       >
                         {paying.id === pack.id ? (
@@ -235,7 +247,7 @@ export default function SlimeShop({ goo, shelf, owned, worn, hat, hats, freezes,
                 </p>
               )}
               <small className="parent-note">
-                {isSignedIn ? 'Ask a grown-up before buying. Coins are only for looks.' : inApp ? 'Ask a grown-up before buying. Sign in to keep your coins on every phone.' : 'Sign in to buy coins. Ask a grown-up first.'}
+                {isSignedIn || age === 'child' ? 'Ask a grown-up before buying. Coins are only for looks.' : inApp ? 'Ask a grown-up before buying. Sign in to keep your coins on every phone.' : 'Sign in to buy coins. Ask a grown-up first.'}
               </small>
             </section>
           )}
