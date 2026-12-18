@@ -13,6 +13,20 @@ function mix(hex, to, amt) {
   const a = hexRgb(hex);
   return `rgb(${a.map((v, i) => Math.round(v + (to[i] - v) * amt)).join(',')})`;
 }
+/**
+ * A golden slime's colors: a gold middle that melts into that slime's own color at the edge (owner's pick, B: they
+ * were all the same gold ball, so only the name told them apart). A flat mix turned blue and purple ones grey or green.
+ */
+const goldenCache = new Map();
+function goldenShades(own) {
+  let s = goldenCache.get(own);
+  if (!s) {
+    const gold = shades('#FFC93C');
+    s = { light: gold.light, base: mix('#FFC93C', hexRgb(own), 0.25), dark: own };
+    goldenCache.set(own, s);
+  }
+  return s;
+}
 function shades(color) {
   let s = shadeCache.get(color);
   if (!s) {
@@ -505,7 +519,7 @@ export function drawSlime(ctx, x, y, r, tier, opts = {}) {
   const rainbow = tier === -2;
   const bomb = tier === -3;
   // A shop preview can show another palette or face extra (opts.color, opts.face) than the one worn.
-  const s = shades(opts.golden && tier >= 0 ? '#FFC93C' : (opts.color ?? tierInfo(tier).color));
+  const s = opts.golden && tier >= 0 ? goldenShades(tierInfo(tier).color) : shades(opts.color ?? tierInfo(tier).color);
 
   ctx.save();
   ctx.globalAlpha = alpha;
