@@ -57,7 +57,13 @@ merge,slime,drop,puzzle,physics,jelly,casual,watermelon,fruit,combine,match,squi
 
 ## What's New (for updates later)
 
-The Starry Night jar, painted like Van Gogh's night sky. A second chance when the jar is about to overflow.
+Version 1.3:
+
+A new welcome screen: pick your name with a roll of the die.
+Sign in and get 500 coins!
+Golden slimes now show their own color.
+Sign in, sign out and settings in one place.
+Bigger, easier pop-ups and many small fixes.
 
 ## URLs
 
@@ -74,13 +80,13 @@ Apple makes the smaller iPhone sizes from these. The app is iPhone only, so no i
 
 ## App Review notes (App Review Information → Notes)
 
-No account or sign-in is needed. Tap Play to start. Signing in (Me page, the person button at the top) is optional, with Sign in with Apple or Google, only for players 13 and over, and the account can be deleted there (Delete my account).
+No account or sign-in is needed. Tap Play to start. Signing in (the welcome screen, the Me page or Settings) is optional, with Sign in with Apple or Google, only for players 13 and over, and the account can be deleted in the Me page or in Settings (Delete account). Signing in once gives a one-time gift of 500 coins.
 
-The game is for all ages. Every player starts with a random friendly nickname (like "HappyMochi42"). Before a player types their own nickname, a neutral age question is asked once (only "under 13" or "13 and over" is kept, on the device). Players under 13 can only roll a new random name from friendly words; they can't type one. Typed names are checked against a list of blocked words, a player can report a name by tapping it on a board, and the developer can hide a name, ask the player to change it, or change it to a random friendly name. The app has no chat.
+The game is for all ages. Every player starts with a random friendly nickname (like "HappyMochi42"). A neutral age question (birthday month and year, both starting blank) is asked only when needed: before signing in, typing a nickname or the first coin purchase. Only "under 13" or "13 and over" is kept, on the device. Players under 13 can only roll a new random name from friendly words; they can't type one. Typed names are checked against a list of blocked words, a player can report a name by tapping it on a board, and the developer can hide a name, ask the player to change it, or change it to a random friendly name. The app has no chat.
 
 The Arena tab shows a "Coming soon" screen: the two-player Arena isn't in this version.
 
-Goo is earned only by playing. The app sells nothing.
+Coins are earned by playing and can also be bought as consumable in-app purchases (three coin packs, Apple's StoreKit). Coins only buy cosmetic looks, hats and streak freezes; there are no random paid rewards and nothing in the game needs buying. Real prices are shown on each pack. Players under 13 first see an "Ask a grown-up" step, and Apple's Ask to Buy lets parents approve. The coin packs can be tested with a sandbox account (Shop → Coin packs).
 
 ## Age rating answers
 
