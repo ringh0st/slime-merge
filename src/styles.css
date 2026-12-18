@@ -6378,67 +6378,74 @@ button.chip {
   }
 }
 
-/* The age question (AgeAsk): a big bubble with the number and chunky candy keys, none of them hinted */
+/* The age question (AgeAsk): the birthday's month and year on two wheels, both starting blank */
 .age-ask {
   display: grid;
-  gap: 10px;
+  gap: 12px;
   justify-items: center;
   width: 100%;
 }
 .age-title {
   margin: 0;
   font-weight: 800;
-  font-size: 20px;
+  font-size: 22px;
+  text-align: center;
 }
-.age-bubble {
+.bday {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  height: 220px;
+  mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
+}
+.bday-band {
+  position: absolute;
+  inset: 88px -6px auto;
+  height: 44px;
+  border-radius: 16px;
+  background: var(--key);
+  box-shadow: 0 4px 0 var(--key-edge);
+}
+.bday-wheel {
+  position: relative;
+  width: 124px;
+  overflow-y: auto;
+  scroll-snap-type: y mandatory;
+  scrollbar-width: none;
+  padding-block: 88px;
+  outline: none;
+  border-radius: 16px;
+}
+.bday-wheel::-webkit-scrollbar {
+  display: none;
+}
+.bday-wheel:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--accent);
+}
+.bday-row {
+  height: 44px;
   display: grid;
   place-items: center;
-  min-width: 92px;
-  height: 64px;
-  padding: 0 18px;
-  border-radius: 999px;
-  background: var(--key);
-  box-shadow: inset 0 0 0 3px color-mix(in oklab, var(--accent) 35%, transparent), 0 4px 0 var(--key-edge);
-  font: 800 38px 'Fredoka', system-ui, sans-serif;
-  color: var(--accent-deep);
-  animation: welcome-pop 0.3s cubic-bezier(0.3, 1.6, 0.5, 1);
-}
-.age-bubble.empty {
-  color: color-mix(in oklab, var(--ink) 30%, transparent);
-  animation: none;
-}
-.age-keys {
-  display: grid;
-  grid-template-columns: repeat(3, 64px);
-  gap: 10px;
-}
-.age-key {
-  height: 54px;
-  border: 0;
-  border-radius: 18px;
-  background: var(--key);
-  color: var(--key-ink, var(--ink));
-  font: 700 26px 'Fredoka', system-ui, sans-serif;
-  box-shadow: 0 4px 0 var(--key-edge);
+  scroll-snap-align: center;
+  font: 700 21px 'Fredoka', system-ui, sans-serif;
+  color: color-mix(in oklab, var(--ink) 35%, transparent);
   cursor: pointer;
-  transition: transform 0.08s ease, box-shadow 0.08s ease;
+  transition: color 0.15s ease, font-size 0.15s ease;
 }
-.age-key:active:not(:disabled) {
-  transform: translateY(4px);
-  box-shadow: 0 0 0 var(--key-edge);
+.bday-row.on {
+  font-size: 27px;
+  font-weight: 800;
+  color: var(--accent-deep);
 }
-.age-key.back {
+.bday-row.on.blank {
   font-size: 22px;
-  color: var(--muted);
+  color: color-mix(in oklab, var(--ink) 45%, transparent);
 }
-.age-key.ok {
-  background: #4fbf7a;
-  color: #fff;
-  box-shadow: 0 4px 0 #2f8a52;
+.btn.age-ok {
+  min-width: 200px;
 }
-.age-key:disabled {
-  opacity: 0.4;
-  cursor: default;
+.btn.age-ok:disabled {
+  opacity: 0.45;
 }
 /* A child's nickname: rolled from friendly words, not typed. The name on its own row, then the dice, Save and ✕. */
 .save-score.name-roll {
@@ -8973,7 +8980,4 @@ body.gift-open .winter-cal .aurora {
   .first-floater,
   .first-hero,
   .dice-btn img { animation: none; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .age-bubble { animation: none; }
 }

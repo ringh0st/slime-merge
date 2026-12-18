@@ -57,11 +57,12 @@ export default function FirstWelcome({ name, age, onAge, onName, user, canSignIn
 
   return (
     <div className="first-welcome" role="dialog" aria-labelledby="first-welcome-title">
-      {FLOATERS.map(({ tier, size, ...at }) => (
-        <span key={tier} className="first-floater" style={at} aria-hidden="true">
-          <SlimeIcon tier={tier} size={size} />
-        </span>
-      ))}
+      {!askingFor &&
+        FLOATERS.map(({ tier, size, ...at }) => (
+          <span key={tier} className="first-floater" style={at} aria-hidden="true">
+            <SlimeIcon tier={tier} size={size} />
+          </span>
+        ))}
       <h1 id="first-welcome-title" className="splash-title first-title">
         {[...GAME_NAME].map((letter, i) => (
           <span key={i} style={{ '--i': i }}>
