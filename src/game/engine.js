@@ -5,7 +5,7 @@ import { randomFrom } from './random.js';
 import { drawSlime } from './draw.js';
 import { paintStarrySky, swirlsOf } from './starry.js';
 import { sfx } from './audio.js';
-import { PAINT, PAINT_COLORS, stealOwner } from '../paint.js';
+import { PAINT, PAINT_COLORS, splashGain, stealOwner } from '../paint.js';
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
@@ -557,6 +557,7 @@ export class Game {
     this.rings.length = 0;
     this.mode = mode;
     this.paint = null;
+    this.puppet = null;
     this.score = 0;
     this.drops = 0;
     this.combo = 0;
@@ -673,40 +674,114 @@ export class Game {
   }
 
   /**
-   * Paint the Jar (paint.js): both players drop into this one jar, pink (0) and green (1), each with their own piece
-   * waiting and their own short wait between drops. Plain slimes only (no rocks or specials), and the jar burps instead
-   * of overflowing. The round's clock is the screen's.
+   * Paint the Jar (paint.js): both players drop into this one jar, pink (0) and green (1). Each aims anywhere along the
+   * top (`aim`), has two pieces waiting (`next`: the one in hand and the one after, which they may swap), a short wait
+   * between drops and a Paint Splash meter. Plain slimes only, and the jar burps instead of overflowing. `me` is the
+   * player on this phone (their aim line is drawn bright). With `record`, everything shown is also written down for the
+   * other phone (paintState). The round's clock is the screen's.
    */
-  startPaint(seed = null) {
-    this.start(seed, { heats: false });
-    this.paint = { next: [this.pickTier(), this.pickTier()], readyAt: [0, 0], fever: false, steals: [0, 0] };
+  startPaint({ me = 0, record = false } = {}) {
+    this.start(null, { heats: false });
+    this.puppet = null;
+    this.paint = {
+      me,
+      record,
+      next: [
+        [this.pickTier(), this.pickTier()],
+        [this.pickTier(), this.pickTier()],
+      ],
+      readyAt: [0, 0],
+      fever: false,
+      steals: [0, 0],
+      meter: [0, 0],
+      armed: [false, false],
+      aim: [W * 0.3, W * 0.7],
+      shownAim: [W * 0.3, W * 0.7],
+      splashes: [],
+      log: [],
+    };
   }
 
-  /** Paint Fever: drops come faster (the screen turns it on for the last seconds of a round). */
+  /** Paint Fever: drops come faster and the Paint Splash meter fills twice as fast (the last seconds of a round). */
   setFever(on) {
     if (this.paint) this.paint.fever = on;
   }
 
-  /** One player's drop at x in the paint jar; false while that player waits or the round is not on. */
-  paintDrop(owner, x) {
-    this.wake();
+  /** Where a player holds their piece along the top. */
+  paintAim(owner, x) {
     const paint = this.paint;
-    if (!paint || this.locked || this.paused || this.simTime < paint.readyAt[owner]) return false;
-    const tier = paint.next[owner];
-    const r = this.radius(tier);
-    const b = this.spawn(tier, Math.min(W - r - 2, Math.max(r + 2, x)), this.dropY, { x: 0, y: this.fall });
-    b.plugin.owner = owner;
-    b.plugin.jv = -1.4;
-    this.drops++;
-    paint.readyAt[owner] = this.simTime + (paint.fever ? PAINT.feverGapMs : PAINT.dropGapMs);
-    paint.next[owner] = this.pickTier();
-    sfx.drop();
+    if (!paint) return;
+    const r = this.radius(paint.next[owner][0]);
+    paint.aim[owner] = Math.min(W - r - 2, Math.max(r + 2, x));
+    if (owner === paint.me) paint.shownAim[owner] = paint.aim[owner];
+    this.aimedAt = performance.now();
+    this.wake();
+  }
+
+  /** A player swaps the piece in hand with the one after it. */
+  paintSwap(owner) {
+    const paint = this.paint;
+    if (!paint || this.locked) return false;
+    paint.next[owner].reverse();
+    this.paintAim(owner, paint.aim[owner]);
+    this.sound('click');
     return true;
   }
 
-  /** Each slime's owner and size, for the score (paintShare). */
+  /** A player with a full meter makes their next drop a Paint Splash. */
+  paintArm(owner) {
+    const paint = this.paint;
+    if (!paint || this.locked || paint.armed[owner] || paint.meter[owner] < PAINT.splashFull) return false;
+    paint.armed[owner] = true;
+    paint.meter[owner] = 0;
+    this.sound('discover');
+    return true;
+  }
+
+  /** One player's drop where they aim (or at x); false while that player waits or the round is not on. */
+  paintDrop(owner, x = null) {
+    this.wake();
+    const paint = this.paint;
+    if (!paint || this.puppet || this.locked || this.paused || this.simTime < paint.readyAt[owner]) return false;
+    if (x != null) this.paintAim(owner, x);
+    const [tier] = paint.next[owner];
+    const b = this.spawn(tier, paint.aim[owner], this.dropY, { x: 0, y: this.fall });
+    b.plugin.owner = owner;
+    b.plugin.jv = -1.4;
+    if (paint.armed[owner]) {
+      paint.armed[owner] = false;
+      b.plugin.splash = true;
+    }
+    this.drops++;
+    paint.readyAt[owner] = this.simTime + (paint.fever ? PAINT.feverGapMs : PAINT.dropGapMs);
+    paint.next[owner] = [paint.next[owner][1], this.pickTier()];
+    this.paintAim(owner, paint.aim[owner]);
+    this.sound('drop');
+    return true;
+  }
+
+  /** A Paint Splash lands: every slime round it takes its color. */
+  paintSplash({ x, y, owner }) {
+    const color = PAINT_COLORS[owner];
+    let taken = 0;
+    for (const b of this.bodies()) {
+      if (b.plugin.owner == null || Math.hypot(b.position.x - x, b.position.y - y) - b.plugin.r > PAINT.splashR) continue;
+      if (b.plugin.owner !== owner) taken++;
+      b.plugin.owner = owner;
+      b.plugin.j = -0.2;
+    }
+    this.paint.steals[owner] += taken;
+    this.ring(x, y, PAINT.splashR, color);
+    this.ring(x, y, PAINT.splashR * 0.6, '#FFFFFF');
+    this.burst(x, y, color, 40, PAINT.splashR * 0.5);
+    this.text(x, y - 30, taken ? `Splash! ×${taken}` : 'Splash!', color, 2);
+    this.sound('rainbow');
+    this.cb.onSteal?.(owner);
+  }
+
+  /** Each slime's owner, place and size, for the score (paintShare) and the computer's eyes. */
   paintPieces() {
-    return this.bodies().map((b) => ({ owner: b.plugin.owner, r: b.plugin.r }));
+    return this.bodies().map((b) => ({ owner: b.plugin.owner, r: b.plugin.r, tier: b.plugin.tier, x: b.position.x, y: b.position.y }));
   }
 
   /** The paint jar overflowed: everything over the line pops out with a splash, and play goes on. */
@@ -722,8 +797,99 @@ export class Game {
     this.danger = 0;
     this.reportedDanger = 0;
     this.cb.onDanger?.(0);
-    sfx.line();
+    this.sound('line');
     this.cb.onBurp?.(popped.length);
+  }
+
+  /** A sound, written down for the other phone too in a recorded paint match. */
+  sound(name, ...args) {
+    sfx[name]?.(...args);
+    if (this.paint?.record) this.paint.log.push(['s', name, ...args]);
+  }
+
+  /**
+   * The paint jar as the other phone needs it, a few times a second: every slime [id, tier, x, y, owner, splash], the
+   * pieces waiting, the waits left, meters, aims, the danger, and what was shown or heard since the last time.
+   */
+  paintState() {
+    const paint = this.paint;
+    if (!paint) return null;
+    const fx = paint.log;
+    paint.log = [];
+    return {
+      b: this.bodies().map((b) => [b.id, b.plugin.tier, Math.round(b.position.x), Math.round(b.position.y), b.plugin.owner, b.plugin.splash ? 1 : 0]),
+      n: paint.next,
+      w: paint.readyAt.map((t) => Math.max(0, Math.round(t - this.simTime))),
+      m: paint.meter,
+      a: paint.armed.map(Number),
+      x: paint.aim.map(Math.round),
+      d: Math.round(this.danger),
+      fx,
+    };
+  }
+
+  /**
+   * The second phone of an online paint match plays no physics of its own: it shows the host's jar (`paintState`),
+   * each slime gliding to where it was heard, and plays what was shown and heard there.
+   */
+  startPuppet(me) {
+    this.startPaint({ me });
+    this.puppet = new Map();
+  }
+
+  applyPaintState(state) {
+    const paint = this.paint;
+    if (!paint || !this.puppet || !state) return;
+    const seen = new Set();
+    for (const [id, tier, x, y, owner, splash] of state.b) {
+      seen.add(id);
+      let b = this.puppet.get(id);
+      if (b && b.plugin.tier !== tier) {
+        Composite.remove(this.world, b);
+        b = null;
+      }
+      if (!b) {
+        b = this.spawn(tier, x, y);
+        Body.setStatic(b, true);
+        b.plugin.j = -0.2;
+        this.puppet.set(id, b);
+      }
+      b.plugin.owner = owner;
+      b.plugin.splash = Boolean(splash);
+      b.plugin.to = { x, y };
+    }
+    for (const [id, b] of this.puppet) {
+      if (seen.has(id)) continue;
+      Composite.remove(this.world, b);
+      this.puppet.delete(id);
+    }
+    paint.next = state.n;
+    paint.readyAt = state.w.map((ms) => this.simTime + ms);
+    paint.meter = state.m;
+    paint.armed = state.a.map(Boolean);
+    const other = 1 - paint.me;
+    paint.aim[other] = state.x[other];
+    this.danger = state.d;
+    for (const [kind, ...rest] of state.fx) {
+      if (kind === 'r') this.ring(...rest);
+      else if (kind === 'p') this.burst(...rest);
+      else if (kind === 't') this.text(...rest);
+      else if (kind === 's') sfx[rest[0]]?.(...rest.slice(1));
+    }
+    this.wake();
+  }
+
+  /** The puppet's slimes glide toward where they were last heard, and wobble. */
+  followPuppet(dt) {
+    this.simTime += dt;
+    const s = dt / 1000;
+    const k = Math.min(1, dt / 70);
+    for (const b of this.puppet.values()) {
+      const p = b.plugin;
+      if (p.to) Body.setPosition(b, { x: b.position.x + (p.to.x - b.position.x) * k, y: b.position.y + (p.to.y - b.position.y) * k });
+      p.jv += (-340 * p.j - 11 * p.jv) * s;
+      p.j = Math.max(-0.25, Math.min(0.25, p.j + p.jv * s));
+    }
   }
 
   /** The maze jar's dots: a grid with a big one in each corner. */
@@ -978,6 +1144,12 @@ export class Game {
       const pa = a.plugin;
       const pb = b.plugin;
       if (isStart) {
+        // A Paint Splash paints the moment it touches anything.
+        for (const [body, plugin] of [[a, pa], [b, pb]]) {
+          if (!plugin?.splash || !this.paint || this.puppet) continue;
+          plugin.splash = false;
+          this.paint.splashes.push({ x: body.position.x, y: body.position.y, owner: plugin.owner });
+        }
         const rv = Math.hypot(a.velocity.x - b.velocity.x, a.velocity.y - b.velocity.y);
         const kick = Math.min(rv, 14) * 0.1;
         if (pa?.kind) pa.jv += kick;
@@ -1015,6 +1187,7 @@ export class Game {
   }
 
   processMerges() {
+    if (this.paint?.splashes.length) for (const splash of this.paint.splashes.splice(0)) this.paintSplash(splash);
     if (!this.pending.length) return;
     const list = this.pending;
     this.pending = [];
@@ -1051,7 +1224,7 @@ export class Game {
         gained = 250;
         this.crackRocks(x, y, this.radius(t) * 1.5);
         this.thawNear(x, y, this.radius(t) * 1.5);
-        if (play) sfx.king();
+        if (play) this.sound('king');
       } else {
         const nt = t + 1;
         // The new slime hops a little, away from the pile.
@@ -1060,12 +1233,15 @@ export class Game {
         // Paint the Jar: the merged slime is the newer one's color; one taken from the other player sparkles.
         if (this.paint && a.plugin.owner != null && b.plugin.owner != null) {
           const owner = stealOwner(a.plugin, b.plugin);
+          const isSteal = a.plugin.owner !== b.plugin.owner;
           nb.plugin.owner = owner;
-          if (a.plugin.owner !== b.plugin.owner) {
+          this.paint.meter[owner] = Math.min(PAINT.splashFull, this.paint.meter[owner] + splashGain(nt, isSteal, this.paint.fever));
+          if (isSteal) {
             this.paint.steals[owner]++;
             this.ring(x, y, this.radius(nt) * 1.5, PAINT_COLORS[owner]);
             this.burst(x, y, PAINT_COLORS[owner], 18, this.radius(nt));
             this.text(x, y - this.radius(nt) * this.fall, 'Stolen!', PAINT_COLORS[owner], 1);
+            this.sound('rainbow');
             this.cb.onSteal?.(owner);
           }
         }
@@ -1097,7 +1273,7 @@ export class Game {
         if (!this.paint) this.text(x, y, `+${pts}`, color, this.combo);
         this.addScore(pts);
         this.cb.onMerge?.(Math.min(t + 1, TIERS.length - 1), this.combo);
-        sfx.merge(t + 1, this.combo);
+        this.sound('merge', t + 1, this.combo);
       }
     }
   }
@@ -1173,6 +1349,7 @@ export class Game {
   }
 
   burst(x, y, color, n, r) {
+    if (this.paint?.record) this.paint.log.push(['p', Math.round(x), Math.round(y), color, n, Math.round(r)]);
     for (let i = 0; i < n; i++) {
       const a = Math.random() * Math.PI * 2;
       const s = 1.5 + Math.random() * 4.5;
@@ -1189,10 +1366,12 @@ export class Game {
   }
 
   ring(x, y, r, color) {
+    if (this.paint?.record) this.paint.log.push(['r', Math.round(x), Math.round(y), Math.round(r), color]);
     this.rings.push({ x, y, r, color, life: 1 });
   }
 
   text(x, y, s, color, combo) {
+    if (this.paint?.record) this.paint.log.push(['t', Math.round(x), Math.round(y), s, color, combo]);
     this.texts.push({ x: Math.min(W - 50, Math.max(50, x)), y: Math.max(40, y), s, color, combo, life: 1 });
   }
 
@@ -1270,7 +1449,8 @@ export class Game {
     const dt = this.last ? Math.min(50, now - this.last) : 16;
     this.last = now;
     if (!this.paused) {
-      if (!this.over) {
+      if (this.puppet) this.followPuppet(dt);
+      else if (!this.over) {
         this.acc += dt;
         let n = 0;
         while (this.acc >= STEP && n < 6) {
@@ -1305,6 +1485,7 @@ export class Game {
   /** Nothing in the jar moves, nothing flashes and the player isn't aiming: it can be drawn less often. */
   isCalm(now) {
     if (this.paused) return true;
+    if (this.paint && !this.locked) return false;
     if (hasMovingScenery(this.jar) || now - this.aimedAt < 400) return false;
     if (this.particles.length || this.texts.length || this.rings.length || this.pending.length || this.rowFlash || this.danger > 0) return false;
     for (const b of this.bodies()) {
@@ -1733,16 +1914,40 @@ export class Game {
       ctx.restore();
     }
 
-    // Paint the Jar: each player's next piece waits in their top corner, faded while they wait.
-    if (this.paint && !this.over) {
-      for (const owner of [0, 1]) {
-        const tier = this.paint.next[owner];
-        drawSlime(ctx, owner ? W - 34 : 34, this.dropY + Math.sin(now * 0.004 + owner) * 2, Math.min(this.radius(tier), 26), tier, {
+    // Paint the Jar: each player's piece hangs where they aim, faded while they wait; mine with a guide line, and a
+    // Paint Splash ready to drop wears a ring of its color.
+    if (this.paint && !this.locked) {
+      const paint = this.paint;
+      for (const owner of [1 - paint.me, paint.me]) {
+        const isMine = owner === paint.me;
+        if (!isMine) paint.shownAim[owner] += (paint.aim[owner] - paint.shownAim[owner]) * 0.25;
+        const x = paint.shownAim[owner];
+        const tier = paint.next[owner][0];
+        const r = this.radius(tier);
+        const isReady = this.simTime >= paint.readyAt[owner];
+        const color = PAINT_COLORS[owner];
+        if (isMine) {
+          ctx.fillStyle = color;
+          ctx.globalAlpha = isReady ? 0.55 : 0.2;
+          ctx.fillRect(x - 1.5, this.dropY + r, 3, this.h);
+          ctx.globalAlpha = 1;
+        }
+        if (paint.armed[owner]) {
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 4;
+          ctx.setLineDash([7, 6]);
+          ctx.lineDashOffset = -now * 0.03;
+          ctx.beginPath();
+          ctx.arc(x, this.dropY, r + 8 + Math.sin(now * 0.01) * 2, 0, Math.PI * 2);
+          ctx.stroke();
+          ctx.setLineDash([]);
+        }
+        drawSlime(ctx, x, this.dropY + Math.sin(now * 0.004 + owner) * 2, r, tier, {
           t: now,
-          alpha: this.simTime >= this.paint.readyAt[owner] ? 1 : 0.35,
+          alpha: (isReady ? 1 : 0.4) * (isMine ? 1 : 0.75),
           px: k,
           lookY: this.fall,
-          color: PAINT_COLORS[owner],
+          color,
         });
       }
     }

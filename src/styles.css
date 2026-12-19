@@ -9094,34 +9094,168 @@ body.gift-open .winter-cal .aurora {
 .paint-jar-box {
   touch-action: none;
 }
-.paint-half {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 50%;
-  pointer-events: none;
-  opacity: 0.08;
+.paint-name {
+  font: 700 14px 'Fredoka', system-ui, sans-serif;
+  max-width: 26%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
 }
-.paint-half.pink {
-  left: 0;
-  background: var(--pink);
-}
-.paint-half.green {
-  right: 0;
-  background: var(--green);
-}
-.paint-hands {
-  display: flex;
-  justify-content: space-between;
-  width: 100%;
-  max-width: 480px;
-  font: 700 15px 'Fredoka', system-ui, sans-serif;
-}
-.paint-hands .pink {
+.paint-name.pink {
   color: #d2557f;
 }
-.paint-hands .green {
+.paint-name.green {
   color: #3d9a64;
+}
+.paint-quit {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.08);
+  font: 700 16px 'Fredoka', system-ui, sans-serif;
+  color: inherit;
+  cursor: pointer;
+}
+.paint-jar-box .paint-fever {
+  position: absolute;
+  left: 50%;
+  top: 38%;
+  transform: translateX(-50%);
+  pointer-events: none;
+  white-space: nowrap;
+  font-size: 20px;
+  opacity: 0.85;
+}
+/* My tools under the jar: the next slime (tap to swap) and the Paint Splash meter filling round its button */
+.paint-tray {
+  display: flex;
+  justify-content: center;
+  gap: 28px;
+  width: 100%;
+  max-width: 480px;
+}
+.paint-swap,
+.paint-splash {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border: 0;
+  border-radius: 50%;
+  cursor: pointer;
+  font: 700 26px 'Fredoka', system-ui, sans-serif;
+  color: inherit;
+}
+.paint-swap {
+  background: #fff;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1), inset 0 0 0 3px var(--mine);
+}
+.paint-swap > span {
+  position: absolute;
+  right: -6px;
+  bottom: -4px;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  background: var(--mine);
+  color: #fff;
+  font-size: 16px;
+}
+.paint-splash {
+  background:
+    radial-gradient(circle, #fff 58%, transparent 59%),
+    conic-gradient(var(--mine) var(--fill), rgba(0, 0, 0, 0.1) 0);
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1);
+  transition: transform 0.2s ease;
+}
+.paint-splash:disabled {
+  cursor: default;
+}
+.paint-splash:disabled > span {
+  opacity: 0.45;
+  filter: grayscale(0.6);
+}
+.paint-splash.ready {
+  animation: splashReady 0.9s ease-in-out infinite;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.1), 0 0 0 4px var(--mine), 0 0 22px var(--mine);
+}
+.paint-splash.armed {
+  background: var(--mine);
+  box-shadow: 0 0 0 4px #fff, 0 0 22px var(--mine);
+}
+@keyframes splashReady {
+  50% {
+    transform: scale(1.1) rotate(-6deg);
+  }
+}
+.paint-round .paint-next {
+  display: block;
+  height: 6px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: rgba(0, 0, 0, 0.08);
+}
+.paint-round .paint-next i {
+  display: block;
+  height: 100%;
+  background: var(--mine);
+  animation: paintNext 3.5s linear both;
+}
+@keyframes paintNext {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+.paint-home {
+  width: min(380px, calc(100% - 16px));
+  margin: auto 0;
+}
+.paint-how {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+  font-size: 15px;
+}
+.paint-how b {
+  display: inline-block;
+  width: 30px;
+  text-align: center;
+}
+.paint-how em {
+  font-style: normal;
+  font-weight: 700;
+  color: #d2557f;
+}
+.paint-or {
+  margin: 4px 0 -2px;
+  font-size: 14px;
+  opacity: 0.7;
+}
+.paint-levels {
+  display: flex;
+  gap: 8px;
+}
+.paint-levels .btn {
+  flex: 1;
+  min-width: 0;
+  padding-left: 4px;
+  padding-right: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .paint-splash.ready {
+    animation: none;
+  }
 }
 .paint-jar.fever .paint-jar-box {
   box-shadow: 0 0 0 3px #ffb35c, 0 0 24px rgba(255, 140, 60, 0.45);

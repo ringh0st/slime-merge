@@ -36,7 +36,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
   const [problem, setProblem] = useState(null);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(Date.now());
-  // Paint the Jar's one-phone test, over the arena (paint.js).
+  // Paint the Jar, over the arena (paint.js).
   const [isPainting, setIsPainting] = useState(false);
 
   const api = useArena(me, {
@@ -275,7 +275,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
             Play a friend
           </button>
           <button className="btn alt" onClick={() => setIsPainting(true)}>
-            🎨 Paint the Jar · test on one phone
+            🎨 Paint the Jar
           </button>
           <form className="save-score" onSubmit={join}>
             <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Friend’s code" aria-label="Friend’s code" inputMode="numeric" maxLength={7} autoComplete="off" enterKeyHint="go" />
@@ -393,7 +393,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
           </button>
         </div>
       )}
-      {isPainting && <PaintJar onClose={() => setIsPainting(false)} />}
+      {isPainting && <PaintJar me={me} onResult={onResult} onClose={() => setIsPainting(false)} />}
     </div>
   );
 }

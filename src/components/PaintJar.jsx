@@ -1,43 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
+import SlimeIcon from './SlimeIcon.jsx';
+import GooIcon from './GooIcon.jsx';
 import { Game, W, H, MAX_JAR_DPR } from '../game/engine.js';
 import { JARS } from '../game/jars.js';
-import { PAINT, PAINT_COLORS, isFever, matchWinner, paintShare, roundWinner } from '../paint.js';
+import { BOT_LEVELS, PAINT, PAINT_COLORS, PAINT_GOO, isFever } from '../paint.js';
+import { ARENA_POINTS } from '../arena.js';
+import { usePaintMatch } from '../usePaintMatch.js';
 import { sfx } from '../game/audio.js';
 
-/** The paint jar: as big as fits under the color bar and over the two players' tap hints. */
+/** The paint jar: as big as fits between the color bar and the tray of the player's tools. */
 function jarSize() {
-  const s = Math.max(0.5, Math.min((Math.min(window.innerWidth, 480) - 24) / W, (window.innerHeight - 190) / H, 1));
+  const s = Math.max(0.5, Math.min((Math.min(window.innerWidth, 480) - 24) / W, (window.innerHeight - 250) / H, 1));
   return { w: Math.round(W * s), h: Math.round(H * s) };
 }
 
-const NAMES = ['Pink', 'Green'];
-const COUNT_MS = 3000;
+const LEVEL_NAMES = { easy: 'Easy', normal: 'Normal', hard: 'Hard' };
+const IN_MATCH = ['countdown', 'playing', 'round'];
 
 /**
- * Paint the Jar on one phone (the first step of the plan, to test the fun before playing online): two players share
- * the phone and one jar. Pink taps the left half of the jar, Green the right half, both at once; each drop falls
- * where it was tapped. A merge takes the newer slime's color, so dropping onto the other's slimes steals them; the jar
- * burps when it overflows. Best of 3 rounds of 60 s, the last 10 s are Paint Fever (faster drops), and the round goes
- * to the color that covers more of the jar.
+ * Paint the Jar (paint.js, usePaintMatch.js): a match against the computer or a player found online, in one shared jar.
+ * Slide along the jar to aim and let go to drop. Drop onto the other player's slime of the same size to steal it, swap
+ * the piece in hand for the next one, and fill the 🎨 meter for a Paint Splash that paints everything round where it
+ * lands. Best of 3 rounds of 60 s; the last 10 s are Paint Fever. ✕ leaves (the other player wins).
+ * @param onResult once per finished match: { outcome, points, match, goo, ranked }
  */
-export default function PaintJar({ onClose }) {
+export default function PaintJar({ me, onResult, onClose }) {
   const canvasRef = useRef(null);
   const gameRef = useRef(null);
   const [size, setSize] = useState(jarSize);
-  // ready → countdown → playing → round (a round's result) → … → done (the match's result)
-  const [status, setStatus] = useState('ready');
-  const [round, setRound] = useState(1);
-  const [wins, setWins] = useState([0, 0]);
-  const [lastRound, setLastRound] = useState(null); // { winner, share }
-  const [share, setShare] = useState([0.5, 0.5]);
-  const [endsAt, setEndsAt] = useState(0);
   const [now, setNow] = useState(() => Date.now());
+  const [hud, setHud] = useState(null);
+  const [isAsking, setIsAsking] = useState(false);
+  const [isLongSearch, setIsLongSearch] = useState(false);
+  const holding = useRef(false);
+  const api = usePaintMatch(me, gameRef);
+  const { match } = api;
 
   useEffect(() => {
-    const game = new Game(canvasRef.current, {
-      onSteal: () => sfx.rainbow(),
-      onBurp: () => sfx.pop(),
-    });
+    const game = new Game(canvasRef.current, { onBurp: () => sfx.pop() });
     game.locked = true;
     game.setTwist(null);
     game.setJar(JARS[0]);
@@ -56,151 +56,261 @@ export default function PaintJar({ onClose }) {
     };
   }, []);
 
-  const begin = () => {
-    sfx.click();
-    setEndsAt(Date.now() + COUNT_MS);
-    setStatus('countdown');
-  };
-  const endRound = () => {
-    const game = gameRef.current;
-    game.locked = true;
-    const final = paintShare(game.paintPieces());
-    const winner = roundWinner(final);
-    const next = winner == null ? wins : wins.map((w, i) => (i === winner ? w + 1 : w));
-    setShare(final);
-    setWins(next);
-    setLastRound({ winner, share: final });
-    sfx.discover();
-    setStatus(matchWinner(next) != null || round >= PAINT.rounds + 2 ? 'done' : 'round');
-  };
-  const nextRound = () => {
-    setRound((r) => r + 1);
-    begin();
-  };
-  const again = () => {
-    setRound(1);
-    setWins([0, 0]);
-    setLastRound(null);
-    setShare([0.5, 0.5]);
-    begin();
-  };
-
-  // The clock: the countdown, the round's time, Fever and the score bar.
+  // The clock and my tools (pieces, meter) as the jar has them, a few times a second.
   useEffect(() => {
-    if (status !== 'countdown' && status !== 'playing') return undefined;
+    if (!IN_MATCH.includes(match.status)) return undefined;
     const timer = setInterval(() => {
-      const t = Date.now();
-      setNow(t);
-      const game = gameRef.current;
-      if (status === 'countdown' && t >= endsAt) {
-        game.startPaint();
-        game.locked = false;
-        setEndsAt(t + PAINT.roundMs);
-        setStatus('playing');
-        sfx.discover();
-        return;
-      }
-      if (status !== 'playing') return;
-      const left = endsAt - t;
-      game.setFever(isFever(left));
-      setShare(paintShare(game.paintPieces()));
-      if (left <= 0) endRound();
+      setNow(Date.now());
+      const paint = gameRef.current.paint;
+      if (!paint) return setHud(null);
+      const mine = paint.me;
+      setHud({ next: paint.next[mine][1], meter: paint.meter[mine], armed: paint.armed[mine] });
     }, 100);
     return () => clearInterval(timer);
-  }, [status, endsAt]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [match.status]);
 
-  // Pink drops from taps on the left half of the jar, Green from the right half; several fingers at once.
-  const onPointerDown = (event) => {
-    if (status !== 'playing') return;
+  // A finished match is reported once: goo for a win, and online the weekly board's points.
+  const reported = useRef(null);
+  useEffect(() => {
+    if (match.status !== 'done') return;
+    const id = api.matchId() + match.mode;
+    if (reported.current === id) return;
+    reported.current = id;
+    sfx[match.outcome === 'win' ? 'discover' : 'click']?.();
+    const ranked = match.mode === 'online';
+    onResult({ outcome: match.outcome, points: 0, match: api.matchId(), goo: match.outcome === 'win' ? PAINT_GOO[match.mode] : 0, ranked });
+  }, [match.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    setIsLongSearch(false);
+    if (match.status !== 'finding') return undefined;
+    const timer = setTimeout(() => setIsLongSearch(true), 15000);
+    return () => clearTimeout(timer);
+  }, [match.status]);
+
+  const toJarX = (event) => {
     const rect = canvasRef.current.getBoundingClientRect();
-    const x = ((event.clientX - rect.left) / rect.width) * W;
-    gameRef.current.paintDrop(x < W / 2 ? 0 : 1, x);
+    return ((event.clientX - rect.left) / rect.width) * W;
+  };
+  // Slide to aim, let go to drop (a mouse aims as it moves).
+  const onPointerDown = (event) => {
+    holding.current = true;
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    api.aim(toJarX(event));
+  };
+  const onPointerMove = (event) => {
+    if (holding.current || event.pointerType === 'mouse') api.aim(toJarX(event));
+  };
+  const onPointerUp = (event) => {
+    if (!holding.current) return;
+    holding.current = false;
+    api.drop(toJarX(event));
   };
 
-  const left = Math.max(0, endsAt - now);
-  const fever = status === 'playing' && isFever(left);
-  const pct = share.map((s) => Math.round(s * 100));
-  const winner = matchWinner(wins) ?? (wins[0] === wins[1] ? null : wins[0] > wins[1] ? 0 : 1);
-  return (
-    <div className={`paint-jar ${fever ? 'fever' : ''}`} style={{ '--pink': PAINT_COLORS[0], '--green': PAINT_COLORS[1] }}>
-      <div className="paint-top">
-        <div className="paint-bar" role="img" aria-label={`Pink ${pct[0]}%, Green ${pct[1]}%`}>
-          <span className="pink" style={{ width: `${pct[0]}%` }}>
-            {pct[0]}%
-          </span>
-          <span className="green">{pct[1]}%</span>
-        </div>
-        <div className="paint-info">
-          <span className="paint-dots" aria-label={`Round ${round}`}>
-            {Array.from({ length: PAINT.rounds }, (_, i) => (
-              <i key={i} className={i < wins[0] ? 'pink' : i >= PAINT.rounds - wins[1] ? 'green' : ''} />
-            ))}
-          </span>
-          <b className="paint-clock">{status === 'playing' ? `0:${String(Math.ceil(left / 1000)).padStart(2, '0')}` : `Round ${round}`}</b>
-          {fever && <span className="paint-fever">🔥 Paint Fever!</span>}
-        </div>
-      </div>
+  const mine = match.mine;
+  const foe = 1 - mine;
+  const foeName = match.foe?.name ?? 'Player';
+  const isIn = IN_MATCH.includes(match.status);
+  const left = Math.max(0, match.endsAt - now);
+  const fever = match.status === 'playing' && isFever(left);
+  const pct = match.share.map((s) => Math.round(s * 100));
+  const names = mine === 0 ? ['You', foeName] : [foeName, 'You'];
+  const colors = { '--pink': PAINT_COLORS[0], '--green': PAINT_COLORS[1], '--mine': PAINT_COLORS[mine] };
+  const meter = hud ? Math.min(1, hud.meter / PAINT.splashFull) : 0;
+  const canSplash = match.status === 'playing' && hud && !hud.armed && meter >= 1;
+  const outcomeLine = match.reason === 'left' ? `${foeName} left: you win!` : match.reason === 'quit' ? 'You left the match' : match.outcome === 'win' ? 'You win!' : match.outcome === 'lose' ? `${foeName} wins` : 'A draw!';
+  const goo = match.outcome === 'win' ? PAINT_GOO[match.mode] : 0;
 
-      <div className="arena-jar jar paint-jar-box" style={{ width: size.w, height: size.h }} onPointerDown={onPointerDown}>
-        <canvas ref={canvasRef} style={{ width: size.w, height: size.h }} />
-        <span className="paint-half pink" aria-hidden="true" />
-        <span className="paint-half green" aria-hidden="true" />
-        {status === 'countdown' && (
+  return (
+    <div className={`paint-jar ${fever ? 'fever' : ''} ${isIn ? 'in-match' : ''}`} style={colors}>
+      {isIn && (
+        <div className="paint-top">
+          <div className="paint-bar" role="img" aria-label={`${names[0]} ${pct[0]}%, ${names[1]} ${pct[1]}%`}>
+            <span className="pink" style={{ width: `${pct[0]}%` }}>
+              {pct[0]}%
+            </span>
+            <span className="green">{pct[1]}%</span>
+          </div>
+          <div className="paint-info">
+            <button className="paint-quit" onClick={() => setIsAsking(true)} aria-label="Leave the match">
+              ✕
+            </button>
+            <span className="paint-name pink">{names[0]}</span>
+            <span className="paint-dots" aria-label={`Rounds: ${names[0]} ${match.wins[0]}, ${names[1]} ${match.wins[1]}`}>
+              {Array.from({ length: PAINT.rounds }, (_, i) => (
+                <i key={i} className={i < match.wins[0] ? 'pink' : i >= PAINT.rounds - match.wins[1] ? 'green' : ''} />
+              ))}
+            </span>
+            <b className="paint-clock">{fever ? '🔥' : ''}{match.status === 'playing' ? `0:${String(Math.ceil(left / 1000)).padStart(2, '0')}` : `Round ${match.round}`}</b>
+            <span className="paint-name green">{names[1]}</span>
+          </div>
+        </div>
+      )}
+
+      <div className="arena-jar jar paint-jar-box" style={{ width: size.w, height: size.h, display: isIn ? 'block' : 'none' }} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp} onPointerCancel={() => (holding.current = false)}>
+        <canvas ref={canvasRef} style={{ width: size.w, height: size.h }} aria-label="The jar: slide to aim, let go to drop" />
+        {match.status === 'countdown' && (
           <div className="arena-count" aria-live="polite">
-            {Math.max(1, Math.ceil(left / 1000))}
+            {Math.max(1, Math.ceil((match.startAt - now) / 1000))}
           </div>
         )}
-      </div>
-      <div className="paint-hands" aria-hidden="true">
-        <span className="pink">🩷 Pink taps here</span>
-        <span className="green">Green taps here 🟢</span>
+        {fever && <span className="paint-fever">🔥 Paint Fever!</span>}
       </div>
 
-      {status !== 'countdown' && status !== 'playing' && (
-        <div className="paint-card card" role="dialog" aria-label="Paint the Jar">
-          {status === 'ready' && (
-            <>
-              <h2>🎨 Paint the Jar</h2>
-              <p className="sub">Test on one phone: Pink taps the left half, Green the right.</p>
-              <ul className="arena-rules">
-                <li>
-                  <b>🎨</b> a merge takes the newest color: steal!
-                </li>
-                <li>
-                  <b>💨</b> too full? the jar burps
-                </li>
-                <li>
-                  <b>🏆</b> most color wins · best of 3
-                </li>
-              </ul>
-              <button className="btn" onClick={begin}>
-                Start
+      {/* My tools: the piece after this one (tap to swap) and the Paint Splash meter */}
+      {isIn && (
+        <div className="paint-tray">
+          <button className="paint-swap" onClick={api.swap} disabled={match.status !== 'playing'} aria-label="Swap for the next slime">
+            {hud && <SlimeIcon tier={hud.next} size={44} color={PAINT_COLORS[mine]} />}
+            <span aria-hidden="true">⇄</span>
+          </button>
+          <button className={`paint-splash ${canSplash ? 'ready' : ''} ${hud?.armed ? 'armed' : ''}`} style={{ '--fill': `${meter * 360}deg` }} onClick={api.arm} disabled={!canSplash} aria-label={hud?.armed ? 'Paint Splash ready: drop it' : canSplash ? 'Paint Splash' : 'Paint Splash: merge to fill'}>
+            <span aria-hidden="true">🎨</span>
+          </button>
+        </div>
+      )}
+
+      {match.status === 'round' && match.lastRound && (
+        <div className="paint-card card paint-round" role="status">
+          <h2>{match.lastRound.winner == null ? 'Round draw!' : match.lastRound.winner === mine ? `You win round ${match.round}!` : `${foeName} wins round ${match.round}`}</h2>
+          <p className="sub">
+            {Math.round(match.lastRound.share[mine] * 100)}% · {Math.round(match.lastRound.share[foe] * 100)}%
+          </p>
+          <span className="paint-next" aria-hidden="true">
+            <i />
+          </span>
+        </div>
+      )}
+
+      {isAsking && isIn && (
+        <div className="paint-card card" role="dialog" aria-label="Leave the match?">
+          <h2>Leave the match?</h2>
+          <p className="sub">{foeName} wins it.</p>
+          <button className="btn" onClick={() => setIsAsking(false)}>
+            Keep playing
+          </button>
+          <button
+            className="btn ghost"
+            onClick={() => {
+              setIsAsking(false);
+              api.quit();
+            }}
+          >
+            Leave
+          </button>
+        </div>
+      )}
+
+      {match.status === 'idle' && (
+        <div className="card arena-home paint-home">
+          <h2>🎨 Paint the Jar</h2>
+          <p className="sub">One jar, two colors. Most color wins!</p>
+          <ul className="paint-how" aria-label="How to win">
+            <li>
+              <b>🎯</b> Drop on their slime of the same size: <em>it’s yours!</em>
+            </li>
+            <li>
+              <b>⇄</b> Swap for your next slime
+            </li>
+            <li>
+              <b>🎨</b> Merge to fill the Splash: it paints everything round it
+            </li>
+          </ul>
+          <button className="btn" onClick={api.quick}>
+            Play someone online
+          </button>
+          <p className="paint-or">or play the computer</p>
+          <div className="paint-levels">
+            {Object.keys(BOT_LEVELS).map((level) => (
+              <button key={level} className="btn alt" onClick={() => api.playBot(level)}>
+                {LEVEL_NAMES[level]}
               </button>
-            </>
-          )}
-          {status === 'round' && lastRound && (
-            <>
-              <h2>{lastRound.winner == null ? 'A draw!' : `${NAMES[lastRound.winner]} wins round ${round}!`}</h2>
-              <p className="sub">
-                {Math.round(lastRound.share[0] * 100)}% · {Math.round(lastRound.share[1] * 100)}%
-              </p>
-              <button className="btn" onClick={nextRound}>
-                Next round
-              </button>
-            </>
-          )}
-          {status === 'done' && (
-            <>
-              <h2>{winner == null ? 'A draw!' : `${NAMES[winner]} wins the match!`}</h2>
-              <p className="sub">
-                Rounds {wins[0]} – {wins[1]}
-              </p>
-              <button className="btn" onClick={again}>
-                Play again
-              </button>
-            </>
+            ))}
+          </div>
+          <p className="hint always">
+            Win online: <GooIcon /> {PAINT_GOO.online} + 🏆 {ARENA_POINTS.win} · win vs computer: <GooIcon /> {PAINT_GOO.bot}
+          </p>
+          {match.problem && (
+            <p className="problem" role="alert">
+              {match.problem}
+            </p>
           )}
           <button className="btn ghost" onClick={onClose}>
+            Back
+          </button>
+        </div>
+      )}
+
+      {['finding', 'connecting', 'waiting'].includes(match.status) && (
+        <div className="card arena-home paint-home">
+          <h2>{match.status === 'finding' ? 'Finding a player…' : 'Found a player!'}</h2>
+          <div className="arena-search" aria-hidden="true">
+            <SlimeIcon tier={3} size={56} color={PAINT_COLORS[0]} />
+            <span className="arena-dots">
+              <i />
+              <i />
+              <i />
+            </span>
+            <SlimeIcon tier={3} size={56} color={PAINT_COLORS[1]} />
+          </div>
+          {isLongSearch && (
+            <>
+              <p className="sub" role="status">
+                Nobody is free right now. Play the computer meanwhile?
+              </p>
+              <button className="btn" onClick={() => api.playBot('normal')}>
+                Play the computer
+              </button>
+            </>
+          )}
+          <button className="btn ghost" onClick={api.close}>
+            Cancel
+          </button>
+        </div>
+      )}
+
+      {match.status === 'done' && (
+        <div className="card arena-home paint-home arena-done">
+          <h2>{outcomeLine}</h2>
+          <p className="sub">
+            Rounds {match.wins[mine]} – {match.wins[foe]}
+          </p>
+          {match.outcome !== 'lose' && (
+            <ul className="over-rewards arena-rewards">
+              {goo > 0 && (
+                <li>
+                  <span>
+                    <span className="tile-art">
+                      <GooIcon size={26} />
+                    </span>
+                    <b>+{goo}</b>
+                  </span>
+                </li>
+              )}
+              {match.mode === 'online' && (
+                <li>
+                  <span>
+                    <span className="tile-art">🏆</span>
+                    <b>+{ARENA_POINTS[match.outcome]}</b>
+                  </span>
+                </li>
+              )}
+            </ul>
+          )}
+          {match.mode === 'bot' ? (
+            <button className="btn" onClick={api.again}>
+              Play again
+            </button>
+          ) : match.reason === 'rounds' && match.foe && !match.foeLeft ? (
+            <button className="btn" onClick={api.again} disabled={match.wantsAgain}>
+              {match.wantsAgain ? 'Waiting…' : match.foeWantsAgain ? 'Play again! They’re ready' : 'Play again'}
+            </button>
+          ) : (
+            <button className="btn" onClick={api.quick}>
+              Find another player
+            </button>
+          )}
+          <button className="btn ghost" onClick={api.close}>
             Back
           </button>
         </div>

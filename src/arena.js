@@ -111,9 +111,9 @@ export const SKIP_MS = 20000;
  * the line without asking, and one passed over was passed over for good: two real phones could miss each other for
  * ever. Owner: "I tried on both devices, why is it not finding them?")
  * Messages on the lobby channel: ask { from, to }, yes { from, to }, busy { from, to } (and `here` between local tabs).
- * @param skip { [id]: when it was passed over } @returns {{ leave() }}; `onPair({ code, isHost, partner })` once paired.
+ * @param skip { [id]: when it was passed over } @param lobby the lobby's name (Paint the Jar has its own) @returns {{ leave() }}; `onPair({ code, isHost, partner })` once paired.
  */
-export function findMatch(me, onPair, onStatus, skip = {}) {
+export function findMatch(me, onPair, onStatus, skip = {}, lobby = 'slime-arena-lobby') {
   let paired = false;
   let asking = null;
   const pairWith = (partner) => {
@@ -158,7 +158,7 @@ export function findMatch(me, onPair, onStatus, skip = {}) {
   };
 
   if (isLocal()) {
-    const tabs = new BroadcastChannel('slime-arena-lobby');
+    const tabs = new BroadcastChannel(lobby);
     const here = new Map();
     send = (message) => tabs.postMessage(message);
     waitingIds = () => [...here.entries()].sort((p, q) => p[1] - q[1]).map(([id]) => id);
@@ -177,7 +177,7 @@ export function findMatch(me, onPair, onStatus, skip = {}) {
     return { leave: () => tabs.close() };
   }
   const client = new RealtimeClient(`${SERVER_URL}/realtime/v1`, { params: { apikey: API_KEY } });
-  const channel = client.channel(`${CHANNEL_PREFIX}slime-arena-lobby`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
+  const channel = client.channel(`${CHANNEL_PREFIX}${lobby}`, { config: { presence: { key: me.id }, broadcast: { self: false } } });
   send = (message) => channel.send({ type: 'broadcast', event: 'lobby', payload: message }).catch(() => {});
   waitingIds = () =>
     Object.entries(channel.presenceState())

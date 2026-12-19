@@ -1978,16 +1978,18 @@ export default function App() {
                 me={{ name: playerName, hat: wornHat, avatar }}
                 onClose={tabBack}
                 onMatch={setIsArenaMatch}
-                onResult={({ outcome, points, match }) => {
-                  // A win pays goo; every match's points count toward the level; the weekly board gets the result.
-                  if (outcome === 'win') {
+                onResult={({ outcome, points, match, goo, ranked = true }) => {
+                  // A win pays goo (Paint the Jar says how much); every match's points count toward the level; a match
+                  // against another player goes to the weekly board (both players' reports must agree there).
+                  const pay = goo ?? (outcome === 'win' ? WIN_GOO : 0);
+                  if (pay > 0) {
                     setGoo((g) => {
-                      store.set('slime.goo', g + WIN_GOO);
-                      return g + WIN_GOO;
+                      store.set('slime.goo', g + pay);
+                      return g + pay;
                     });
                   }
                   bankPoints(points);
-                  saveArenaResult(match, playerName, outcome);
+                  if (ranked) saveArenaResult(match, playerName, outcome);
                   setTimeout(() => pushSave(accountRef.current?.id), 300);
                 }}
               />
