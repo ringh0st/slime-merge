@@ -9094,6 +9094,19 @@ body.gift-open .winter-cal .aurora {
 .paint-jar-box {
   touch-action: none;
 }
+.paint-slow {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  transform: translateX(-50%);
+  padding: 4px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.9);
+  font: 700 14px 'Fredoka', system-ui, sans-serif;
+  white-space: nowrap;
+  pointer-events: none;
+  animation: chipIn 0.3s ease both;
+}
 .paint-name {
   font: 700 14px 'Fredoka', system-ui, sans-serif;
   max-width: 26%;

@@ -12,9 +12,12 @@ import { track } from './insights.js';
  * (Game.startPuppet) and sends its own aim and taps. Messages on the match's channel, `t`:
  *   hello { id, name, hat, waiting }   who I am (again and again until the match starts)
  *   start { round, wins, in }          host: a round's countdown starts
- *   state { j, left, share }           host: the jar (Game.paintState), the time left and the color share
+ *   state { j, at, left, share }       host: the jar (Game.paintState), sent at `at` (its performance.now), the time
+ *                                      left and the color share, every PAINT.stateMs while a round is on
  *   round { winner, share, wins, done } host: a round ended (and whether the match did)
- *   aim { x } · drop { x } · swap · arm   the guest's hands
+ *   phase { s, round, wins, in, last }  host, twice a second: where the match is, so a phone that missed a start or a
+ *                                      round's end (a hiccup in the connection) catches up
+ *   aim { x } · drop { x } · swap · arm   the guest's hands (the guest shows each at once, Game.puppetDrop/puppetHand)
  *   again · ping · bye
  * Leaving a match on purpose (or going silent) gives it to the other player.
  */
@@ -39,10 +42,14 @@ const IDLE = {
   foeWantsAgain: false,
 };
 const LOBBY = 'slime-paint-lobby';
-/** How often the host sends the jar, and both a sign of life. */
-const STATE_MS = 90;
+/** Signs of life: the guest pings, the host says where the match is (`phase`). */
 const PING_MS = 2000;
-const AIM_MS = 80;
+const PHASE_MS = 500;
+/** Away from the game (another app) longer than this in an online match leaves it. */
+const AWAY_MS = 8000;
+const AIM_MS = 150;
+/** A round's length; while developing `?roundms=` shortens it, for testing whole matches. */
+const roundMs = () => (import.meta.env.DEV && Number(new URLSearchParams(window.location.search).get('roundms'))) || PAINT.roundMs;
 const OFFLINE = 'Couldn’t reach the arena. Check your internet and try again.';
 
 /** Who won the match, from one side: by rounds won. */
@@ -69,6 +76,14 @@ export function usePaintMatch(me, gameRef) {
   const game = () => gameRef.current;
   const isOnline = () => live.current.mode === 'online';
   const hello = () => send({ t: 'hello', id: live.current.id, name: who.current.name || 'Player', hat: who.current.hat, waiting: live.current.status === 'waiting' });
+
+  /** Says goodbye and leaves a moment later (leaving at once could close the line before the goodbye went out). */
+  const sayBye = () => {
+    send({ t: 'bye' });
+    const line = link.current;
+    link.current = null;
+    setTimeout(() => line?.leave(), 1500);
+  };
 
   const leaveQuietly = () => {
     link.current?.leave();
@@ -140,7 +155,7 @@ export function usePaintMatch(me, gameRef) {
         bot.plan = { x: move.x };
       }
       g.paintAim(owner, bot.plan.x);
-      bot.dropAt = now + 380;
+      bot.dropAt = now + level.aimMs;
     }
     if (now >= bot.dropAt && g.paintDrop(owner)) {
       bot.plan = null;
@@ -160,27 +175,26 @@ export function usePaintMatch(me, gameRef) {
       if (s.isHost && s.status === 'waiting') newMatch();
       else if (s.isHost && m.waiting && s.status === 'countdown') send({ t: 'start', round: s.round, wins: s.wins, in: Math.max(0, s.startAt - Date.now()) });
     } else if (m.t === 'start' && !s.isHost) {
-      if (m.round === 1 && s.status === 'done') {
+      // A rematch starts with round 1 after the end; a stray start of an old match after the end is ignored.
+      if (s.status === 'done') {
+        if (m.round !== 1 || s.reason !== 'rounds') return;
         s.n++;
         set({ outcome: null, reason: null, wantsAgain: false, foeWantsAgain: false });
       }
-      if (s.status !== 'done') {
-        g.locked = true;
-        g.startPuppet(s.mine);
-      }
-      if (s.status !== 'done') set({ status: 'countdown', round: m.round, wins: m.wins, startAt: Date.now() + (m.in ?? COUNTDOWN_MS), lastRound: null });
+      guestCountdown(m.round, m.wins, m.in ?? COUNTDOWN_MS);
     } else if (m.t === 'state' && !s.isHost && s.status === 'playing') {
-      g.applyPaintState(m.j);
+      g.applyPaintState(m.j, m.at);
       const endsAt = Date.now() + m.left;
       if (Math.abs(endsAt - s.endsAt) > 300) set({ endsAt });
       if (Math.abs(m.share[0] - s.share[0]) > 0.004) set({ share: m.share });
     } else if (m.t === 'round' && !s.isHost && (s.status === 'playing' || s.status === 'countdown')) showRound(m);
+    else if (m.t === 'phase' && !s.isHost) catchUp(m);
     else if (s.isHost && s.status === 'playing' && !g.locked) {
       // The guest's hands (green).
       const owner = 1 - s.mine;
       const x = Number(m.x);
       if (m.t === 'aim' && Number.isFinite(x)) g.paintAim(owner, x);
-      else if (m.t === 'drop' && Number.isFinite(x)) g.paintDrop(owner, x);
+      else if (m.t === 'drop' && Number.isFinite(x)) g.paintDrop(owner, x, { early: PAINT.dropGapMs * 2 });
       else if (m.t === 'swap') g.paintSwap(owner);
       else if (m.t === 'arm') g.paintArm(owner);
     }
@@ -191,6 +205,48 @@ export function usePaintMatch(me, gameRef) {
       if (s.status === 'countdown' || s.status === 'playing' || s.status === 'round') finish('win', 'left');
       else set({ foeWantsAgain: false, foe: s.status === 'done' ? s.foe : null, foeLeft: true });
     }
+  };
+
+  /** The guest: a round's countdown (once per round, however often the host says so). */
+  const guestCountdown = (round, wins, ms) => {
+    const s = live.current;
+    const startAt = Date.now() + ms;
+    if (s.status === 'countdown' && s.round === round) {
+      if (Math.abs(startAt - s.startAt) > 250) set({ startAt });
+      return;
+    }
+    game().locked = true;
+    game().startPuppet(s.mine);
+    set({ status: 'countdown', round, wins, startAt, lastRound: null });
+  };
+
+  /** The guest: where the host says the match is, for whatever was missed. */
+  const catchUp = (m) => {
+    const s = live.current;
+    if (s.status === 'done') {
+      // A rematch whose start was missed.
+      if ((m.s === 'countdown' || m.s === 'playing') && m.round === 1 && s.wantsAgain) {
+        s.n++;
+        set({ outcome: null, reason: null, wantsAgain: false, foeWantsAgain: false });
+        guestCountdown(1, [0, 0], Math.max(0, m.in));
+      }
+      return;
+    }
+    if (s.status === 'waiting' || s.status === 'connecting') {
+      if (m.s !== 'done') guestCountdown(m.round, m.wins, Math.max(0, m.in));
+      return;
+    }
+    if (m.s === 'countdown' && (s.status !== 'countdown' || s.round !== m.round)) guestCountdown(m.round, m.wins, Math.max(0, m.in));
+    else if (m.s === 'playing' && (s.round !== m.round || s.status === 'round')) {
+      guestCountdown(m.round, m.wins, 0);
+    } else if ((m.s === 'round' || m.s === 'done') && (s.status === 'playing' || s.status === 'countdown') && m.last) {
+      showRound({ ...m.last, wins: m.wins, done: m.s === 'done' });
+    }
+  };
+
+  const phase = () => {
+    const s = live.current;
+    send({ t: 'phase', s: s.status, round: s.round, wins: s.wins, in: Math.max(0, s.startAt - Date.now()), last: s.lastRound });
   };
 
   const connect = (code, isHost) => {
@@ -254,7 +310,10 @@ export function usePaintMatch(me, gameRef) {
       }
       if (s.status === 'connecting') return;
       if (isOnline()) {
-        if (now - (s.pingAt ?? 0) > PING_MS) {
+        if (s.isHost && now - (s.phaseAt ?? 0) > PHASE_MS) {
+          s.phaseAt = now;
+          phase();
+        } else if (!s.isHost && now - (s.pingAt ?? 0) > PING_MS) {
           s.pingAt = now;
           send({ t: 'ping' });
         }
@@ -265,7 +324,7 @@ export function usePaintMatch(me, gameRef) {
       }
       if (s.status === 'countdown' && now >= s.startAt) {
         s.bot = { nextAt: now + 900 };
-        set({ status: 'playing', endsAt: now + PAINT.roundMs, share: [0.5, 0.5] });
+        set({ status: 'playing', endsAt: now + roundMs(), share: [0.5, 0.5] });
         g.locked = false;
         return;
       }
@@ -279,18 +338,69 @@ export function usePaintMatch(me, gameRef) {
       if (s.mode === 'bot') botStep(now, left);
       const share = paintShare(g.paintPieces());
       if (Math.abs(share[0] - s.share[0]) > 0.004) set({ share });
-      if (isOnline() && now - (s.stateAt ?? 0) >= STATE_MS) {
+      if (isOnline() && now - (s.stateAt ?? 0) >= PAINT.stateMs) {
         s.stateAt = now;
-        send({ t: 'state', j: g.paintState(), left: Math.max(0, left), share });
+        send({ t: 'state', j: g.paintState(), at: Math.round(performance.now()), left: Math.max(0, left), share });
       }
       if (left <= 0) endRound();
     }, 30);
     return () => clearInterval(timer);
   }, [match.status]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // After the match the host still says so for a while, for a guest who missed its end.
+  useEffect(() => {
+    if (match.status !== 'done' || !match.isHost || match.mode !== 'online') return undefined;
+    const timer = setInterval(() => link.current && phase(), 1000);
+    const stop = setTimeout(() => clearInterval(timer), 15000);
+    return () => {
+      clearInterval(timer);
+      clearTimeout(stop);
+    };
+  }, [match.status]); // eslint-disable-line react-hooks/exhaustive-deps
+
+/** Leave: in the middle of a match it's lost (online, the other player wins). */
+
   useEffect(() => leaveQuietly, []);
 
   const isInMatch = () => ['countdown', 'playing', 'round'].includes(live.current.status);
+
+  /** @param reason 'quit' (✕) or 'away' (another app for long) */
+  const quit = (reason = 'quit') => {
+    const wasIn = isInMatch();
+    if (isOnline()) sayBye();
+    leaveQuietly();
+    game().locked = true;
+    if (wasIn) finish('lose', reason);
+    else set({ ...IDLE });
+  };
+
+  // Online, a player who goes to another app for long (or closes the game) has left the match: the other player
+  // wins. Away for a moment is fine. (A phone asleep runs no timers, so the time away is also checked on return.)
+  useEffect(() => {
+    let timer = 0;
+    const isOnlineMatch = () => isOnline() && isInMatch();
+    const away = () => {
+      if (isOnlineMatch()) quit('away');
+    };
+    const onShow = () => {
+      const s = live.current;
+      clearTimeout(timer);
+      if (document.visibilityState === 'hidden') {
+        s.hiddenAt = Date.now();
+        timer = setTimeout(away, AWAY_MS);
+      } else if (s.hiddenAt && Date.now() - s.hiddenAt > AWAY_MS) away();
+      else s.hiddenAt = 0;
+    };
+    const onLeavePage = () => isOnlineMatch() && send({ t: 'bye' });
+    document.addEventListener('visibilitychange', onShow);
+    window.addEventListener('pagehide', onLeavePage);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', onShow);
+      window.removeEventListener('pagehide', onLeavePage);
+    };
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
   /** My hands: on the host straight into the jar, on the guest also sent over. */
   const hands = (local, message) => {
     const s = live.current;
@@ -299,9 +409,10 @@ export function usePaintMatch(me, gameRef) {
     if (message.t === 'aim') {
       local();
       const now = Date.now();
-      if (now - (s.aimAt ?? 0) < AIM_MS) return true;
+      if (now - (s.aimAt ?? 0) < AIM_MS || Math.abs(message.x - (s.aimX ?? -99)) < 3) return true;
       s.aimAt = now;
-    }
+      s.aimX = message.x;
+    } else if (!local()) return false;
     send(message);
     return true;
   };
@@ -323,12 +434,9 @@ export function usePaintMatch(me, gameRef) {
       findAgain();
     },
     aim: (x) => hands(() => game().paintAim(live.current.mine, x), { t: 'aim', x: Math.round(x) }),
-    drop(x) {
-      if (!live.current.isHost) game().paintAim(live.current.mine, x);
-      return hands(() => game().paintDrop(live.current.mine, x), { t: 'drop', x: Math.round(x) });
-    },
-    swap: () => hands(() => game().paintSwap(live.current.mine), { t: 'swap' }),
-    arm: () => hands(() => game().paintArm(live.current.mine), { t: 'arm' }),
+    drop: (x) => hands(() => (live.current.isHost ? game().paintDrop(live.current.mine, x) : game().puppetDrop(x)), { t: 'drop', x: Math.round(x) }),
+    swap: () => hands(() => (live.current.isHost ? game().paintSwap(live.current.mine) : game().puppetHand('swap')), { t: 'swap' }),
+    arm: () => hands(() => (live.current.isHost ? game().paintArm(live.current.mine) : game().puppetHand('arm')), { t: 'arm' }),
     /** Another match: the computer at once; online once both want it. */
     again() {
       const s = live.current;
@@ -337,18 +445,10 @@ export function usePaintMatch(me, gameRef) {
       send({ t: 'again' });
       if (s.isHost && s.foeWantsAgain) newMatch();
     },
-    /** Leave: in the middle of a match it's lost (online, the other player wins). */
-    quit() {
-      const wasIn = isInMatch();
-      if (isOnline()) send({ t: 'bye' });
-      leaveQuietly();
-      game().locked = true;
-      if (wasIn) finish('lose', 'quit');
-      else set({ ...IDLE });
-    },
+    quit: () => quit(),
     /** Back to the menu after a match (or from looking). */
     close() {
-      if (isOnline()) send({ t: 'bye' });
+      if (isOnline()) sayBye();
       leaveQuietly();
       game().locked = true;
       set({ ...IDLE });

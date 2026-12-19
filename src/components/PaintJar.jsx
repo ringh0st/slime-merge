@@ -63,8 +63,11 @@ export default function PaintJar({ me, onResult, onClose }) {
       setNow(Date.now());
       const paint = gameRef.current.paint;
       if (!paint) return setHud(null);
+      const game = gameRef.current;
       const mine = paint.me;
-      setHud({ next: paint.next[mine][1], meter: paint.meter[mine], armed: paint.armed[mine] });
+      // The second phone online: nothing heard from the jar for a while.
+      const isSlow = Boolean(game.puppet && game.lastShotAt && !game.locked && performance.now() - game.lastShotAt > 1000);
+      setHud({ next: paint.next[mine][1], meter: paint.meter[mine], armed: paint.armed[mine], isSlow });
     }, 100);
     return () => clearInterval(timer);
   }, [match.status]);
@@ -118,7 +121,7 @@ export default function PaintJar({ me, onResult, onClose }) {
   const colors = { '--pink': PAINT_COLORS[0], '--green': PAINT_COLORS[1], '--mine': PAINT_COLORS[mine] };
   const meter = hud ? Math.min(1, hud.meter / PAINT.splashFull) : 0;
   const canSplash = match.status === 'playing' && hud && !hud.armed && meter >= 1;
-  const outcomeLine = match.reason === 'left' ? `${foeName} left: you win!` : match.reason === 'quit' ? 'You left the match' : match.outcome === 'win' ? 'You win!' : match.outcome === 'lose' ? `${foeName} wins` : 'A draw!';
+  const outcomeLine = match.reason === 'left' ? `${foeName} left: you win!` : match.reason === 'quit' ? 'You left the match' : match.reason === 'away' ? 'You were away too long'  : match.outcome === 'win' ? 'You win!' : match.outcome === 'lose' ? `${foeName} wins` : 'A draw!';
   const goo = match.outcome === 'win' ? PAINT_GOO[match.mode] : 0;
 
   return (
@@ -155,6 +158,11 @@ export default function PaintJar({ me, onResult, onClose }) {
           </div>
         )}
         {fever && <span className="paint-fever">🔥 Paint Fever!</span>}
+        {hud?.isSlow && match.status === 'playing' && (
+          <span className="paint-slow" role="status">
+            📶 Slow connection…
+          </span>
+        )}
       </div>
 
       {/* My tools: the piece after this one (tap to swap) and the Paint Splash meter */}

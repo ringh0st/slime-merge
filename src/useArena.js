@@ -301,7 +301,12 @@ export function useArena(me, jar) {
       if (live.current.isHost && live.current.foeWantsAgain) rematch();
     },
     leave() {
+      // The goodbye goes out before the line closes (closing at once could lose it: the other player then waited for
+      // the silence to tell them they'd won).
       send({ t: 'bye' });
+      const line = link.current;
+      link.current = null;
+      setTimeout(() => line?.leave(), 1500);
       leaveQuietly();
       set({ ...IDLE, match: live.current.match });
     },

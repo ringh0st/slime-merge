@@ -5,7 +5,7 @@ import { randomFrom } from './random.js';
 import { drawSlime } from './draw.js';
 import { paintStarrySky, swirlsOf } from './starry.js';
 import { sfx } from './audio.js';
-import { PAINT, PAINT_COLORS, splashGain, stealOwner } from '../paint.js';
+import { PAINT, PAINT_COLORS, landsOn, splashGain, stealOwner } from '../paint.js';
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
@@ -134,6 +134,16 @@ const ALIEN_ART = [
 ];
 const PADDLE = { y: 235, w: 104, h: 14, from: 62, to: 338, seconds: 6.5 };
 const WIND = { every: 6500, warn: 1500, blow: 1900, pull: 0.5 };
+
+/**
+ * How far a dropped slime has fallen in this many ms (measured in the paint jar, every 50 ms), for the second phone's
+ * early copy of its own drop; after the table it keeps falling at the last speed.
+ */
+const FALL_TABLE = [0, 4.5, 11.6, 21.1, 33, 47.2, 63.6, 82.1, 102.7, 125.3, 149.7, 176, 204.1, 233.9, 265.4, 298.4, 333, 369.1, 406.5];
+export function fallBy(ms) {
+  const i = Math.min(FALL_TABLE.length - 2, Math.floor(ms / 50));
+  return FALL_TABLE[i] + ((FALL_TABLE[i + 1] - FALL_TABLE[i]) * (ms - i * 50)) / 50;
+}
 
 export class Game {
   constructor(canvas, cb = {}) {
@@ -699,6 +709,9 @@ export class Game {
       shownAim: [W * 0.3, W * 0.7],
       splashes: [],
       log: [],
+      // Hand moves made (drops, swaps, splashes), for the other phone; drops asked for a moment early, made when ready.
+      acts: [0, 0],
+      queued: [[], []],
     };
   }
 
@@ -723,6 +736,7 @@ export class Game {
     const paint = this.paint;
     if (!paint || this.locked) return false;
     paint.next[owner].reverse();
+    paint.acts[owner]++;
     this.paintAim(owner, paint.aim[owner]);
     this.sound('click');
     return true;
@@ -734,16 +748,29 @@ export class Game {
     if (!paint || this.locked || paint.armed[owner] || paint.meter[owner] < PAINT.splashFull) return false;
     paint.armed[owner] = true;
     paint.meter[owner] = 0;
+    paint.acts[owner]++;
     this.sound('discover');
     return true;
   }
 
   /** One player's drop where they aim (or at x); false while that player waits or the round is not on. */
-  paintDrop(owner, x = null) {
+  /** @param early how long before the wait is over a drop may be asked for (and kept); the other phone's drops come
+   *  in bunches after a hold-up in the connection, so theirs may wait in a line of a few
+   * @param fromLine the next drop of that line, now that it may drop */
+  paintDrop(owner, x = null, { early = PAINT.earlyMs, fromLine = false } = {}) {
     this.wake();
     const paint = this.paint;
-    if (!paint || this.puppet || this.locked || this.paused || this.simTime < paint.readyAt[owner]) return false;
+    if (!paint || this.puppet || this.locked || this.paused) return false;
     if (x != null) this.paintAim(owner, x);
+    // A tap a moment before the wait is over (or drops from the other phone that came close together) is kept and
+    // dropped as soon as it may be.
+    const line = paint.queued[owner];
+    if (!fromLine && (this.simTime < paint.readyAt[owner] || line.length)) {
+      if (paint.readyAt[owner] - this.simTime > early || line.length >= 3) return false;
+      line.push(paint.aim[owner]);
+      return true;
+    }
+    paint.acts[owner]++;
     const [tier] = paint.next[owner];
     const b = this.spawn(tier, paint.aim[owner], this.dropY, { x: 0, y: this.fall });
     b.plugin.owner = owner;
@@ -809,7 +836,8 @@ export class Game {
 
   /**
    * The paint jar as the other phone needs it, a few times a second: every slime [id, tier, x, y, owner, splash], the
-   * pieces waiting, the waits left, meters, aims, the danger, and what was shown or heard since the last time.
+   * pieces waiting, the waits left, meters, aims, how many hand moves (drops, swaps, splashes) each player has made,
+   * Fever, the danger, and what was shown or heard since the last time.
    */
   paintState() {
     const paint = this.paint;
@@ -823,72 +851,238 @@ export class Game {
       m: paint.meter,
       a: paint.armed.map(Number),
       x: paint.aim.map(Math.round),
+      q: paint.acts,
+      f: paint.fever ? 1 : 0,
       d: Math.round(this.danger),
       fx,
     };
   }
 
   /**
-   * The second phone of an online paint match plays no physics of its own: it shows the host's jar (`paintState`),
-   * each slime gliding to where it was heard, and plays what was shown and heard there.
+   * The second phone of an online paint match plays no physics of its own: it shows the host's jar (`paintState`) a
+   * moment behind (`clock.delay`: the time between states plus how late they come lately), gliding each slime between
+   * the two states around that moment, and plays what was shown and heard there when it's reached. Its own drop shows
+   * at once (`puppetDrop`).
    */
   startPuppet(me) {
     this.startPaint({ me });
     this.puppet = new Map();
+    this.shots = [];
+    this.ghosts = [];
+    this.clock = null;
+    this.paint.sent = 0;
+    this.lastShotAt = 0;
   }
 
-  applyPaintState(state) {
+  /** A state from the host, sent at `at` on the host's clock (performance.now there). */
+  applyPaintState(state, at) {
     const paint = this.paint;
     if (!paint || !this.puppet || !state) return;
-    const seen = new Set();
-    for (const [id, tier, x, y, owner, splash] of state.b) {
-      seen.add(id);
-      let b = this.puppet.get(id);
-      if (b && b.plugin.tier !== tier) {
-        Composite.remove(this.world, b);
-        b = null;
-      }
-      if (!b) {
-        b = this.spawn(tier, x, y);
-        Body.setStatic(b, true);
-        b.plugin.j = -0.2;
-        this.puppet.set(id, b);
-      }
-      b.plugin.owner = owner;
-      b.plugin.splash = Boolean(splash);
-      b.plugin.to = { x, y };
+    const now = performance.now();
+    // The host's clock against this one: the shortest gap lately is the fastest a message comes; how much later than
+    // that most come is the jitter to wait for.
+    const c = (this.clock ??= { gaps: [], offset: 0, late: 0, delay: null, rt: -Infinity });
+    c.gaps.push(now - at);
+    if (c.gaps.length > 50) c.gaps.shift();
+    c.offset = Math.min(...c.gaps);
+    const lates = c.gaps.map((g) => g - c.offset).sort((p, q) => p - q);
+    c.late = lates[Math.floor(lates.length * 0.8)];
+    this.lastShotAt = now;
+    if (this.shots.length && at <= this.shots.at(-1).at) return;
+    this.shots.push({ at, b: state.b, fx: state.fx });
+
+    // The hands: the other player's at once; mine only from a state that has heard all my moves (an older one would
+    // put a dropped piece back in my hand for a moment). One that never catches up is taken as it is after a while.
+    const me = paint.me;
+    const other = 1 - me;
+    const isCaughtUp = state.q[me] >= paint.sent || now - paint.sentAt > 1500;
+    if (isCaughtUp) paint.sent = state.q[me];
+    for (const owner of [other, ...(isCaughtUp ? [me] : [])]) {
+      paint.next[owner] = state.n[owner];
+      // My own wait is counted here from my tap (the host's count starts when my drop reaches it, and its word of it
+      // takes as long again to come back: the wait would grow by the lag both ways). The host lets a drop in a moment
+      // early (PAINT.earlyMs), so the two can't drift apart.
+      if (owner !== me || now - (paint.sentAt ?? -Infinity) > 3000) paint.readyAt[owner] = this.simTime + state.w[owner];
+      paint.meter[owner] = state.m[owner];
+      paint.armed[owner] = Boolean(state.a[owner]);
     }
-    for (const [id, b] of this.puppet) {
-      if (seen.has(id)) continue;
-      Composite.remove(this.world, b);
-      this.puppet.delete(id);
-    }
-    paint.next = state.n;
-    paint.readyAt = state.w.map((ms) => this.simTime + ms);
-    paint.meter = state.m;
-    paint.armed = state.a.map(Boolean);
-    const other = 1 - paint.me;
     paint.aim[other] = state.x[other];
+    paint.fever = Boolean(state.f);
     this.danger = state.d;
-    for (const [kind, ...rest] of state.fx) {
+    this.wake();
+  }
+
+  /** My own drop on the second phone: it falls at once (and lands on the pile) while the host hears of it. */
+  puppetDrop(x) {
+    const paint = this.paint;
+    if (!paint || !this.puppet || this.locked) return false;
+    const me = paint.me;
+    if (paint.readyAt[me] - this.simTime > PAINT.earlyMs) return false;
+    this.paintAim(me, x);
+    const [tier, after] = paint.next[me];
+    const b = this.spawn(tier, paint.aim[me], this.dropY);
+    Body.setStatic(b, true);
+    b.plugin.owner = me;
+    b.plugin.jv = -1.4;
+    b.plugin.ghost = { at: performance.now(), x: paint.aim[me], splash: paint.armed[me] };
+    this.ghosts.push(b);
+    paint.readyAt[me] = Math.max(this.simTime, paint.readyAt[me]) + (paint.fever ? PAINT.feverGapMs : PAINT.dropGapMs);
+    paint.next[me] = [after, after];
+    paint.armed[me] = false;
+    this.paintMove();
+    sfx.drop();
+    return true;
+  }
+
+  /** A swap or a Paint Splash on the second phone, shown at once. */
+  puppetHand(kind) {
+    const paint = this.paint;
+    if (!paint || !this.puppet || this.locked) return false;
+    const me = paint.me;
+    if (kind === 'swap') {
+      paint.next[me] = [...paint.next[me]].reverse();
+      sfx.click();
+    } else {
+      if (paint.armed[me] || paint.meter[me] < PAINT.splashFull) return false;
+      paint.armed[me] = true;
+      paint.meter[me] = 0;
+      sfx.discover();
+    }
+    this.paintMove();
+    return true;
+  }
+
+  /** One more move of my hand sent to the host. */
+  paintMove() {
+    this.paint.sent++;
+    this.paint.sentAt = performance.now();
+  }
+
+  /**
+   * Each frame on the second phone: the moment shown on the host's clock moves on (never back), the slimes stand
+   * where the states around it put them, what happened by then is shown, and my own drops fall.
+   */
+  followPuppet(dt) {
+    this.simTime += dt;
+    const now = performance.now();
+    const s = dt / 1000;
+    const c = this.clock;
+    const shots = this.shots;
+    if (c && shots.length) {
+      const target = Math.min(600, PAINT.stateMs + c.late + 30);
+      c.delay = c.delay == null ? target : c.delay + (target - c.delay) * Math.min(1, s * 2);
+      // Behind after a hold-up in the connection: play on at double speed until caught up (a long way behind, after
+      // a sleep say, jump to the newest state).
+      const want = now - c.offset - c.delay;
+      if (want - c.rt > 2000) {
+        if (shots.length > 1) shots.splice(0, shots.length - 1);
+        c.rt = want;
+      } else c.rt += dt * (c.rt > want ? 0.9 : want - c.rt > 100 ? 2 : 1);
+      const rt = c.rt;
+      while (shots.length > 1 && shots[1].at <= rt) this.showShot(shots.shift());
+      const [a, b] = shots;
+      if (b) this.placePuppets(a, b, (rt - a.at) / (b.at - a.at));
+      else if (rt >= a.at) this.placePuppets(a, a, 0);
+    }
+    for (const b of this.puppet.values()) {
+      const p = b.plugin;
+      p.jv += (-340 * p.j - 11 * p.jv) * s;
+      p.j = Math.max(-0.25, Math.min(0.25, p.j + p.jv * s));
+    }
+    this.moveGhosts(now);
+  }
+
+  /** What happened in a state, once the moment shown reaches it. */
+  showShot(shot) {
+    for (const [kind, ...rest] of shot.fx) {
       if (kind === 'r') this.ring(...rest);
       else if (kind === 'p') this.burst(...rest);
       else if (kind === 't') this.text(...rest);
       else if (kind === 's') sfx[rest[0]]?.(...rest.slice(1));
     }
-    this.wake();
+    shot.fx = [];
   }
 
-  /** The puppet's slimes glide toward where they were last heard, and wobble. */
-  followPuppet(dt) {
-    this.simTime += dt;
-    const s = dt / 1000;
-    const k = Math.min(1, dt / 70);
-    for (const b of this.puppet.values()) {
-      const p = b.plugin;
-      if (p.to) Body.setPosition(b, { x: b.position.x + (p.to.x - b.position.x) * k, y: b.position.y + (p.to.y - b.position.y) * k });
-      p.jv += (-340 * p.j - 11 * p.jv) * s;
-      p.j = Math.max(-0.25, Math.min(0.25, p.j + p.jv * s));
+  /** The slimes of state a, each a part `u` of the way to where state b has it. */
+  placePuppets(a, b, u) {
+    const k = Math.max(0, Math.min(1, u));
+    const next = new Map(b.b.map((e) => [e[0], e]));
+    const seen = new Set();
+    for (const [id, tier, x, y, owner, splash] of a.b) {
+      seen.add(id);
+      const to = next.get(id);
+      let body = this.puppet.get(id);
+      if (body && body.plugin.tier !== tier) {
+        Composite.remove(this.world, body);
+        body = null;
+      }
+      if (!body) {
+        body = this.spawn(tier, x, y);
+        Body.setStatic(body, true);
+        body.plugin.j = -0.2;
+        this.puppet.set(id, body);
+        this.catchGhost(body, owner);
+      }
+      body.plugin.owner = owner;
+      body.plugin.splash = Boolean(splash);
+      const px = to ? x + (to[2] - x) * k : x;
+      const py = to ? y + (to[3] - y) * k : y;
+      Body.setPosition(body, { x: px, y: py });
+      // My own drop stays hidden behind its early copy until it has caught up with it.
+      const ghost = body.plugin.chasing;
+      if (ghost && (py >= ghost.position.y - 4 || performance.now() - body.plugin.chaseAt > 700)) {
+        this.dropGhost(ghost);
+        body.plugin.chasing = null;
+      }
+      body.plugin.hidden = Boolean(body.plugin.chasing);
+    }
+    for (const [id, body] of this.puppet) {
+      if (seen.has(id)) continue;
+      if (body.plugin.chasing) this.dropGhost(body.plugin.chasing);
+      Composite.remove(this.world, body);
+      this.puppet.delete(id);
+    }
+  }
+
+  /** A new slime of mine on the host may be my early drop: it takes over from that copy. */
+  catchGhost(body, owner) {
+    if (owner !== this.paint.me) return;
+    const ghost = this.ghosts.find((g) => !g.plugin.caught && g.plugin.tier === body.plugin.tier && Math.abs(g.plugin.ghost.x - body.position.x) < 30 && body.position.y < g.position.y + 4);
+    if (!ghost) return;
+    ghost.plugin.caught = true;
+    body.plugin.chasing = ghost;
+    body.plugin.chaseAt = performance.now();
+    body.plugin.hidden = true;
+  }
+
+  dropGhost(ghost) {
+    Composite.remove(this.world, ghost);
+    this.ghosts = this.ghosts.filter((g) => g !== ghost);
+  }
+
+  /** My early drops fall the way a slime falls in this jar (FALL_MS) and rest on top of the pile under them. */
+  moveGhosts(now) {
+    for (const ghost of [...this.ghosts]) {
+      const g = ghost.plugin.ghost;
+      const age = now - g.at;
+      // One the host never made (or that never showed) goes after a while.
+      if (age > 1600) {
+        this.dropGhost(ghost);
+        continue;
+      }
+      const pr = ghost.plugin.r;
+      const pieces = [...this.puppet.values()].filter((b) => !b.plugin.hidden).map((b) => ({ x: b.position.x, y: b.position.y, r: b.plugin.r, tier: b.plugin.tier }));
+      const hit = landsOn(pieces, g.x, pr);
+      const rest = hit ? hit.y - Math.sqrt(Math.max(0, (hit.r + pr) ** 2 - (hit.x - g.x) ** 2)) : this.h - pr;
+      const y = Math.min(this.dropY + fallBy(age), rest);
+      if (y === rest && !g.landed) {
+        g.landed = true;
+        ghost.plugin.jv = 1.2;
+      }
+      Body.setPosition(ghost, { x: g.x, y });
+      const p = ghost.plugin;
+      p.jv += (-340 * p.j - 11 * p.jv) * 0.016;
+      p.j = Math.max(-0.25, Math.min(0.25, p.j + p.jv * 0.016));
     }
   }
 
@@ -1578,6 +1772,10 @@ export class Game {
       }
       if (this.paint) {
         if (this.danger >= PAINT.burpMs) this.burp();
+        for (const owner of [0, 1]) {
+          const line = this.paint.queued[owner];
+          if (line.length && this.simTime >= this.paint.readyAt[owner]) this.paintDrop(owner, line.shift(), { fromLine: true });
+        }
       } else if (this.danger >= OVER_MS) {
         if (this.arena) this.growJar();
         // A second chance, once a game (owner): the jar waits while the player decides (clearTop or gameOver).
@@ -1978,6 +2176,7 @@ export class Game {
 
     for (const b of this.bodies()) {
       const p = b.plugin;
+      if (p.hidden) continue;
       let blink = false;
       if (this.isUpsideDown) this.drawString(ctx, b, now);
       if (now > p.blinkAt) {

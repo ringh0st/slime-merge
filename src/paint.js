@@ -19,6 +19,10 @@ export const PAINT = {
   splashR: 75,
   /** Between rounds: the round's result shows this long before the next countdown. */
   nextRoundMs: 3500,
+  /** A drop asked for this long before the wait is over is kept and made as soon as it may be. */
+  earlyMs: 250,
+  /** How often the host sends the jar to the other phone (online). */
+  stateMs: 90,
   /** The most rounds a match can take (draws add rounds). */
   maxRounds: 5,
 };
@@ -26,11 +30,15 @@ export const PAINT = {
 /** What a match pays: a win online (and the weekly board's points, ARENA_POINTS), a win against the computer. */
 export const PAINT_GOO = { online: 20, bot: 10 };
 
-/** The computer's three levels: how long it waits between drops, and how often it misses the best drop. */
+/**
+ * The computer's three levels: how long it waits after a drop before it looks again, how long it takes to slide its
+ * slime there, and how often it misses the best drop. (Measured against scripted players: one tapping anywhere, one
+ * aiming like a person and a sharp one. Hard was too easy when it waited 0.8 s and took 0.4 s to aim.)
+ */
 export const BOT_LEVELS = {
-  easy: { gapMs: 1700, slip: 0.45 },
-  normal: { gapMs: 1150, slip: 0.2 },
-  hard: { gapMs: 820, slip: 0.05 },
+  easy: { gapMs: 1800, aimMs: 450, slip: 0.6 },
+  normal: { gapMs: 750, aimMs: 300, slip: 0.25 },
+  hard: { gapMs: 600, aimMs: 200, slip: 0.08 },
 };
 
 /** How much a merge fills the Paint Splash meter: by the new slime's size, twice for a steal, twice in a Fever. */
