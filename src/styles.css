@@ -9017,3 +9017,123 @@ body.gift-open .winter-cal .aurora {
   margin-top: 4px;
   min-width: 180px;
 }
+
+/* Paint the Jar (one-phone test): a full-screen match over the arena, a color bar, round dots and the shared jar. */
+.paint-jar {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: calc(env(safe-area-inset-top) + 10px) 12px calc(env(safe-area-inset-bottom) + 10px);
+  background: var(--bg, #fff4ea);
+}
+.paint-top {
+  display: grid;
+  gap: 6px;
+  width: 100%;
+  max-width: 480px;
+}
+.paint-bar {
+  display: flex;
+  height: 30px;
+  overflow: hidden;
+  border-radius: 15px;
+  background: var(--green);
+  box-shadow: inset 0 -3px 0 rgba(0, 0, 0, 0.12);
+  font: 700 15px 'Fredoka', system-ui, sans-serif;
+  color: #fff;
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.25);
+}
+.paint-bar span {
+  display: flex;
+  align-items: center;
+  padding: 0 12px;
+}
+.paint-bar .pink {
+  min-width: 52px;
+  background: var(--pink);
+  transition: width 0.3s ease;
+}
+.paint-bar .green {
+  flex: 1;
+  justify-content: flex-end;
+}
+.paint-info {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.paint-clock {
+  font: 700 20px 'Fredoka', system-ui, sans-serif;
+}
+.paint-dots {
+  display: flex;
+  gap: 5px;
+}
+.paint-dots i {
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: rgba(0, 0, 0, 0.12);
+}
+.paint-dots i.pink {
+  background: var(--pink);
+}
+.paint-dots i.green {
+  background: var(--green);
+}
+.paint-fever {
+  font: 700 15px 'Fredoka', system-ui, sans-serif;
+  color: #e8662e;
+  animation: chipIn 0.4s ease both;
+}
+.paint-jar-box {
+  touch-action: none;
+}
+.paint-half {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  pointer-events: none;
+  opacity: 0.08;
+}
+.paint-half.pink {
+  left: 0;
+  background: var(--pink);
+}
+.paint-half.green {
+  right: 0;
+  background: var(--green);
+}
+.paint-hands {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  max-width: 480px;
+  font: 700 15px 'Fredoka', system-ui, sans-serif;
+}
+.paint-hands .pink {
+  color: #d2557f;
+}
+.paint-hands .green {
+  color: #3d9a64;
+}
+.paint-jar.fever .paint-jar-box {
+  box-shadow: 0 0 0 3px #ffb35c, 0 0 24px rgba(255, 140, 60, 0.45);
+}
+.paint-card {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 2;
+  display: grid;
+  gap: 10px;
+  width: min(340px, calc(100% - 32px));
+  transform: translate(-50%, -50%);
+  text-align: center;
+}

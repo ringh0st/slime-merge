@@ -5,6 +5,7 @@ import { randomFrom } from './random.js';
 import { drawSlime } from './draw.js';
 import { paintStarrySky, swirlsOf } from './starry.js';
 import { sfx } from './audio.js';
+import { PAINT, PAINT_COLORS, stealOwner } from '../paint.js';
 
 const { Engine, Bodies, Body, Composite, Events } = Matter;
 
@@ -555,6 +556,7 @@ export class Game {
     this.texts.length = 0;
     this.rings.length = 0;
     this.mode = mode;
+    this.paint = null;
     this.score = 0;
     this.drops = 0;
     this.combo = 0;
@@ -668,6 +670,60 @@ export class Game {
   start(seed = null, { heats = true } = {}) {
     this.heats = heats;
     this.reset('play', seed);
+  }
+
+  /**
+   * Paint the Jar (paint.js): both players drop into this one jar, pink (0) and green (1), each with their own piece
+   * waiting and their own short wait between drops. Plain slimes only (no rocks or specials), and the jar burps instead
+   * of overflowing. The round's clock is the screen's.
+   */
+  startPaint(seed = null) {
+    this.start(seed, { heats: false });
+    this.paint = { next: [this.pickTier(), this.pickTier()], readyAt: [0, 0], fever: false, steals: [0, 0] };
+  }
+
+  /** Paint Fever: drops come faster (the screen turns it on for the last seconds of a round). */
+  setFever(on) {
+    if (this.paint) this.paint.fever = on;
+  }
+
+  /** One player's drop at x in the paint jar; false while that player waits or the round is not on. */
+  paintDrop(owner, x) {
+    this.wake();
+    const paint = this.paint;
+    if (!paint || this.locked || this.paused || this.simTime < paint.readyAt[owner]) return false;
+    const tier = paint.next[owner];
+    const r = this.radius(tier);
+    const b = this.spawn(tier, Math.min(W - r - 2, Math.max(r + 2, x)), this.dropY, { x: 0, y: this.fall });
+    b.plugin.owner = owner;
+    b.plugin.jv = -1.4;
+    this.drops++;
+    paint.readyAt[owner] = this.simTime + (paint.fever ? PAINT.feverGapMs : PAINT.dropGapMs);
+    paint.next[owner] = this.pickTier();
+    sfx.drop();
+    return true;
+  }
+
+  /** Each slime's owner and size, for the score (paintShare). */
+  paintPieces() {
+    return this.bodies().map((b) => ({ owner: b.plugin.owner, r: b.plugin.r }));
+  }
+
+  /** The paint jar overflowed: everything over the line pops out with a splash, and play goes on. */
+  burp() {
+    const popped = this.bodies().filter((b) => (b.position.y - b.plugin.r * this.fall - this.dangerY) * this.fall < 30 * this.rScale);
+    for (const b of popped) {
+      Composite.remove(this.world, b);
+      const color = PAINT_COLORS[b.plugin.owner] ?? tierInfo(b.plugin.tier).color;
+      this.burst(b.position.x, b.position.y, color, 14, b.plugin.r);
+      this.ring(b.position.x, b.position.y, b.plugin.r, '#FFFFFF');
+    }
+    this.text(W / 2, this.dangerY + 60 * this.fall, 'Burp!', '#ffd45e', 1);
+    this.danger = 0;
+    this.reportedDanger = 0;
+    this.cb.onDanger?.(0);
+    sfx.line();
+    this.cb.onBurp?.(popped.length);
   }
 
   /** The maze jar's dots: a grid with a big one in each corner. */
@@ -885,7 +941,7 @@ export class Game {
 
   drop() {
     this.wake();
-    if (this.mode !== 'play' || this.over || this.paused || this.locked) return false;
+    if (this.mode !== 'play' || this.over || this.paused || this.locked || this.paint) return false;
     // A tap during the short wait between drops is kept and dropped the moment it's allowed, so no tap is lost
     // (a fast-tapping child saw "it didn't drop" about one tap in thirteen).
     if (!this.canDrop) {
@@ -1001,6 +1057,18 @@ export class Game {
         // The new slime hops a little, away from the pile.
         const nb = this.spawn(nt, x, y, { x: vx * 0.5, y: (Math.min(vy * this.fall, 0) - 1.5) * this.fall });
         nb.plugin.j = -0.2;
+        // Paint the Jar: the merged slime is the newer one's color; one taken from the other player sparkles.
+        if (this.paint && a.plugin.owner != null && b.plugin.owner != null) {
+          const owner = stealOwner(a.plugin, b.plugin);
+          nb.plugin.owner = owner;
+          if (a.plugin.owner !== b.plugin.owner) {
+            this.paint.steals[owner]++;
+            this.ring(x, y, this.radius(nt) * 1.5, PAINT_COLORS[owner]);
+            this.burst(x, y, PAINT_COLORS[owner], 18, this.radius(nt));
+            this.text(x, y - this.radius(nt) * this.fall, 'Stolen!', PAINT_COLORS[owner], 1);
+            this.cb.onSteal?.(owner);
+          }
+        }
         if (keepsGold) {
           nb.plugin.golden = true;
           this.burst(x, y, '#FFD045', 16, this.radius(nt));
@@ -1025,7 +1093,8 @@ export class Game {
         this.lastMerge = this.simTime;
         this.run.maxCombo = Math.max(this.run.maxCombo, this.combo);
         const pts = Math.round(gained * (golden ? 2 : 1) * (1 + (this.combo - 1) * 0.5));
-        this.text(x, y, `+${pts}`, color, this.combo);
+        // Paint the Jar counts color, not points, so no numbers fly up there.
+        if (!this.paint) this.text(x, y, `+${pts}`, color, this.combo);
         this.addScore(pts);
         this.cb.onMerge?.(Math.min(t + 1, TIERS.length - 1), this.combo);
         sfx.merge(t + 1, this.combo);
@@ -1326,7 +1395,9 @@ export class Game {
         this.reportedDanger = lvl;
         this.cb.onDanger?.(lvl);
       }
-      if (this.danger >= OVER_MS) {
+      if (this.paint) {
+        if (this.danger >= PAINT.burpMs) this.burp();
+      } else if (this.danger >= OVER_MS) {
         if (this.arena) this.growJar();
         // A second chance, once a game (owner): the jar waits while the player decides (clearTop or gameOver).
         else if (!this.rescued && this.cb.canRescue?.()) this.askRescue();
@@ -1662,8 +1733,21 @@ export class Game {
       ctx.restore();
     }
 
+    // Paint the Jar: each player's next piece waits in their top corner, faded while they wait.
+    if (this.paint && !this.over) {
+      for (const owner of [0, 1]) {
+        const tier = this.paint.next[owner];
+        drawSlime(ctx, owner ? W - 34 : 34, this.dropY + Math.sin(now * 0.004 + owner) * 2, Math.min(this.radius(tier), 26), tier, {
+          t: now,
+          alpha: this.simTime >= this.paint.readyAt[owner] ? 1 : 0.35,
+          px: k,
+          lookY: this.fall,
+          color: PAINT_COLORS[owner],
+        });
+      }
+    }
     // Aim guide + held slime
-    if (play && !this.over) {
+    if (play && !this.over && !this.paint) {
       const x = this.clampAim();
       const r = this.heldR;
       const up = this.isUpsideDown;
@@ -1708,6 +1792,7 @@ export class Game {
         golden: p.golden,
         hat: this.hat,
         painted: this.jar.isPainted,
+        color: p.owner != null ? PAINT_COLORS[p.owner] : undefined,
         // A lit fuse flashes faster and faster.
         fuse: p.fuseAt ? 1 - Math.max(0, p.fuseAt - this.simTime) / BOMB_FUSE_MS : 0,
       });

@@ -3,6 +3,7 @@ import SlimeIcon from './SlimeIcon.jsx';
 import GooIcon from './GooIcon.jsx';
 import GhostJar from './GhostJar.jsx';
 import RecordList from './RecordList.jsx';
+import PaintJar from './PaintJar.jsx';
 import { Game, W, H, DANGER_Y, MAX_JAR_DPR } from '../game/engine.js';
 import { JARS } from '../game/jars.js';
 import { useArena } from '../useArena.js';
@@ -35,6 +36,8 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
   const [problem, setProblem] = useState(null);
   const [copied, setCopied] = useState(false);
   const [now, setNow] = useState(Date.now());
+  // Paint the Jar's one-phone test, over the arena (paint.js).
+  const [isPainting, setIsPainting] = useState(false);
 
   const api = useArena(me, {
     begin(seed) {
@@ -91,7 +94,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
   }, [arena.lastThrow?.id]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // The page around tells when a match is on (it hides the tab bar then).
-  const inMatch = arena.status === 'countdown' || arena.status === 'playing';
+  const inMatch = arena.status === 'countdown' || arena.status === 'playing' || isPainting;
   useEffect(() => {
     onMatch?.(inMatch);
   }, [inMatch]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -271,6 +274,9 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
           <button className="btn alt" onClick={api.host}>
             Play a friend
           </button>
+          <button className="btn alt" onClick={() => setIsPainting(true)}>
+            🎨 Paint the Jar · test on one phone
+          </button>
           <form className="save-score" onSubmit={join}>
             <input value={typed} onChange={(event) => setTyped(event.target.value)} placeholder="Friend’s code" aria-label="Friend’s code" inputMode="numeric" maxLength={7} autoComplete="off" enterKeyHint="go" />
             <button className="btn save">Join</button>
@@ -387,6 +393,7 @@ export default function Arena({ me, onResult, onMatch, onClose }) {
           </button>
         </div>
       )}
+      {isPainting && <PaintJar onClose={() => setIsPainting(false)} />}
     </div>
   );
 }
