@@ -9251,6 +9251,7 @@ body.gift-open .winter-cal .aurora {
   min-width: 0;
   padding-left: 4px;
   padding-right: 4px;
+  font-size: clamp(16px, 5vw, 21px);
 }
 @media (prefers-reduced-motion: reduce) {
   .paint-splash.ready {
